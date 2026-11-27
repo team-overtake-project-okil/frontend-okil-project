@@ -17,6 +17,7 @@ type LocalPlaces = {
 
 const storageKey = "okil.mobility.places.v1";
 const endpoint = "/mobility/places";
+const lifetimeMs = 4 * 60 * 60 * 1000;
 const emptyPlaces: Places = {
   anchors: [],
   personalRoutesEnabled: false,
@@ -34,6 +35,10 @@ function readRecord(): LocalPlaces | null {
   }
 }
 
+function isExpired(snapshot: Snapshot | null | undefined) {
+  return snapshot != null && snapshot.revision <= Date.now() - lifetimeMs;
+}
+
 function writeRecord(record: LocalPlaces) {
   try {
     localStorage.setItem(storageKey, JSON.stringify(record));
@@ -43,14 +48,17 @@ function writeRecord(record: LocalPlaces) {
 }
 
 export function useMobilityPlaces() {
-  const [record, setRecord] = useState(readRecord);
+  const [record, setRecord] = useState(() => {
+    const saved = readRecord();
+    return isExpired(saved?.snapshot) ? null : saved;
+  });
   const current = useRef(record);
   const writes = useRef(Promise.resolve());
 
   const acceptSaved = useCallback(
     (expected: LocalPlaces, snapshot: Snapshot) => {
       if (current.current !== expected) return;
-      if (!Array.isArray(snapshot?.anchors)) return;
+      if (!Array.isArray(snapshot?.anchors) || isExpired(snapshot)) return;
       const next = { token: expected.token, snapshot, pending: false };
       current.current = next;
       setRecord(next);
@@ -64,7 +72,7 @@ export function useMobilityPlaces() {
   const save = useCallback(
     (pending: LocalPlaces) => {
       writes.current = writes.current.then(async () => {
-        if (current.current !== pending) return;
+        if (current.current !== pending || isExpired(pending.snapshot)) return;
         try {
           const saved: Snapshot = await fetcher(endpoint, {
             method: "PUT",
@@ -87,6 +95,13 @@ export function useMobilityPlaces() {
   useEffect(() => {
     const initial = current.current;
     const controller = new AbortController();
+    if (!initial && isExpired(readRecord()?.snapshot)) {
+      try {
+        localStorage.removeItem(storageKey);
+      } catch {
+        // Expired places are ignored when browser storage cannot be changed.
+      }
+    }
     if (initial?.pending) {
       save(initial);
     } else if (initial) {

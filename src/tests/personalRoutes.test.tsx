@@ -176,3 +176,37 @@ it("restores edited places by browser token and retries an offline deletion afte
   await waitFor(() => expect(cached()?.pending).toBe(false));
   expect(offlineReload.result.current.anchors[0].id).not.toBe(edited.id);
 });
+
+it.each([false, true])(
+  "discards places cached four hours ago on reload (pending: %s)",
+  async (pending) => {
+    const { wrapper, request, ratingsCalls } = setup();
+    const storageKey = "okil.mobility.places.v1";
+    localStorage.setItem(
+      storageKey,
+      JSON.stringify({
+        token: crypto.randomUUID(),
+        pending,
+        snapshot: {
+          revision: Date.now() - 4 * 60 * 60 * 1000,
+          anchors: [
+            {
+              id: "expired",
+              label: "Work",
+              lat: 49.84,
+              lng: 24.02,
+              source: "map",
+            },
+          ],
+          selectedPresetId: "custom",
+          personalRoutesEnabled: true,
+        },
+      }),
+    );
+    const { result } = renderHook(() => useMapRatings(null), { wrapper });
+    await waitFor(() => expect(ratingsCalls()).toHaveLength(1));
+    expect(result.current.anchors).toEqual([]);
+    expect(localStorage.getItem(storageKey)).toBeNull();
+    expect(request).toHaveBeenCalledTimes(1);
+  },
+);
