@@ -206,6 +206,7 @@ let fetchMock: ReturnType<typeof vi.fn<typeof fetch>>;
 let client: QueryClient;
 
 beforeEach(() => {
+  localStorage.clear();
   vi.stubGlobal("PointerEvent", MouseEvent);
   vi.stubGlobal("scrollTo", vi.fn());
   vi.stubEnv("VITE_BACKEND_URL", "https://ratings.example.test");
@@ -360,8 +361,11 @@ describe("rating weights & hexagon details API integration", () => {
 
   it("fetches and renders detailed category breakdowns, explanations and associated route info on hexagon selection", async () => {
     const assessment = buildAssessment();
-    fetchMock.mockImplementation(async (input) => {
+    fetchMock.mockImplementation(async (input, init) => {
       const url = new URL(String(input));
+      if (url.pathname === "/mobility/places" && init?.method === "PUT") {
+        return Response.json(JSON.parse(String(init.body)));
+      }
       if (url.pathname === "/hexagons") {
         return Response.json([{ h3_id: PRIMARY_HEX_ID, overall_rating: 84.7 }]);
       }
