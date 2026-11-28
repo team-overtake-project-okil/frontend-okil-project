@@ -6,10 +6,14 @@ import type { ReactNode } from "react";
 import { useMapRatings } from "../lib/useMapRatings";
 
 let client: QueryClient;
+const storageKey = "okil.mobility.places.v1";
+const cachedPlaces = () =>
+  JSON.parse(sessionStorage.getItem(storageKey) ?? "null");
 afterEach(() => {
   cleanup();
   client.clear();
   localStorage.clear();
+  sessionStorage.clear();
   vi.unstubAllGlobals();
   vi.unstubAllEnvs();
 });
@@ -39,10 +43,14 @@ function setup() {
     request.mock.calls.filter(
       ([url]) => new URL(String(url)).pathname === "/hexagons",
     );
+  const placeMethods = () =>
+    request.mock.calls
+      .filter(([url]) => new URL(String(url)).pathname === "/mobility/places")
+      .map(([, init]) => init?.method ?? "GET");
   const setOffline = (value: boolean) => {
     offline = value;
   };
-  return { wrapper, request, ratingsCalls, setOffline };
+  return { wrapper, ratingsCalls, placeMethods, setOffline };
 }
 
 it("opts into personal trips only after a place is added, and retains places while disabled", async () => {
@@ -132,31 +140,40 @@ it("loads editable presets, retains their points in custom mode, and sends only 
   expect(result.current.selectedPresetId).toBeNull();
 });
 
-it("restores edited places by browser token and retries an offline deletion after reload", async () => {
-  const { wrapper, request, setOffline } = setup();
-  const storageKey = "okil.mobility.places.v1";
-  const cached = () => JSON.parse(localStorage.getItem(storageKey) ?? "null");
+it("stores only applied places and restores them only in the same tab", async () => {
+  const { wrapper, placeMethods } = setup();
   const first = renderHook(() => useMapRatings(null), { wrapper });
-  expect(
-    request.mock.calls.some(([url]) =>
-      String(url).endsWith("/mobility/places"),
-    ),
-  ).toBe(false);
-
   act(() => {
     first.result.current.setPersonalRoutesEnabled(true);
     first.result.current.selectPreset("ucu");
   });
-  const edited = { ...first.result.current.anchors[0], label: "New name" };
-  act(() => first.result.current.saveAnchor(edited));
-  await waitFor(() => expect(cached()?.pending).toBe(false));
-  const { token } = cached();
+  expect(placeMethods()).toEqual([]);
+  expect(cachedPlaces()).toBeNull();
   first.unmount();
-  localStorage.setItem(
+
+  const sameTab = renderHook(() => useMapRatings(null), { wrapper });
+  expect(sameTab.result.current.anchors).toEqual([]);
+  expect(placeMethods()).toEqual([]);
+  act(() => {
+    sameTab.result.current.setPersonalRoutesEnabled(true);
+    sameTab.result.current.selectPreset("ucu");
+  });
+  const edited = { ...sameTab.result.current.anchors[0], label: "New name" };
+  act(() => sameTab.result.current.saveAnchor(edited));
+  expect(placeMethods()).toEqual([]);
+  act(() => sameTab.result.current.handleApply());
+  await waitFor(() => expect(cachedPlaces()?.pending).toBe(false));
+  expect(placeMethods()).toEqual(["PUT"]);
+  expect(localStorage.getItem(storageKey)).toBeNull();
+
+  act(() => sameTab.result.current.removeAnchor(edited.id));
+  expect(placeMethods()).toEqual(["PUT"]);
+  const { token } = cachedPlaces();
+  sameTab.unmount();
+  sessionStorage.setItem(
     storageKey,
     JSON.stringify({ token, snapshot: null, pending: false }),
   );
-
   const reloaded = renderHook(() => useMapRatings(null), { wrapper });
   await waitFor(() =>
     expect(reloaded.result.current.anchors[0]).toEqual(edited),
@@ -164,49 +181,66 @@ it("restores edited places by browser token and retries an offline deletion afte
   expect(reloaded.result.current.selectedPresetId).toBe("ucu");
   expect(reloaded.result.current.personalRoutesEnabled).toBe(true);
   expect(reloaded.result.current.appliedAnchors).toEqual([]);
+  act(() => reloaded.result.current.handleApply());
+  expect(placeMethods()).toEqual(["PUT", "GET"]);
 
-  setOffline(true);
-  act(() => reloaded.result.current.removeAnchor(edited.id));
   reloaded.unmount();
-  const offlineReload = renderHook(() => useMapRatings(null), { wrapper });
-  expect(offlineReload.result.current.anchors).toHaveLength(1);
-  expect(cached()?.pending).toBe(true);
-  setOffline(false);
-  act(() => window.dispatchEvent(new Event("online")));
-  await waitFor(() => expect(cached()?.pending).toBe(false));
-  expect(offlineReload.result.current.anchors[0].id).not.toBe(edited.id);
+  sessionStorage.clear();
+  const newTab = renderHook(() => useMapRatings(null), { wrapper });
+  expect(newTab.result.current.anchors).toEqual([]);
+  expect(placeMethods()).toEqual(["PUT", "GET"]);
 });
 
-it.each([false, true])(
-  "discards places cached four hours ago on reload (pending: %s)",
-  async (pending) => {
-    const { wrapper, request, ratingsCalls } = setup();
-    const storageKey = "okil.mobility.places.v1";
-    localStorage.setItem(
-      storageKey,
-      JSON.stringify({
-        token: crypto.randomUUID(),
-        pending,
-        snapshot: {
-          revision: Date.now() - 4 * 60 * 60 * 1000,
-          anchors: [
-            {
-              id: "expired",
-              label: "Work",
-              lat: 49.84,
-              lng: 24.02,
-              source: "map",
-            },
-          ],
-          selectedPresetId: "custom",
-          personalRoutesEnabled: true,
-        },
-      }),
-    );
-    const { result } = renderHook(() => useMapRatings(null), { wrapper });
-    await waitFor(() => expect(ratingsCalls()).toHaveLength(1));
-    expect(result.current.anchors).toEqual([]);
-    expect(localStorage.getItem(storageKey)).toBeNull();
-    expect(request).toHaveBeenCalledTimes(1);
-  },
-);
+it("retains an offline Apply in the tab and only retries on Apply", async () => {
+  const { wrapper, placeMethods, setOffline } = setup();
+  const first = renderHook(() => useMapRatings(null), { wrapper });
+  act(() => first.result.current.selectPreset("ucu"));
+  act(() => first.result.current.handleApply());
+  await waitFor(() => expect(cachedPlaces()?.pending).toBe(false));
+
+  const deleted = first.result.current.anchors[0];
+  setOffline(true);
+  act(() => first.result.current.removeAnchor(deleted.id));
+  act(() => first.result.current.handleApply());
+  expect(cachedPlaces()?.pending).toBe(true);
+  expect(placeMethods()).toEqual(["PUT", "PUT"]);
+  first.unmount();
+
+  setOffline(false);
+  const reloaded = renderHook(() => useMapRatings(null), { wrapper });
+  await act(async () => {
+    window.dispatchEvent(new Event("online"));
+  });
+  expect(placeMethods()).toEqual(["PUT", "PUT", "GET"]);
+  expect(reloaded.result.current.anchors).toHaveLength(1);
+  expect(reloaded.result.current.anchors[0].id).not.toBe(deleted.id);
+  expect(cachedPlaces()?.pending).toBe(true);
+  act(() => reloaded.result.current.handleApply());
+  await waitFor(() => expect(cachedPlaces()?.pending).toBe(false));
+  expect(placeMethods()).toEqual(["PUT", "PUT", "GET", "PUT"]);
+});
+
+it("discards places cached two hours ago and clears the old persistent copy", () => {
+  const { wrapper, placeMethods } = setup();
+  const record = {
+    token: crypto.randomUUID(),
+    pending: true,
+    snapshot: {
+      anchors: [
+        { id: "work", label: "Work", lat: 49.84, lng: 24.02, source: "map" },
+      ],
+      selectedPresetId: "custom",
+      personalRoutesEnabled: true,
+      revision: Date.now(),
+    },
+  };
+  localStorage.setItem(storageKey, JSON.stringify(record));
+  record.snapshot.revision -= 2 * 60 * 60 * 1000;
+  sessionStorage.setItem(storageKey, JSON.stringify(record));
+
+  const { result } = renderHook(() => useMapRatings(null), { wrapper });
+  expect(result.current.anchors).toEqual([]);
+  expect(cachedPlaces()).toBeNull();
+  expect(localStorage.getItem(storageKey)).toBeNull();
+  expect(placeMethods()).toEqual([]);
+});

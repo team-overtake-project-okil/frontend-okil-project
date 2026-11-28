@@ -28,6 +28,7 @@ export function useMapRatings(selectedHexId: string | null) {
   const {
     places: { anchors, personalRoutesEnabled, selectedPresetId },
     updatePlaces,
+    persistPlaces,
   } = useMobilityPlaces();
   const [appliedAnchors, setAppliedAnchors] = useState(defaultAnchors);
   const selectedPreset = mobilityPresets.find(
@@ -81,6 +82,7 @@ export function useMapRatings(selectedHexId: string | null) {
     setTogglers((prev) => ({ ...prev, [id]: { ...prev[id], ...patch } }));
   const handleApply = () => {
     if (personalRoutesEnabled && !validAnchors(anchors)) return;
+    persistPlaces();
     setAppliedAnchors(anchors.map((point) => ({ ...point })));
     setAppliedRoutesEnabled(personalRoutesEnabled);
     const nextAppliedTogglers = { ...togglers };

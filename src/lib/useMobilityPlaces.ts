@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { fetcher } from "./fetcher";
-import type { MobilityAnchor } from "./mobilityAnchors";
+import { sameAnchors, type MobilityAnchor } from "./mobilityAnchors";
 
 type Places = {
   anchors: MobilityAnchor[];
@@ -17,7 +17,7 @@ type LocalPlaces = {
 
 const storageKey = "okil.mobility.places.v1";
 const endpoint = "/mobility/places";
-const lifetimeMs = 4 * 60 * 60 * 1000;
+const lifetimeMs = 2 * 60 * 60 * 1000;
 const emptyPlaces: Places = {
   anchors: [],
   personalRoutesEnabled: false,
@@ -26,7 +26,7 @@ const emptyPlaces: Places = {
 
 function readRecord(): LocalPlaces | null {
   try {
-    const saved = JSON.parse(localStorage.getItem(storageKey) ?? "null");
+    const saved = JSON.parse(sessionStorage.getItem(storageKey) ?? "null");
     if (typeof saved?.token !== "string") return null;
     if (saved.snapshot && !Array.isArray(saved.snapshot.anchors)) return null;
     return saved;
@@ -41,112 +41,126 @@ function isExpired(snapshot: Snapshot | null | undefined) {
 
 function writeRecord(record: LocalPlaces) {
   try {
-    localStorage.setItem(storageKey, JSON.stringify(record));
+    sessionStorage.setItem(storageKey, JSON.stringify(record));
   } catch {
     // Keep using the map when browser storage is unavailable.
   }
 }
 
+function samePlaces(a: Places, b: Places) {
+  return (
+    a.personalRoutesEnabled === b.personalRoutesEnabled &&
+    a.selectedPresetId === b.selectedPresetId &&
+    sameAnchors(a.anchors, b.anchors) &&
+    a.anchors.every(
+      (point, i) =>
+        point.id === b.anchors[i].id &&
+        point.address === b.anchors[i].address &&
+        point.source === b.anchors[i].source,
+    )
+  );
+}
+
 export function useMobilityPlaces() {
-  const [record, setRecord] = useState(() => {
+  const [record] = useState(() => {
     const saved = readRecord();
     return isExpired(saved?.snapshot) ? null : saved;
   });
+  const [places, setPlaces] = useState<Places>(record?.snapshot ?? emptyPlaces);
   const current = useRef(record);
-  const writes = useRef(Promise.resolve());
+  const edited = useRef(false);
 
   const acceptSaved = useCallback(
     (expected: LocalPlaces, snapshot: Snapshot) => {
-      if (current.current !== expected) return;
-      if (!Array.isArray(snapshot?.anchors) || isExpired(snapshot)) return;
+      if (
+        current.current !== expected ||
+        !Array.isArray(snapshot?.anchors) ||
+        isExpired(snapshot) ||
+        snapshot.revision < (expected.snapshot?.revision ?? 0)
+      )
+        return false;
       const next = { token: expected.token, snapshot, pending: false };
       current.current = next;
-      setRecord(next);
-      if ((readRecord()?.snapshot?.revision ?? 0) <= snapshot.revision) {
-        writeRecord(next);
-      }
+      writeRecord(next);
+      return true;
     },
     [],
-  );
-
-  const save = useCallback(
-    (pending: LocalPlaces) => {
-      writes.current = writes.current.then(async () => {
-        if (current.current !== pending || isExpired(pending.snapshot)) return;
-        try {
-          const saved: Snapshot = await fetcher(endpoint, {
-            method: "PUT",
-            headers: {
-              Authorization: `Bearer ${pending.token}`,
-              "Content-Type": "application/json",
-            },
-            body: JSON.stringify(pending.snapshot),
-            keepalive: true,
-          });
-          acceptSaved(pending, saved);
-        } catch {
-          // The saved browser copy is retried after a reload or reconnect.
-        }
-      });
-    },
-    [acceptSaved],
   );
 
   useEffect(() => {
     const initial = current.current;
     const controller = new AbortController();
-    if (!initial && isExpired(readRecord()?.snapshot)) {
-      try {
-        localStorage.removeItem(storageKey);
-      } catch {
-        // Expired places are ignored when browser storage cannot be changed.
+    try {
+      // Previous versions kept unapplied edits across tabs.
+      localStorage.removeItem(storageKey);
+      if (!initial && isExpired(readRecord()?.snapshot)) {
+        sessionStorage.removeItem(storageKey);
       }
+    } catch {
+      // The map also works when browser storage is blocked.
     }
-    if (initial?.pending) {
-      save(initial);
-    } else if (initial) {
+    if (initial) {
       void fetcher(endpoint, {
         headers: { Authorization: `Bearer ${initial.token}` },
         cache: "no-store",
         signal: controller.signal,
       })
         .then((saved: Snapshot | null) => {
-          if (saved && !controller.signal.aborted) acceptSaved(initial, saved);
+          if (
+            saved &&
+            !controller.signal.aborted &&
+            acceptSaved(initial, saved) &&
+            !edited.current
+          )
+            setPlaces(saved);
         })
         .catch(() => {
           // The last saved places remain available while the server is offline.
         });
     }
-    const retry = () => {
-      if (current.current?.pending) save(current.current);
-    };
-    window.addEventListener("online", retry);
-    return () => {
-      controller.abort();
-      window.removeEventListener("online", retry);
-    };
-  }, [acceptSaved, save]);
+    return () => controller.abort();
+  }, [acceptSaved]);
 
   const updatePlaces = (change: (places: Places) => Places) => {
+    edited.current = true;
+    setPlaces(change);
+  };
+
+  const persistPlaces = () => {
     const previous = current.current;
-    const places = previous?.snapshot ?? emptyPlaces;
-    const next = change(places);
-    if (next === places) return;
+    if (!previous && samePlaces(places, emptyPlaces)) return;
+    if (
+      previous?.snapshot &&
+      !previous.pending &&
+      !isExpired(previous.snapshot) &&
+      samePlaces(places, previous.snapshot)
+    )
+      return;
     const revision = Math.max(
       Date.now(),
-      (readRecord()?.snapshot?.revision ?? 0) + 1,
       (previous?.snapshot?.revision ?? 0) + 1,
     );
     const pending = {
       token: previous?.token ?? crypto.randomUUID(),
-      snapshot: { ...next, revision },
+      snapshot: { ...places, revision },
       pending: true,
     };
     current.current = pending;
-    setRecord(pending);
     writeRecord(pending);
-    save(pending);
+    void fetcher(endpoint, {
+      method: "PUT",
+      headers: {
+        Authorization: `Bearer ${pending.token}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(pending.snapshot),
+      keepalive: true,
+    })
+      .then((saved: Snapshot) => acceptSaved(pending, saved))
+      .catch(() => {
+        // Keep the applied places for this tab. A later Apply can retry.
+      });
   };
 
-  return { places: record?.snapshot ?? emptyPlaces, updatePlaces };
+  return { places, updatePlaces, persistPlaces };
 }

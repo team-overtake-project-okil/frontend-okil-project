@@ -206,7 +206,7 @@ let fetchMock: ReturnType<typeof vi.fn<typeof fetch>>;
 let client: QueryClient;
 
 beforeEach(() => {
-  localStorage.clear();
+  sessionStorage.clear();
   vi.stubGlobal("PointerEvent", MouseEvent);
   vi.stubGlobal("scrollTo", vi.fn());
   vi.stubEnv("VITE_BACKEND_URL", "https://ratings.example.test");
