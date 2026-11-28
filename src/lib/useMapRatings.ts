@@ -15,18 +15,22 @@ import {
 } from "./hexagonAssessment";
 import {
   defaultAnchors,
+  MAX_ANCHORS,
   sameAnchors,
   validAnchors,
   type MobilityAnchor,
 } from "./mobilityAnchors";
 import { withIntegerRating } from "./hexagonRating";
 import { mobilityPresets, presetAnchors } from "./mobilityPresets";
+import { useMobilityPlaces } from "./useMobilityPlaces";
 
 export function useMapRatings(selectedHexId: string | null) {
-  const [anchors, setAnchors] = useState(defaultAnchors);
+  const {
+    places: { anchors, personalRoutesEnabled, selectedPresetId },
+    updatePlaces,
+    persistPlaces,
+  } = useMobilityPlaces();
   const [appliedAnchors, setAppliedAnchors] = useState(defaultAnchors);
-  const [personalRoutesEnabled, setPersonalRoutesEnabled] = useState(false);
-  const [selectedPresetId, setSelectedPresetId] = useState<string | null>(null);
   const selectedPreset = mobilityPresets.find(
     (preset) => preset.id === selectedPresetId,
   );
@@ -78,6 +82,7 @@ export function useMapRatings(selectedHexId: string | null) {
     setTogglers((prev) => ({ ...prev, [id]: { ...prev[id], ...patch } }));
   const handleApply = () => {
     if (personalRoutesEnabled && !validAnchors(anchors)) return;
+    persistPlaces();
     setAppliedAnchors(anchors.map((point) => ({ ...point })));
     setAppliedRoutesEnabled(personalRoutesEnabled);
     const nextAppliedTogglers = { ...togglers };
@@ -111,39 +116,66 @@ export function useMapRatings(selectedHexId: string | null) {
     appliedAnchors: activeAnchors,
     personalRoutesEnabled,
     appliedRoutesEnabled,
-    setPersonalRoutesEnabled,
+    setPersonalRoutesEnabled: (enabled: boolean) =>
+      updatePlaces((places) =>
+        places.personalRoutesEnabled === enabled
+          ? places
+          : { ...places, personalRoutesEnabled: enabled },
+      ),
     selectedPresetId,
     presetModified: Boolean(
       selectedPreset && !sameAnchors(anchors, presetAnchors(selectedPreset)),
     ),
     selectPreset: (id: string) => {
       if (id === "custom") {
-        setSelectedPresetId(id);
+        updatePlaces((places) => ({ ...places, selectedPresetId: id }));
         return;
       }
       const preset = mobilityPresets.find((item) => item.id === id);
       if (!preset) return;
-      setAnchors(presetAnchors(preset));
-      setSelectedPresetId(id);
+      updatePlaces((places) => ({
+        ...places,
+        anchors: presetAnchors(preset),
+        selectedPresetId: id,
+      }));
     },
     canApply: !personalRoutesEnabled || validAnchors(anchors),
     saveAnchor: (point: MobilityAnchor) =>
-      setAnchors((prev) => {
-        if (prev.some((item) => item.id === point.id))
-          return prev.map((item) => (item.id === point.id ? point : item));
-        return prev.length < 5 ? [...prev, point] : prev;
+      updatePlaces((places) => {
+        if (places.anchors.some((item) => item.id === point.id)) {
+          return {
+            ...places,
+            anchors: places.anchors.map((item) =>
+              item.id === point.id ? point : item,
+            ),
+          };
+        }
+        return places.anchors.length < MAX_ANCHORS
+          ? { ...places, anchors: [...places.anchors, point] }
+          : places;
       }),
     removeAnchor: (id: string) =>
-      setAnchors((prev) => prev.filter((point) => point.id !== id)),
+      updatePlaces((places) => ({
+        ...places,
+        anchors: places.anchors.filter((point) => point.id !== id),
+      })),
     togglers,
     dirty,
     updateToggler,
     handleApply,
     handleReset: () => {
       setTogglers(defaultTogglers());
-      setAnchors(defaultAnchors());
-      setPersonalRoutesEnabled(false);
-      setSelectedPresetId(null);
+      updatePlaces((places) =>
+        places.anchors.length ||
+        places.personalRoutesEnabled ||
+        places.selectedPresetId
+          ? {
+              anchors: defaultAnchors(),
+              personalRoutesEnabled: false,
+              selectedPresetId: null,
+            }
+          : places,
+      );
     },
   };
 }
