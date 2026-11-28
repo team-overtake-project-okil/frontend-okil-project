@@ -1,7 +1,16 @@
 import type { ReactNode } from "react";
-import { ChatBubbleLeftRightIcon, CheckIcon, ChevronDownIcon, SparklesIcon } from "@heroicons/react/24/outline";
+import { useTranslation } from "react-i18next";
+import {
+  ChatBubbleLeftRightIcon,
+  CheckIcon,
+  ChevronDownIcon,
+  SparklesIcon,
+} from "@heroicons/react/24/outline";
 import { ApiError } from "../../lib/fetcher";
-import { categoryLabels, type CategoryRating } from "../../lib/hexagonAssessment";
+import {
+  categoryLabels,
+  type CategoryRating,
+} from "../../lib/hexagonAssessment";
 import { Skeleton } from "../ui/skeleton";
 
 interface AssessmentCardProps {
@@ -34,31 +43,48 @@ export function AssessmentCard({
   setAssessmentExpanded,
   refetchAssessment,
   setChatHost,
-}: AssessmentCardProps)
-{
+}: AssessmentCardProps) {
+  const { t } = useTranslation();
   const askButton = (
     <button
       type="button"
-      className={`assessment-ask assessment-ask-inline${isHexAttached ? " is-attached" : ""}`}
-      aria-label={isHexAttached ? "Гексагон додано" : "Запитати за цей гексагон"}
-      disabled={isHexAttached || showAssessmentSkeleton || isAssessmentError || !assessmentData}
+      className={`assessment-ask assessment-ask-inline${isHexAttached ? "is-attached" : ""}`}
+      aria-label={
+        isHexAttached ? t("assessment.attached") : t("assessment.ask")
+      }
+      disabled={
+        isHexAttached ||
+        showAssessmentSkeleton ||
+        isAssessmentError ||
+        !assessmentData
+      }
       onClick={() => setChatOpen(true)}
     >
-      {isHexAttached ? <CheckIcon aria-hidden="true" /> : <ChatBubbleLeftRightIcon aria-hidden="true" />}
-      {isHexAttached ? "Додано" : "Запитати"}
+      {isHexAttached ? (
+        <CheckIcon aria-hidden="true" />
+      ) : (
+        <ChatBubbleLeftRightIcon aria-hidden="true" />
+      )}
+      {isHexAttached ? t("assessment.added") : t("assessment.askShort")}
     </button>
   );
   return (
     <aside
       className={chatOpen ? "assessment-card with-chat" : "assessment-card"}
-      aria-label={chatOpen ? "Помічник Окіл" : "Оцінка гексагону"}
+      aria-label={
+        chatOpen ? t("assessment.assistant") : t("assessment.scoreTitle")
+      }
     >
       <header className="assistant-panel-heading">
         <SparklesIcon aria-hidden="true" />
-        <h2>{chatOpen ? "Помічник Окіл" : "Оцінка гексагону"}</h2>
+        <h2>
+          {chatOpen ? t("assessment.assistant") : t("assessment.scoreTitle")}
+        </h2>
         <button
           type="button"
-          aria-label={chatOpen ? "Закрити чат" : "Закрити оцінки"}
+          aria-label={
+            chatOpen ? t("assessment.closeChat") : t("assessment.closeScores")
+          }
           onClick={() => setChatOpen(false)}
         >
           ✕
@@ -68,9 +94,19 @@ export function AssessmentCard({
         {selectedHexId ? (
           <>
             {showAssessmentSkeleton ? (
-              <div className="assessment-score-skeleton" role="status" aria-label="Завантаження оцінки">
-                <Skeleton className="assessment-placeholder assessment-placeholder-number" aria-hidden="true" />
-                <div className="assessment-placeholder-caption" aria-hidden="true">
+              <div
+                className="assessment-score-skeleton"
+                role="status"
+                aria-label={t("assessment.loadingScore")}
+              >
+                <Skeleton
+                  className="assessment-placeholder assessment-placeholder-number"
+                  aria-hidden="true"
+                />
+                <div
+                  className="assessment-placeholder-caption"
+                  aria-hidden="true"
+                >
                   <Skeleton className="assessment-placeholder" />
                   <Skeleton className="assessment-placeholder" />
                   <Skeleton className="assessment-placeholder" />
@@ -81,11 +117,11 @@ export function AssessmentCard({
                 <div className="text-block">
                   {assessmentError instanceof ApiError &&
                   assessmentError.status === 404
-                    ? "Для цієї ділянки немає даних у базі. Оберіть іншу ділянку."
-                    : "Оцінка недоступна."}
+                    ? t("assessment.missing")
+                    : t("assessment.unavailable")}
                 </div>
                 <button onClick={() => void refetchAssessment()}>
-                  Спробувати знову
+                  {t("map.retry")}
                 </button>
               </div>
             ) : (
@@ -94,8 +130,9 @@ export function AssessmentCard({
                   {assessmentData?.overall_rating ?? "—"}
                 </div>
                 <div className="inline-text">
-                  Індекс комфорту
-                  <br />зі 100
+                  {t("assessment.comfort")}
+                  <br />
+                  {t("assessment.of100")}
                 </div>
               </div>
             )}
@@ -106,9 +143,17 @@ export function AssessmentCard({
       {!chatOpen && selectedHexId && (
         <div id="assessment-category-content" className="assessment-content">
           {showAssessmentSkeleton && assessmentExpanded ? (
-            <div className="assessment-categories-skeleton" role="status" aria-label="Завантаження категорій">
+            <div
+              className="assessment-categories-skeleton"
+              role="status"
+              aria-label={t("assessment.loadingCategories")}
+            >
               {categoryLabels.map(([key]) => (
-                <div key={key} className="assessment-category-skeleton" aria-hidden="true">
+                <div
+                  key={key}
+                  className="assessment-category-skeleton"
+                  aria-hidden="true"
+                >
                   <div className="assessment-category-skeleton-heading">
                     <Skeleton className="assessment-placeholder assessment-placeholder-title" />
                     <Skeleton className="assessment-placeholder assessment-placeholder-value" />
@@ -117,19 +162,25 @@ export function AssessmentCard({
                 </div>
               ))}
             </div>
-          ) : details}
+          ) : (
+            details
+          )}
         </div>
       )}
       {!chatOpen && selectedHexId && (
         <button
           type="button"
           className="assessment-details-toggle"
-          aria-label="Категорії"
+          aria-label={t("assessment.categories")}
           aria-controls="assessment-category-content"
           aria-expanded={assessmentExpanded}
           onClick={() => setAssessmentExpanded(!assessmentExpanded)}
         >
-          <span>{assessmentExpanded ? "Згорнути категорії" : "Показати категорії"}</span>
+          <span>
+            {assessmentExpanded
+              ? t("assessment.collapse")
+              : t("assessment.expand")}
+          </span>
           <ChevronDownIcon aria-hidden="true" />
         </button>
       )}

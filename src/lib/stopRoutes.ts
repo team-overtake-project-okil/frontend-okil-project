@@ -1,12 +1,6 @@
-export type RouteKind = "bus" | "marshrutka" | "trolley" | "tram" | "other";
+import i18n, { appLanguage } from "../i18n";
 
-export const routeKindLabel: Record<RouteKind, string> = {
-  bus: "Автобус",
-  marshrutka: "Маршрутка",
-  trolley: "Тролейбус",
-  tram: "Трамвай",
-  other: "Маршрут",
-};
+export type RouteKind = "bus" | "marshrutka" | "trolley" | "tram" | "other";
 
 const routeKindOrder: RouteKind[] = [
   "bus",
@@ -19,9 +13,34 @@ const routeKindOrder: RouteKind[] = [
 // City buses are the АТП-1 routes in the Lviv GTFS. Private carriers on the
 // same "А" prefix are marshrutkas. "А39" and "А39а" are different routes.
 const cityBusNumbers = new Set([
-  "А01", "А03", "А05", "А06", "А08а", "А09", "А10", "А16", "А18", "А19",
-  "А20", "А29", "А32", "А37", "А39а", "А40", "А45", "А46", "А47", "А49",
-  "А52", "А55", "А56", "А60", "А61", "А63", "А92", "А99",
+  "А01",
+  "А03",
+  "А05",
+  "А06",
+  "А08а",
+  "А09",
+  "А10",
+  "А16",
+  "А18",
+  "А19",
+  "А20",
+  "А29",
+  "А32",
+  "А37",
+  "А39а",
+  "А40",
+  "А45",
+  "А46",
+  "А47",
+  "А49",
+  "А52",
+  "А55",
+  "А56",
+  "А60",
+  "А61",
+  "А63",
+  "А92",
+  "А99",
 ]);
 
 function catalogNumber(number: string): string {
@@ -57,7 +76,9 @@ export interface StopRouteGroup {
   plates: string[];
 }
 
-export function groupStopRoutes(routes: { number: string }[]): StopRouteGroup[] {
+export function groupStopRoutes(
+  routes: { number: string }[],
+): StopRouteGroup[] {
   const seen = new Set<string>();
   const numbers = routes
     .map((route) => route.number)
@@ -66,7 +87,7 @@ export function groupStopRoutes(routes: { number: string }[]): StopRouteGroup[] 
       seen.add(number);
       return true;
     })
-    .sort((a, b) => a.localeCompare(b, "uk", { numeric: true }));
+    .sort((a, b) => a.localeCompare(b, appLanguage(), { numeric: true }));
 
   const grouped = new Map<RouteKind, string[]>();
   for (const number of numbers) {
@@ -79,18 +100,10 @@ export function groupStopRoutes(routes: { number: string }[]): StopRouteGroup[] 
   return routeKindOrder.flatMap((kind) => {
     const plates = grouped.get(kind);
     if (!plates?.length) return [];
-    return [{ kind, label: routeKindLabel[kind], plates }];
+    return [{ kind, label: i18n.t(`routes.kind.${kind}`), plates }];
   });
 }
 
 export function routesCountLabel(count: number): string {
-  const mod10 = count % 10;
-  const mod100 = count % 100;
-  const word =
-    mod10 === 1 && mod100 !== 11
-      ? "маршрут"
-      : mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)
-        ? "маршрути"
-        : "маршрутів";
-  return `${count} ${word}`;
+  return i18n.t("routes.count", { count });
 }

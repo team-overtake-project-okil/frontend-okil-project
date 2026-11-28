@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { HeroHexField } from "./HeroHexField";
 import { AddressSearch } from "./address/AddressSearch";
 import { scrollToSection } from "../lib/scroll";
@@ -8,19 +9,19 @@ interface HeroProps {
   onAddressChange: (address: AddressSuggestion | null) => void;
 }
 export function Hero({ selectedAddress, onAddressChange }: HeroProps) {
+  const { t } = useTranslation();
   return (
     <div id="hero" className="hero-section">
       <HeroHexField />
       <div className="hero-copy">
         <div className="hero-title">
-          Ваш ритм
+          {t("hero.line1")}
           <br />
-          Ваш окіл
+          {t("hero.line2")}
         </div>
 
         <div className="text-block hero-description">
-          Дізнайтеся, що поруч. Обирайте місце для життя за своїми пріоритетами
-          — від транспорту до відпочинку
+          {t("hero.description")}
         </div>
 
         <AddressSearch

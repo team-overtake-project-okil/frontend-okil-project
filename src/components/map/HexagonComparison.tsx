@@ -1,5 +1,6 @@
 import type { MobilityAnchor } from "../../lib/mobilityAnchors";
 import { useId, type CSSProperties } from "react";
+import { useTranslation } from "react-i18next";
 import type { UseQueryResult } from "@tanstack/react-query";
 import {
   categoryLabels,
@@ -59,7 +60,9 @@ export function HexagonComparison({
   onToggle,
   onRemove,
 }: HexagonComparisonProps) {
+  const { t } = useTranslation();
   const tableId = useId();
+  const letter = (index: number) => t(`comparison.letter.${index}`);
   const columns = ids.map((id) =>
     comparison.data?.find((item) => item.h3_id === id),
   );
@@ -68,13 +71,15 @@ export function HexagonComparison({
     <div
       className="hex-comparison"
       data-open={open}
-      aria-label="Порівняння ділянок"
+      aria-label={t("comparison.label")}
     >
       <div className="hex-comparison-controls">
-        <div className="inline-text">Порівняння · {ids.length}/3</div>
+        <div className="inline-text">
+          {t("comparison.progress", { count: ids.length })}
+        </div>
         {open ? (
           <button type="button" onClick={onExit}>
-            Завершити
+            {t("comparison.finish")}
           </button>
         ) : (
           <button
@@ -84,7 +89,7 @@ export function HexagonComparison({
             aria-controls={tableId}
             onClick={onToggle}
           >
-            Порівняти
+            {t("comparison.compare")}
           </button>
         )}
       </div>
@@ -96,20 +101,18 @@ export function HexagonComparison({
           aria-expanded={open}
           onClick={onToggle}
         >
-          Згорнути
+          {t("comparison.collapse")}
         </button>
       )}
       {replacementPending && (
         <div className="comparison-replacement">
-          <p role="status">
-            У порівнянні вже три ділянки. Замінити третю на вибрану?
-          </p>
+          <p role="status">{t("comparison.replacePrompt")}</p>
           <div>
             <button type="button" onClick={onConfirmReplacement}>
-              Замінити третю
+              {t("comparison.replace")}
             </button>
             <button type="button" onClick={onCancelReplacement}>
-              Скасувати
+              {t("common.cancel")}
             </button>
           </div>
         </div>
@@ -125,14 +128,12 @@ export function HexagonComparison({
         onClick={onAdd}
       >
         {selectedId && ids.includes(selectedId)
-          ? "Вибрану ділянку вже додано"
+          ? t("comparison.already")
           : ids.length >= comparisonLabels.length
-            ? "Вибрано максимум ділянок"
-            : "Додати вибрану ділянку"}
+            ? t("comparison.full")
+            : t("comparison.add")}
       </button>
-      {!selectedId && (
-        <p>Виберіть ділянку на мапі, щоб додати її до порівняння.</p>
-      )}
+      {!selectedId && <p>{t("comparison.pick")}</p>}
       {!open && (
         <div className="hex-comparison-selection">
           {ids.map((id, index) => (
@@ -143,12 +144,12 @@ export function HexagonComparison({
               style={
                 { "--hex-color": comparisonColors[index] } as CSSProperties
               }
-              aria-label={`Прибрати ділянку ${comparisonLabels[index]}`}
-              title={`Прибрати ділянку ${comparisonLabels[index]}`}
+              aria-label={t("comparison.remove", { label: letter(index) })}
+              title={t("comparison.remove", { label: letter(index) })}
               onClick={() => onRemove(id)}
             >
               <span className="comparison-selection-dot" aria-hidden="true" />
-              <span>{comparisonLabels[index]}</span>
+              <span>{letter(index)}</span>
               <span className="comparison-selection-remove" aria-hidden="true">
                 ×
               </span>
@@ -157,7 +158,7 @@ export function HexagonComparison({
         </div>
       )}
       {ids.length === 1 && (
-        <div className="text-block">Додайте ще одну ділянку на карті.</div>
+        <div className="text-block">{t("comparison.addAnother")}</div>
       )}
       <div
         id={tableId}
@@ -165,17 +166,17 @@ export function HexagonComparison({
         hidden={!open}
         tabIndex={open ? 0 : undefined}
         role="region"
-        aria-label="Таблиця оцінок ділянок"
+        aria-label={t("comparison.table")}
       >
         {open && (
           <table>
             <thead>
               <tr>
-                <th scope="col">Показник</th>
+                <th scope="col">{t("comparison.metric")}</th>
                 {ids.map((id, index) => (
                   <th scope="col" key={id}>
                     <Chip
-                      label={comparisonLabels[index]}
+                      label={letter(index)}
                       color={comparisonColors[index]}
                       onRemove={() => onRemove(id)}
                     />
@@ -185,20 +186,20 @@ export function HexagonComparison({
             </thead>
             <tbody>
               <tr>
-                <th scope="row">Загальна оцінка</th>
+                <th scope="row">{t("comparison.overall")}</th>
                 {columns.map((column, index) => (
                   <td key={ids[index]}>
                     {comparison.isPending ||
                     (comparison.isError && comparison.isFetching) ? (
-                      <span role="status">Завантаження…</span>
+                      <span role="status">{t("common.loading")}</span>
                     ) : comparison.isError || !column ? (
                       <>
-                        <span role="alert">Оцінка недоступна.</span>
+                        <span role="alert">{t("assessment.unavailable")}</span>
                         <button
                           type="button"
                           onClick={() => void comparison.refetch()}
                         >
-                          Повторити
+                          {t("common.retry")}
                         </button>
                       </>
                     ) : (
@@ -207,9 +208,9 @@ export function HexagonComparison({
                   </td>
                 ))}
               </tr>
-              {categoryLabels.map(([category, label]) => (
+              {categoryLabels.map(([category]) => (
                 <tr key={category}>
-                  <th scope="row">{label}</th>
+                  <th scope="row">{t(`categories.${category}`)}</th>
                   {columns.map((column, index) => {
                     const item = column?.categories.find(
                       (rating) => rating.category === category,
@@ -219,11 +220,11 @@ export function HexagonComparison({
                         {!comparison.isSuccess ? (
                           "—"
                         ) : !item ? (
-                          "Немає даних"
+                          t("assessment.noData")
                         ) : item.enabled ? (
                           <ComparisonScore value={item.score} />
                         ) : (
-                          "Вимкнено"
+                          t("assessment.off")
                         )}
                       </td>
                     );
@@ -237,7 +238,7 @@ export function HexagonComparison({
       {open && anchors && anchors.length > 0 && (
         <div className="comparison-anchor-picker">
           <div className="comparison-anchor-heading">
-            <span>Маршрути до</span>
+            <span>{t("comparison.routesTo")}</span>
             <span>
               {anchorIndex + 1} / {anchors.length}
             </span>
@@ -245,7 +246,7 @@ export function HexagonComparison({
           <div
             className="comparison-anchor-labels"
             role="group"
-            aria-label="Точка призначення"
+            aria-label={t("comparison.destination")}
           >
             {anchors.map((anchor, index) => (
               <button

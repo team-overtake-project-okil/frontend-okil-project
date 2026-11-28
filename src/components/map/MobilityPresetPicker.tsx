@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import {
   AcademicCapIcon,
   BuildingOffice2Icon,
@@ -23,6 +24,7 @@ export function MobilityPresetPicker({
   onSelect,
   onClose,
 }: MobilityPresetPickerProps) {
+  const { t } = useTranslation();
   const { dialogRef, closeDialog } = useAnimatedDialog(true);
   const [choice, setChoice] = useState(selectedPresetId);
   const preset = mobilityPresets.find((item) => item.id === choice);
@@ -53,13 +55,13 @@ export function MobilityPresetPicker({
     >
       <div className="anchor-editor-heading">
         <div>
-          <h3 id="preset-picker-title">Куди ви найчастіше їздите?</h3>
-          <p>Оберіть стартовий набір або додайте свої місця.</p>
+          <h3 id="preset-picker-title">{t("presets.title")}</h3>
+          <p>{t("presets.lead")}</p>
         </div>
         <button
           type="button"
           className="anchor-icon"
-          aria-label="Закрити вибір набору"
+          aria-label={t("presets.close")}
           onClick={() => closeDialog(onClose)}
         >
           <XMarkIcon />
@@ -69,7 +71,7 @@ export function MobilityPresetPicker({
         <div
           className="anchor-preset-options"
           role="group"
-          aria-label="Набори місць"
+          aria-label={t("presets.group")}
         >
           {mobilityPresets.map((item) => {
             const Icon =
@@ -88,8 +90,8 @@ export function MobilityPresetPicker({
               >
                 <Icon className="anchor-preset-symbol" aria-hidden="true" />
                 <span>
-                  <strong>{item.title}</strong>
-                  <small>{item.description}</small>
+                  <strong>{t(`presets.${item.id}.title`)}</strong>
+                  <small>{t(`presets.${item.id}.description`)}</small>
                 </span>
                 {choice === item.id && (
                   <CheckIcon
@@ -111,11 +113,9 @@ export function MobilityPresetPicker({
               aria-hidden="true"
             />
             <span>
-              <strong>Власний вибір</strong>
+              <strong>{t("anchors.custom")}</strong>
               <small>
-                {hasPlaces
-                  ? "Залиште поточні точки та налаштуйте під себе"
-                  : "Дім, робота та інші важливі для вас місця"}
+                {hasPlaces ? t("presets.customKeep") : t("presets.customEmpty")}
               </small>
             </span>
             {choice === "custom" && (
@@ -125,7 +125,7 @@ export function MobilityPresetPicker({
         </div>
         {preset && (
           <div className="anchor-preset-preview">
-            <h4>Місця в наборі · {preset.points.length}</h4>
+            <h4>{t("presets.places", { count: preset.points.length })}</h4>
             <ul>
               {preset.points.map((point) => (
                 <li key={point.id}>
@@ -137,9 +137,7 @@ export function MobilityPresetPicker({
           </div>
         )}
         <p className="anchor-preset-help">
-          {hasPlaces && preset
-            ? "Цей набір замінить поточні точки. Після вибору їх можна змінити."
-            : "Кожну точку можна змінити чи видалити, а також додати свої."}
+          {hasPlaces && preset ? t("presets.replace") : t("presets.editable")}
         </p>
       </div>
       <div className="anchor-editor-actions">
@@ -148,7 +146,7 @@ export function MobilityPresetPicker({
           className="secondary-button"
           onClick={() => closeDialog(onClose)}
         >
-          Назад
+          {t("common.back")}
         </button>
         <button
           type="button"
@@ -158,7 +156,7 @@ export function MobilityPresetPicker({
             if (choice) closeDialog(() => onSelect(choice));
           }}
         >
-          {choice === "custom" ? "Налаштувати місця" : "Використати набір"}
+          {choice === "custom" ? t("presets.configure") : t("presets.use")}
         </button>
       </div>
     </dialog>

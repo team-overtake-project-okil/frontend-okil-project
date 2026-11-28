@@ -1,3 +1,5 @@
+import i18n from "../i18n";
+
 const cache = new Map<string, { expiresAt: number; data: unknown }>();
 const CACHE_TTL = 60_000;
 const CACHE_LIMIT = 50;
@@ -6,13 +8,20 @@ export function clearAddressRequestCache() {
   cache.clear();
 }
 
-export async function requestAddressJson<T>(url: string, service: string, signal?: AbortSignal): Promise<T> {
+export async function requestAddressJson<T>(
+  url: string,
+  service: string,
+  signal?: AbortSignal,
+): Promise<T> {
   signal?.throwIfAborted();
   const cached = cache.get(url);
   if (cached && cached.expiresAt > Date.now()) return cached.data as T;
   cache.delete(url);
   const response = await fetch(url, { signal });
-  if (!response.ok) throw new Error(`Не вдалося виконати пошук ${service} (HTTP ${response.status}).`);
+  if (!response.ok)
+    throw new Error(
+      i18n.t("errors.addressHttp", { service, status: response.status }),
+    );
   const data: T = await response.json();
   signal?.throwIfAborted();
   if (cache.size >= CACHE_LIMIT) cache.delete(cache.keys().next().value!);

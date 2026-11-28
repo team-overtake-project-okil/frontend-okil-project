@@ -1,5 +1,6 @@
 import { useCallback, useRef, useState } from "react";
 import type { ReactNode } from "react";
+import i18n from "../i18n";
 
 export type ClearChatHistoryControls = {
   disabled: boolean;
@@ -42,7 +43,9 @@ function useClearChatHistory({
       await clear();
       setConfirmationRequired(false);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Не вдалося очистити історію.");
+      setError(
+        cause instanceof Error ? cause.message : i18n.t("chat.clearFailed"),
+      );
     } finally {
       pending.current = false;
       setClearing(false);

@@ -1,5 +1,6 @@
 import { CategoryScore } from "./map/CategoryScore";
 import { useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Chat, type HexChatContext } from "./Chat";
 import {
   anchorRouteColors,
@@ -30,6 +31,7 @@ export const Map = ({
   onAddressChange,
   clearSelectionKey,
 }: MapProps) => {
+  const { t } = useTranslation();
   const [panelMode, setPanelMode] = useState<"assessment" | "chat" | null>(
     null,
   );
@@ -134,9 +136,9 @@ export const Map = ({
       categories: ratings.assessmentData.categories
         .filter((item) => item.enabled)
         .map((item) => ({
-          title:
-            categoryLabels.find(([key]) => key === item.category)?.[1] ??
-            item.category,
+          title: t(`categories.${item.category}`, {
+            defaultValue: item.category,
+          }),
           score: item.score,
         })),
     };
@@ -145,6 +147,7 @@ export const Map = ({
     ratings.assessmentData,
     ratings.showAssessmentSkeleton,
     ratings.isAssessmentError,
+    t,
   ]);
   const setChatOpen = (open: boolean) => {
     if (open) setChatContext(selectedChatContext);
@@ -168,7 +171,8 @@ export const Map = ({
           !ratings.showAssessmentSkeleton &&
           !ratings.isAssessmentError && (
             <div className="assessment-details">
-              {categoryLabels.map(([key, title]) => {
+              {categoryLabels.map(([key]) => {
+                const title = t(`categories.${key}`);
                 const item = ratings.assessmentData?.categories.find(
                   (c) => c.category === key,
                 );
@@ -211,20 +215,17 @@ export const Map = ({
       />
       <div className="map-heading">
         <div>
-          <div className="text-block eyebrow uppercase">досліджуйте місто</div>
+          <div className="text-block eyebrow uppercase">{t("map.eyebrow")}</div>
           <div
             role="heading"
             aria-level={2}
             className="heading-2"
             id="map-heading"
           >
-            Знайдіть місце за своїми пріоритетами.
+            {t("map.title")}
           </div>
         </div>
-        <div className="text-block">
-          Досліджуйте окіл: від щоденних потреб до транспорту й відпочинку.
-          Натисніть на ділянку, щоб побачити оцінку
-        </div>
+        <div className="text-block">{t("map.lead")}</div>
       </div>
       <div className="map-workspace">
         <MapToolbar
@@ -278,7 +279,9 @@ export const Map = ({
                       label:
                         pickingAnchorLabel ||
                         previous?.label ||
-                        `Місце на карті ${ratings.anchors.length + 1}`,
+                        t("map.mapPlace", {
+                          count: ratings.anchors.length + 1,
+                        }),
                       lat,
                       lng,
                       source: "map",
@@ -305,27 +308,25 @@ export const Map = ({
           />
           {pickingAnchor !== null && (
             <div className="anchor-map-hint" role="status">
-              Оберіть місце на карті
+              {t("map.pickPlace")}
               <button type="button" onClick={() => setPickingAnchor(null)}>
-                Скасувати
+                {t("common.cancel")}
               </button>
             </div>
           )}
           {ratings.showSkeleton && (
             <div className="map-data-status" role="status">
-              Завантажуємо оцінки…
+              {t("map.loadingScores")}
             </div>
           )}
           {ratings.isHexagonsError && !ratings.isFetching && (
             <div className="map-data-status" role="alert">
-              <div className="text-block">
-                Не вдалося завантажити оцінки. Карта доступна без них.
-              </div>
+              <div className="text-block">{t("map.scoresFailed")}</div>
               <button
                 className="secondary-button"
                 onClick={() => void ratings.refetch()}
               >
-                Спробувати знову
+                {t("map.retry")}
               </button>
             </div>
           )}
@@ -378,7 +379,7 @@ export const Map = ({
           />
         )}
         <div className="map-legend" hidden={hideMapControls}>
-          <div className="inline-text">Оцінка комфорту</div>
+          <div className="inline-text">{t("map.legend")}</div>
           <div className="legend-ramp" />
           <div>
             <div className="inline-text">0</div>
@@ -388,7 +389,7 @@ export const Map = ({
         </div>
         {ratings.isFetching && !ratings.showSkeleton && (
           <div className="text-block map-updating" role="status">
-            Оновлюємо оцінки…
+            {t("map.updating")}
           </div>
         )}
         {comparisonActive && (

@@ -1,6 +1,7 @@
 // Полотно Mapbox: камера Львова, оцінки ділянок, маршрути і порівняння
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import mapboxgl from "mapbox-gl";
+import i18n, { appLanguage } from "../../i18n";
 import "mapbox-gl/dist/mapbox-gl.css";
 import { cellToBoundary, cellToLatLng } from "h3-js";
 import { coordsToH3 } from "../../lib/h3";
@@ -12,7 +13,8 @@ import {
 } from "../../lib/useStopsByHex";
 import type { Hexagon } from "../../lib/hexagonRating";
 import { handleMapClick } from "./mapClick";
-import { installCityLayers } from "./mapLayers";
+import { bindStopHover, installCityLayers } from "./mapLayers";
+import { mapboxStyle, resolvedScheme, THEME_EVENT } from "../../lib/theme";
 import { mountComparison } from "./syncComparison";
 import { mountMobilityAnchors } from "./syncMobilityAnchors";
 import { whenMapSourceReady } from "./whenMapSourceReady";
@@ -75,6 +77,10 @@ export function useMapboxMap({
   const onStopInPanelRef = useRef(onStopInPanel);
   const onStopPanelDismissRef = useRef(onStopPanelDismiss);
   const hexScoresRef = useRef(new Map<string, number | undefined>());
+  const selectedHexIdRef = useRef(selectedHexId);
+  useEffect(() => {
+    selectedHexIdRef.current = selectedHexId;
+  }, [selectedHexId]);
   const hexesRef = useRef<ReturnType<typeof lvivHexes> | null>(null);
 
   // Fetch routes only when enabled and a hexagon is selected.
@@ -141,7 +147,8 @@ export function useMapboxMap({
     const map = new mapboxgl.Map({
       container: containerRef.current,
       accessToken: mapboxToken,
-      style: "mapbox://styles/mapbox/light-v11",
+      style: mapboxStyle(resolvedScheme()),
+      language: appLanguage(),
       customAttribution: [
         '<a href="https://api.visicom.ua/" target="_blank" rel="noopener noreferrer">© Visicom</a>',
         'Powered by <a href="https://www.geoapify.com/" target="_blank" rel="noopener noreferrer">Geoapify</a>',
@@ -210,20 +217,51 @@ export function useMapboxMap({
       });
     });
 
-    map.on("load", () => {
+    const applyMapLanguage = () => {
+      map.setLanguage(appLanguage());
+    };
+    i18n.on("languageChanged", applyMapLanguage);
+    bindStopHover(map, {
+      stopsByIdRef,
+      stopPopupRef,
+      stopNameTagRef,
+      canvas,
+    });
+
+    const schemeRef = { current: resolvedScheme() };
+    let fitted = false;
+    const install = () => {
+      // style.load fires before tiles finish, so isStyleLoaded() is still false here.
+      if (map.getSource("h3-hexes")) return;
+      const refit = !fitted;
+      fitted = true;
       installCityLayers(map, {
         hexes: hexesRef.current ?? lvivHexes([]),
         padding: overviewPadding,
         limitOverview,
         hexScoresRef,
-        stopsByIdRef,
-        stopPopupRef,
-        stopNameTagRef,
-        canvas,
+        scheme: schemeRef.current,
+        refit,
       });
-    });
+    };
+    const onStyle = () => {
+      install();
+      applyMapLanguage();
+    };
+    map.on("style.load", onStyle);
+    if (map.isStyleLoaded()) onStyle();
+
+    const onTheme = () => {
+      const next = resolvedScheme();
+      if (next === schemeRef.current) return;
+      schemeRef.current = next;
+      map.setStyle(mapboxStyle(next));
+    };
+    window.addEventListener(THEME_EVENT, onTheme);
 
     return () => {
+      i18n.off("languageChanged", applyMapLanguage);
+      window.removeEventListener(THEME_EVENT, onTheme);
       window.removeEventListener("mouseup", onMouseUp);
       resize.disconnect();
       map.remove();
@@ -320,27 +358,42 @@ export function useMapboxMap({
     if (!map) return;
 
     const applySelection = () => {
+      if (!map.getSource("h3-selected")) return;
       if (searchedLocation) {
         selectHex(searchedLocation.lat, searchedLocation.lng);
-      } else {
-        const source = map.getSource("h3-selected") as
-          mapboxgl.GeoJSONSource | undefined;
-        source?.setData({ type: "FeatureCollection", features: [] });
-        // Stop an unfinished selection flight without moving the camera.
-        map.stop();
-        onHexSelectRef.current?.(null);
+        return;
       }
+      const source = map.getSource("h3-selected") as mapboxgl.GeoJSONSource;
+      source.setData({ type: "FeatureCollection", features: [] });
+      // Stop an unfinished selection flight without moving the camera.
+      map.stop();
+      onHexSelectRef.current?.(null);
+    };
+    const restoreAfterStyle = () => {
+      if (!map.getSource("h3-selected")) return;
+      if (searchedLocation) {
+        selectHex(searchedLocation.lat, searchedLocation.lng);
+        return;
+      }
+      const hexId = selectedHexIdRef.current;
+      if (!hexId) return;
+      const source = map.getSource("h3-selected") as mapboxgl.GeoJSONSource;
+      const score = hexScoresRef.current.get(hexId);
+      source.setData({
+        type: "Feature",
+        properties: { id: hexId, ...(score !== undefined ? { score } : {}) },
+        geometry: {
+          type: "Polygon",
+          coordinates: [cellToBoundary(hexId, true)],
+        },
+      });
     };
 
-    if (map.getSource("h3-selected")) {
-      applySelection();
-    } else {
-      // Remove stale callbacks when the address changes before the style loads.
-      map.once("load", applySelection);
-      return () => {
-        map.off("load", applySelection);
-      };
-    }
+    applySelection();
+    map.on("style.load", restoreAfterStyle);
+    return () => {
+      map.off("style.load", restoreAfterStyle);
+    };
   }, [searchedLocation, selectHex, clearSelectionKey]);
 
   return {

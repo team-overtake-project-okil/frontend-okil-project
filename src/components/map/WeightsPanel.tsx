@@ -1,5 +1,6 @@
 // Бічна панель карти: ваги категорій і, замість них, маршрути вибраної зупинки
 import type { Ref } from "react";
+import { useTranslation } from "react-i18next";
 import { motion, MotionConfig } from "motion/react";
 import XMark from "../../icons/x-mark";
 import {
@@ -21,17 +22,6 @@ const faceTransition = {
   opacity: { duration: 0.38, ease: "easeOut" },
   filter: { duration: 0.38, ease: "easeOut" },
 } as const;
-
-const categoryDescriptions = [
-  "Зупинки та транспорт",
-  "Повсякденні послуги",
-  "Медична інфраструктура",
-  "Навчальні заклади",
-  "Місця для відпочинку",
-  "Спортивна інфраструктура",
-  "Заклади харчування",
-  "Завжди враховується",
-];
 
 interface WeightsPanelProps extends AnchorPointsProps {
   panelRef: Ref<HTMLDivElement>;
@@ -70,12 +60,13 @@ export function WeightsPanel({
   presetModified,
   onSelectPreset,
 }: WeightsPanelProps) {
+  const { t } = useTranslation();
   return (
     <div
       ref={panelRef}
       id="weights-panel"
       className={`weights-panel ${stop ? "is-stop" : ""}`}
-      aria-label={stop ? "Маршрути зупинки" : "Пріоритети"}
+      aria-label={stop ? t("routes.panel") : t("map.priorities")}
     >
       <MotionConfig reducedMotion="user">
         <div className="panel-deck">
@@ -94,24 +85,22 @@ export function WeightsPanel({
             <div className="panel-heading">
               <div>
                 <div className="text-block eyebrow uppercase">
-                  персональна оцінка
+                  {t("weights.eyebrow")}
                 </div>
                 <div role="heading" aria-level={3} className="heading-3">
-                  Що для вас важливо
+                  {t("weights.title")}
                 </div>
               </div>
               <button
                 type="button"
                 className="weights-close"
-                aria-label="Закрити налаштування"
+                aria-label={t("weights.close")}
                 onClick={onClose}
               >
                 <XMark aria-hidden="true" />
               </button>
             </div>
-            <div className="text-block panel-intro">
-              Змініть важливість категорій. Карта оновиться після застосування
-            </div>
+            <div className="text-block panel-intro">{t("weights.intro")}</div>
             <div className="weights-scroll">
               <AnchorPoints
                 mobilityValue={togglers["01"].value}
@@ -130,7 +119,7 @@ export function WeightsPanel({
                 onPickAnchor={onPickAnchor}
               />
               <div className="weights-list">
-                {categoryLabels.map(([, title], index) => {
+                {categoryLabels.map(([key], index) => {
                   if (index === 0) return null;
                   const id = togglerIds[index];
                   return (
@@ -140,8 +129,8 @@ export function WeightsPanel({
                       locked={lockedTogglerIds.has(id)}
                       value={togglers[id].value}
                       on={togglers[id].on}
-                      title={title}
-                      description={categoryDescriptions[index]}
+                      title={t(`categories.${key}`)}
+                      description={t(`categories.${key}Hint`)}
                       onValueChange={(value) => onTogglerChange(id, { value })}
                       onOnChange={(on) => onTogglerChange(id, { on })}
                     />
@@ -152,21 +141,21 @@ export function WeightsPanel({
             <div className="panel-actions">
               <div className="text-block" role="status">
                 {!canApply
-                  ? "Додайте місце для своїх маршрутів"
+                  ? t("weights.needPlace")
                   : dirty
-                    ? "Є незастосовані зміни"
-                    : "Пріоритети застосовано"}
+                    ? t("map.unsaved")
+                    : t("weights.applied")}
               </div>
               <div>
                 <button className="secondary-button" onClick={onReset}>
-                  Скинути
+                  {t("weights.reset")}
                 </button>
                 <button
                   className="primary-button"
                   onClick={onApply}
                   disabled={!canApply}
                 >
-                  Застосувати
+                  {t("weights.apply")}
                 </button>
               </div>
             </div>

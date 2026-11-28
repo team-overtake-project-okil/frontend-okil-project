@@ -6,6 +6,7 @@ import {
 } from "../ui/tooltip";
 import { CategoryWeightSlider } from "./TogglerCard";
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { cn } from "cn";
 import {
   ArrowRightIcon,
@@ -20,7 +21,6 @@ import { MAX_ANCHORS, type MobilityAnchor } from "../../lib/mobilityAnchors";
 import type { AddressSuggestion } from "../../services/geocoding";
 import { Switch } from "../ui/switch";
 import { MobilityPresetPicker } from "./MobilityPresetPicker";
-import { mobilityPresets } from "../../lib/mobilityPresets";
 import { useAnimatedDialog } from "../../lib/useAnimatedDialog";
 import "./AnchorPoints.css";
 
@@ -53,13 +53,16 @@ export function AnchorPoints({
   pickingAnchor,
   onPickAnchor,
 }: AnchorPointsProps) {
+  const { t } = useTranslation();
   const [editing, setEditing] = useState<string | null>(null);
   const [choosingPreset, setChoosingPreset] = useState(false);
   const needsSetup = selectedPresetId === null && anchors.length === 0;
   const presetTitle =
     selectedPresetId === "custom"
-      ? "Власний вибір"
-      : mobilityPresets.find((preset) => preset.id === selectedPresetId)?.title;
+      ? t("anchors.custom")
+      : selectedPresetId
+        ? t(`presets.${selectedPresetId}.title`)
+        : undefined;
   const [label, setLabel] = useState("");
   const [address, setAddress] = useState<AddressSuggestion | null>(null);
   const [error, setError] = useState("");
@@ -82,13 +85,16 @@ export function AnchorPoints({
   const save = () => {
     const location = address ?? current;
     if (!location) {
-      setError("Знайдіть адресу або оберіть місце на карті.");
+      setError(t("anchors.missingLocation"));
       return;
     }
     const point: MobilityAnchor = {
       id: current?.id ?? crypto.randomUUID(),
       label:
-        label.trim() || address?.address || current?.label || "Місце на карті",
+        label.trim() ||
+        address?.address ||
+        current?.label ||
+        t("anchors.mapPlace"),
       lat: location.lat,
       lng: location.lng,
       source: address ? "address" : (current?.source ?? "address"),
@@ -112,13 +118,13 @@ export function AnchorPoints({
       >
         <div>
           <h3 id="anchor-heading" className="weight-category-title">
-            Мобільність
+            {t("categories.mobility")}
           </h3>
           <p
             className="weight-category-description text-xs"
             id="anchor-description"
           >
-            Маршрути до місць
+            {t("anchors.routesTo")}
           </p>
         </div>
         <div className="anchor-heading-controls">
@@ -127,7 +133,7 @@ export function AnchorPoints({
               <Tooltip>
                 <TooltipTrigger
                   className="anchor-saved"
-                  aria-label="Ваші місця збережено"
+                  aria-label={t("anchors.saved")}
                 >
                   <svg
                     viewBox="0 0 24 24"
@@ -145,7 +151,7 @@ export function AnchorPoints({
                     <path strokeLinecap="round" d="M14 5v2" />
                   </svg>
                 </TooltipTrigger>
-                <TooltipContent>Ваші місця збережено</TooltipContent>
+                <TooltipContent>{t("anchors.saved")}</TooltipContent>
               </Tooltip>
             </TooltipProvider>
           )}
@@ -156,7 +162,7 @@ export function AnchorPoints({
               aria-haspopup="dialog"
               onClick={() => setChoosingPreset(true)}
             >
-              Обрати <ArrowRightIcon aria-hidden="true" />
+              {t("anchors.choose")} <ArrowRightIcon aria-hidden="true" />
             </button>
           ) : (
             <Switch
@@ -171,7 +177,7 @@ export function AnchorPoints({
       <CategoryWeightSlider
         value={mobilityValue}
         disabled={!personalRoutesEnabled}
-        title="Мобільність"
+        title={t("categories.mobility")}
         onValueChange={(value) => onMobilityValueChange?.(value)}
       />
       {choosingPreset && (
@@ -196,25 +202,33 @@ export function AnchorPoints({
               className="anchor-preset-trigger"
               onClick={() => setChoosingPreset(true)}
               aria-label={
-                presetTitle ? `Змінити набір: ${presetTitle}` : "Обрати набір"
+                presetTitle
+                  ? t("anchors.changePreset", { title: presetTitle })
+                  : t("anchors.choosePreset")
               }
               title={
                 presetModified
-                  ? "Набір зі змінами · змінити набір"
-                  : "Змінити набір місць"
+                  ? t("anchors.modifiedTitle")
+                  : t("anchors.changePlaces")
               }
             >
               <span>
-                {presetTitle ?? "Обрати набір"}
+                {presetTitle ?? t("anchors.choosePreset")}
                 {presetModified && (
-                  <span className="anchor-preset-modified"> (змінено)</span>
+                  <span className="anchor-preset-modified">
+                    {" "}
+                    {t("anchors.modified")}
+                  </span>
                 )}
               </span>
               <PencilSquareIcon aria-hidden="true" />
             </button>
             <span
               className="anchor-count"
-              aria-label={`${anchors.length} із ${MAX_ANCHORS} місць`}
+              aria-label={t("anchors.count", {
+                count: anchors.length,
+                max: MAX_ANCHORS,
+              })}
             >
               {anchors.length}/{MAX_ANCHORS}
             </span>
@@ -222,11 +236,8 @@ export function AnchorPoints({
           {anchors.length === 0 && editing === null && (
             <div className="anchor-empty">
               <MapPinIcon aria-hidden="true" />
-              <strong>Ваші місця — ваші маршрути</strong>
-              <p>
-                Почніть із дому чи роботи. Знайдіть адресу або оберіть точку на
-                карті.
-              </p>
+              <strong>{t("anchors.emptyTitle")}</strong>
+              <p>{t("anchors.emptyText")}</p>
             </div>
           )}
           <ul className="anchor-list">
@@ -240,18 +251,18 @@ export function AnchorPoints({
                   <span>
                     {point.address ??
                       (point.source === "preset"
-                        ? "З обраного набору"
+                        ? t("anchors.fromPreset")
                         : point.source === "default"
-                          ? "Початкова точка"
+                          ? t("anchors.initial")
                           : point.source === "map"
-                            ? "Обрано на карті"
-                            : "Обрано за адресою")}
+                            ? t("anchors.fromMap")
+                            : t("anchors.fromAddress"))}
                   </span>
                 </div>
                 <button
                   type="button"
                   className="anchor-icon"
-                  aria-label={`Редагувати ${point.label}`}
+                  aria-label={t("anchors.editNamed", { label: point.label })}
                   onClick={() => start(point)}
                 >
                   <PencilSquareIcon />
@@ -259,8 +270,8 @@ export function AnchorPoints({
                 <button
                   type="button"
                   className="anchor-icon"
-                  aria-label={`Видалити ${point.label}`}
-                  title="Видалити місце"
+                  aria-label={t("anchors.removeNamed", { label: point.label })}
+                  title={t("anchors.removePlace")}
                   onClick={() => {
                     onRemoveAnchor(point.id);
                     if (editing === point.id) close();
@@ -274,9 +285,9 @@ export function AnchorPoints({
           {pickingAnchor !== null ? (
             <div className="anchor-picking" role="status">
               <MapPinIcon />
-              <p>Натисніть на ділянку карти, де розташоване ваше місце.</p>
+              <p>{t("anchors.picking")}</p>
               <button type="button" onClick={close}>
-                Скасувати
+                {t("common.cancel")}
               </button>
             </div>
           ) : editing !== null ? (
@@ -307,25 +318,25 @@ export function AnchorPoints({
               <div className="anchor-editor-heading">
                 <div>
                   <h3 id="anchor-editor-title">
-                    {current ? "Редагувати місце" : "Нове місце"}
+                    {current ? t("anchors.editPlace") : t("anchors.newPlace")}
                   </h3>
-                  <p>Дім, робота чи місце, куди ви часто їздите.</p>
+                  <p>{t("anchors.placeHint")}</p>
                 </div>
                 <button
                   className="anchor-icon"
                   type="button"
-                  aria-label="Закрити редактор місця"
+                  aria-label={t("anchors.closeEditor")}
                   onClick={() => closeDialog(close)}
                 >
                   <XMarkIcon />
                 </button>
               </div>
               <label className="anchor-name">
-                Назва місця <span>необов’язково</span>
+                {t("anchors.placeName")} <span>{t("anchors.optional")}</span>
                 <input
                   value={label}
                   onChange={(event) => setLabel(event.target.value)}
-                  placeholder="Наприклад, робота або дім"
+                  placeholder={t("anchors.namePlaceholder")}
                   maxLength={100}
                   autoFocus
                 />
@@ -351,10 +362,10 @@ export function AnchorPoints({
                   }
                 >
                   <MapPinIcon />
-                  На карті
+                  {t("anchors.onMap")}
                 </button>
                 <button type="button" className="primary-button" onClick={save}>
-                  {current ? "Зберегти" : "Додати"}
+                  {current ? t("common.save") : t("common.add")}
                 </button>
               </div>
             </dialog>
@@ -367,10 +378,10 @@ export function AnchorPoints({
             >
               <PlusIcon />
               {anchors.length >= MAX_ANCHORS
-                ? "Додано всі 5 місць"
+                ? t("anchors.allAdded")
                 : anchors.length === 0
-                  ? "Додати перше місце"
-                  : "Додати місце"}
+                  ? t("anchors.addFirst")
+                  : t("anchors.addPlace")}
             </button>
           )}
         </div>

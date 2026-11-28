@@ -1,3 +1,5 @@
+import i18n from "../i18n";
+
 export class ApiError extends Error {
   readonly status: number;
 
@@ -9,14 +11,11 @@ export class ApiError extends Error {
 
 export async function fetcher(url: string, init?: RequestInit) {
   const base = import.meta.env.VITE_BACKEND_URL?.trim().replace(/\/+$/, "");
-  if (!base)
-    throw new Error("Не налаштовано адресу сервісу оцінок (VITE_BACKEND_URL).");
+  if (!base) throw new Error(i18n.t("errors.backendUrl"));
   const response = await fetch(base + url, init);
   if (!response.ok) throw new ApiError(response.status);
   if (!response.headers.get("content-type")?.includes("application/json")) {
-    throw new Error(
-      "Сервіс оцінок повернув некоректну відповідь. Перевірте адресу API.",
-    );
+    throw new Error(i18n.t("errors.backendResponse"));
   }
   return response.json();
 }

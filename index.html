@@ -4,9 +4,31 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/okil_hex_black.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
+    <script>
+      try {
+        var storedTheme = localStorage.getItem("okil.theme");
+        var themeMeta = document.querySelector('meta[name="color-scheme"]');
+        if (storedTheme === "light" || storedTheme === "dark")
+          themeMeta.setAttribute("content", storedTheme);
+        var themeContent = themeMeta.getAttribute("content");
+        var themeDark =
+          themeContent === "dark" ||
+          (themeContent !== "light" &&
+            matchMedia("(prefers-color-scheme: dark)").matches);
+        document.documentElement.classList.toggle("dark", themeDark);
+      } catch (e) {}
+    </script>
     <link rel="preconnect" href="https://api.visicom.ua" crossorigin />
     <link rel="preconnect" href="https://api.geoapify.com" crossorigin />
     <title>okil</title>
+    <script>
+      try {
+        var stored = localStorage.getItem("okil.lang");
+        if (stored === "en" || stored === "uk")
+          document.documentElement.lang = stored;
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="root"></div>

@@ -1,4 +1,6 @@
 // Статус завантаження маршрутів і зупинок поверх карти
+import { useTranslation } from "react-i18next";
+
 interface RouteStatusProps {
   routesEnabled: boolean;
   selectedHexId: string | null;
@@ -22,16 +24,17 @@ export function RouteStatus({
   onRetryRoutes,
   onRetryStops,
 }: RouteStatusProps) {
+  const { t } = useTranslation();
   const message =
     !routesEnabled || !selectedHexId
       ? null
       : routesFetching
-        ? "Завантажуємо маршрути…"
+        ? t("routes.loading")
         : routesError
-          ? "Не вдалося завантажити маршрути"
+          ? t("routes.failed")
           : routesCount === 0
-            ? "У цій ділянці немає зупинок маршрутів"
-            : `Маршрутів із зупинкою тут: ${routesCount}`;
+            ? t("routes.emptyHex")
+            : t("routes.here", { count: routesCount });
 
   if (!message) return null;
 
@@ -47,7 +50,7 @@ export function RouteStatus({
           className="rounded border px-2 py-0.5"
           onClick={onRetryRoutes}
         >
-          Повторити
+          {t("common.retry")}
         </button>
       )}
       {stopsError && !stopsFetching && (
@@ -56,7 +59,7 @@ export function RouteStatus({
           className="rounded border px-2 py-0.5"
           onClick={onRetryStops}
         >
-          Повторити зупинки
+          {t("routes.retryStops")}
         </button>
       )}
     </div>

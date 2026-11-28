@@ -13,6 +13,8 @@ import {
 import "./Chat.scss";
 import type { FormEvent, ReactNode } from "react";
 import { createPortal } from "react-dom";
+import { useTranslation } from "react-i18next";
+import i18n from "../i18n";
 import { chatWebSocketUrl } from "../lib/chatUrl";
 import type { AssessmentWeights } from "../lib/assessmentWeights";
 import { ClearChatHistory } from "./ClearChatHistory";
@@ -32,6 +34,29 @@ type ChatAssessment = {
   assessmentWeights?: AssessmentWeights | null;
   appliedAnchors?: readonly ChatAnchor[];
 };
+
+type ChatStatus =
+  | {
+      key:
+        | "connecting"
+        | "ready"
+        | "accepted"
+        | "preparing"
+        | "session"
+        | "sending"
+        | "lost"
+        | "tooLong";
+    }
+  | { key: "server"; text: string };
+
+const quietStatus = new Set<ChatStatus["key"]>([
+  "connecting",
+  "ready",
+  "accepted",
+  "preparing",
+  "session",
+  "sending",
+]);
 
 const TOKEN_KEY = "okil.chat.token";
 const CHAT_URL = chatWebSocketUrl();
@@ -61,18 +86,25 @@ function sendTurn(
         anchor_lon: appliedAnchors.map(({ lng }) => lng),
       }
     : undefined;
-  socket.send(JSON.stringify({
-    type: "message.send",
-    requestId,
-    text,
-    stream: true,
-    weights: assessmentWeights ?? undefined,
-    mobility,
-  }));
+  socket.send(
+    JSON.stringify({
+      type: "message.send",
+      requestId,
+      text,
+      stream: true,
+      weights: assessmentWeights ?? undefined,
+      mobility,
+    }),
+  );
 }
 
 type ChatEvent =
-  | { type: "session.ready"; sessionToken: string; history: Turn[]; pending?: PendingTurn | null }
+  | {
+      type: "session.ready";
+      sessionToken: string;
+      history: Turn[];
+      pending?: PendingTurn | null;
+    }
   | { type: "answer.delta"; requestId: string; text: string }
   | { type: "session.cleared"; requestId: string; deleted: boolean }
   | { type: "message.accepted"; requestId: string }
@@ -100,16 +132,29 @@ function turnWithPrompt(turn: Turn, prompt: unknown): Turn {
   return nextPrompt ? { ...next, nextPrompt } : next;
 }
 
-function LiveAnswer({ text, onReveal }: { text: string; onReveal: () => void }) {
+function LiveAnswer({
+  text,
+  onReveal,
+}: {
+  text: string;
+  onReveal: () => void;
+}) {
   const [length, setLength] = useState(0);
-  const reducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+  const reducedMotion = window.matchMedia?.(
+    "(prefers-reduced-motion: reduce)",
+  ).matches;
   const visible = reducedMotion ? text : text.slice(0, Math.max(8, length));
   const finished = visible.length >= text.length;
   useEffect(() => {
     if (finished) return;
     const timer = setInterval(() => {
-      setLength((previous) => Math.min(text.length,
-        Math.max(8, previous) + Math.max(3, Math.ceil((text.length - previous) / 35))));
+      setLength((previous) =>
+        Math.min(
+          text.length,
+          Math.max(8, previous) +
+            Math.max(3, Math.ceil((text.length - previous) / 35)),
+        ),
+      );
     }, 24);
     return () => clearInterval(timer);
   }, [text, finished]);
@@ -136,13 +181,17 @@ export function Chat({
   onContextChange: (context: HexChatContext | null) => void;
   renderClearHistory?: (controls: ClearChatHistoryControls) => ReactNode;
 } & ChatAssessment) {
+  const { t } = useTranslation();
   const [attempt, setAttempt] = useState(0);
   const [started, setStarted] = useState(false);
   if (open && !started) setStarted(true);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const messagesRef = useRef<HTMLDivElement>(null);
   const socketRef = useRef<WebSocket | null>(null);
-  const sentAssessment = useRef<{ requestId: string; settings: ChatAssessment } | null>(null);
+  const sentAssessment = useRef<{
+    requestId: string;
+    settings: ChatAssessment;
+  } | null>(null);
   const clearRef = useRef<{
     requestId: string;
     resolve: () => void;
@@ -174,14 +223,16 @@ export function Chat({
   }, [text, open, host]);
   const [ready, setReady] = useState(false);
   const [waiting, setWaiting] = useState(false);
-  const [status, setStatus] = useState("Підключаємося…");
+  const [status, setStatus] = useState<ChatStatus>({ key: "connecting" });
   const resetContext = useEffectEvent(() => onContextChange(null));
-  const assessmentForRetry = useEffectEvent((requestId: string): ChatAssessment => {
-    const sent = sentAssessment.current;
-    return sent?.requestId === requestId
-      ? sent.settings
-      : { assessmentWeights, appliedAnchors };
-  });
+  const assessmentForRetry = useEffectEvent(
+    (requestId: string): ChatAssessment => {
+      const sent = sentAssessment.current;
+      return sent?.requestId === requestId
+        ? sent.settings
+        : { assessmentWeights, appliedAnchors };
+    },
+  );
 
   useEffect(() => {
     if (!CHAT_URL || !started) return;
@@ -216,7 +267,7 @@ export function Chat({
         setWaiting(false);
         setClearing(false);
         setReady(false);
-        setStatus("Створюємо нову сесію…");
+        setStatus({ key: "session" });
         pending.resolve();
         socket.send(JSON.stringify({ type: "session.open" }));
         return;
@@ -231,7 +282,7 @@ export function Chat({
           clearTimeout(pending.timer);
           clearRef.current = null;
           setClearing(false);
-          setStatus(event.message);
+          setStatus({ key: "server", text: event.message });
           pending.reject(new Error(event.message));
           return;
         }
@@ -242,37 +293,62 @@ export function Chat({
           sessionStorage.setItem(TOKEN_KEY, event.sessionToken);
           clearTimeout(refresh);
           {
-            const history = event.history.map((turn) => turnWithPrompt(turn, turn.nextPrompt));
+            const history = event.history.map((turn) =>
+              turnWithPrompt(turn, turn.nextPrompt),
+            );
             const pending = event.pending;
             setWaiting(Boolean(pending));
-            setTurns(pending ? [...history, { requestId: pending.requestId, question: pending.question, live: true }] : history);
+            setTurns(
+              pending
+                ? [
+                    ...history,
+                    {
+                      requestId: pending.requestId,
+                      question: pending.question,
+                      live: true,
+                    },
+                  ]
+                : history,
+            );
             if (pending?.status === "interrupted") {
-              sendTurn(socket, pending.requestId, pending.question, assessmentForRetry(pending.requestId));
+              sendTurn(
+                socket,
+                pending.requestId,
+                pending.question,
+                assessmentForRetry(pending.requestId),
+              );
             } else if (pending) {
               refresh = setTimeout(() => {
                 if (socket.readyState === WebSocket.OPEN)
-                  socket.send(JSON.stringify({ type: "session.open", sessionToken: event.sessionToken }));
+                  socket.send(
+                    JSON.stringify({
+                      type: "session.open",
+                      sessionToken: event.sessionToken,
+                    }),
+                  );
               }, 2000);
             }
           }
           setReady(true);
-          setStatus("Чат готовий");
+          setStatus({ key: "ready" });
           break;
 
         case "message.accepted":
-          setStatus("Запит прийнято");
+          setStatus({ key: "accepted" });
           break;
 
         case "answer.status":
-          setStatus("Готуємо відповідь…");
+          setStatus({ key: "preparing" });
           break;
 
         case "answer.delta":
-          setTurns((current) => current.map((turn) =>
-            turn.requestId === event.requestId && turn.answer === undefined
-              ? { ...turn, partial: (turn.partial ?? "") + event.text }
-              : turn,
-          ));
+          setTurns((current) =>
+            current.map((turn) =>
+              turn.requestId === event.requestId && turn.answer === undefined
+                ? { ...turn, partial: (turn.partial ?? "") + event.text }
+                : turn,
+            ),
+          );
           break;
 
         case "answer.completed":
@@ -287,7 +363,7 @@ export function Chat({
             ),
           );
           setWaiting(false);
-          setStatus("Чат готовий");
+          setStatus({ key: "ready" });
           break;
 
         case "error":
@@ -299,7 +375,7 @@ export function Chat({
             setText("");
             resetContext();
             setReady(false);
-            setStatus("Створюємо нову сесію…");
+            setStatus({ key: "session" });
             socket.send(JSON.stringify({ type: "session.open" }));
           } else {
             setTurns((current) =>
@@ -309,7 +385,7 @@ export function Chat({
                   turn.answer !== undefined,
               ),
             );
-            setStatus(event.message);
+            setStatus({ key: "server", text: event.message });
           }
           break;
       }
@@ -317,15 +393,15 @@ export function Chat({
 
     socket.onclose = () => {
       clearTimeout(refresh);
-      rejectClear("Зв’язок втрачено. Перепідключися та спробуй ще раз.");
+      rejectClear(i18n.t("chat.lostClear"));
       setReady(false);
       setWaiting(false);
-      setStatus("Зв’язок втрачено. Спробуй підключитися знову.");
+      setStatus({ key: "lost" });
     };
 
     return () => {
       clearTimeout(refresh);
-      rejectClear("Чат відключено. Спробуй ще раз після підключення.");
+      rejectClear(i18n.t("chat.closedClear"));
       socket.onopen = null;
       socket.onmessage = null;
       socket.onclose = null;
@@ -352,15 +428,13 @@ export function Chat({
       clearRef.current ||
       socket?.readyState !== WebSocket.OPEN
     ) {
-      return Promise.reject(new Error("Чат ще не готовий до очищення."));
+      return Promise.reject(new Error(i18n.t("chat.notReady")));
     }
     const requestId = crypto.randomUUID();
     setClearing(true);
     return new Promise<void>((resolve, reject) => {
       const timer = setTimeout(() => {
-        rejectClear(
-          "Немає підтвердження очищення. Перепідключися та спробуй ще раз.",
-        );
+        rejectClear(i18n.t("chat.clearUnconfirmed"));
         setReady(false);
         socket.close();
       }, 10_000);
@@ -370,7 +444,7 @@ export function Chat({
           JSON.stringify({ type: "session.clear", requestId, sessionToken }),
         );
       } catch {
-        rejectClear("Не вдалося надіслати запит очищення. Спробуй ще раз.");
+        rejectClear(i18n.t("chat.clearSendFailed"));
       }
     });
   }
@@ -400,7 +474,7 @@ export function Chat({
   function reconnect() {
     setReady(false);
     setWaiting(false);
-    setStatus("Підключаємося…");
+    setStatus({ key: "connecting" });
     setAttempt((value) => value + 1);
   }
 
@@ -423,46 +497,46 @@ export function Chat({
 
     const requestId = crypto.randomUUID();
     const contextText = context
-      ? `Ділянка Львова (H3: ${context.id}). Оцінка комфорту: ${context.score}/100. Категорії: ${context.categories.map((item) => `${item.title}: ${item.score}/100`).join("; ")}.\n\n`
+      ? `${i18n.t("chat.contextPrefix", {
+          id: context.id,
+          score: context.score,
+          categories: context.categories
+            .map((item) => `${item.title}: ${item.score}/100`)
+            .join("; "),
+        })}\n\n`
       : "";
     const message = contextText + question;
     if (message.length > 4000) {
-      setStatus(
-        "Запитання разом із даними ділянки перевищує 4000 символів. Скороти текст.",
-      );
+      setStatus({ key: "tooLong" });
       return;
     }
     const settings = { assessmentWeights, appliedAnchors };
     sendTurn(socket, requestId, message, settings);
     sentAssessment.current = { requestId, settings };
 
-    setTurns((current) => [...current, { requestId, question: message, live: true }]);
+    setTurns((current) => [
+      ...current,
+      { requestId, question: message, live: true },
+    ]);
     setText("");
     setWaiting(true);
-    setStatus("Надсилаємо…");
+    setStatus({ key: "sending" });
   }
 
   const followUp =
     ready && !waiting && !clearing && !text.trim()
       ? turns.findLast((turn) => turn.answer !== undefined)?.nextPrompt
       : undefined;
-  const disconnected = !ready && !waiting && status.startsWith("Зв’язок");
-  const showError =
-    Boolean(CHAT_URL) &&
-    ![
-      "Підключаємося…",
-      "Чат готовий",
-      "Запит прийнято",
-      "Готуємо відповідь…",
-      "Створюємо нову сесію…",
-      "Надсилаємо…",
-    ].includes(status);
+  const statusText =
+    status.key === "server" ? status.text : t(`chat.status.${status.key}`);
+  const disconnected = !ready && !waiting && status.key === "lost";
+  const showError = Boolean(CHAT_URL) && !quietStatus.has(status.key);
   const panel = (
     <div
       id="okil-chat"
       className="chat-panel"
       role="region"
-      aria-label="Чат із помічником"
+      aria-label={t("chat.region")}
       hidden={!open}
       onKeyDown={(event) => {
         if (event.key === "Escape") {
@@ -481,10 +555,10 @@ export function Chat({
           ))}
       </ClearChatHistory>
       <div className={showError ? "chat-connection" : "sr-only"} role="status">
-        <span>{CHAT_URL ? status : ""}</span>
+        <span>{CHAT_URL ? statusText : ""}</span>
         {disconnected && (
           <button type="button" onClick={reconnect} className="chat-reconnect">
-            <ArrowPathIcon aria-hidden="true" /> Перепідключити
+            <ArrowPathIcon aria-hidden="true" /> {t("chat.reconnect")}
           </button>
         )}
       </div>
@@ -493,7 +567,7 @@ export function Chat({
         ref={messagesRef}
         className="chat-messages"
         role="log"
-        aria-label="Історія розмови"
+        aria-label={t("chat.history")}
         aria-live="polite"
         aria-relevant="additions text"
       >
@@ -503,38 +577,36 @@ export function Chat({
               <span className="chat-ai-icon">
                 <SparklesIcon aria-hidden="true" />
               </span>
-              <span>AI-помічник Окіл</span>
+              <span>{t("chat.mark")}</span>
             </div>
             <div role="heading" aria-level={3} className="chat-welcome-title">
-              Запитай про місто
+              {t("chat.welcome")}
             </div>
             <div className="text-block chat-welcome-text">
-              {context
-                ? "Запитай про оцінки й особливості прикріпленої ділянки."
-                : "Про райони, транспорт і місця поруч. Для запитання про ділянку скористайся кнопкою «Запитати про цю ділянку»."}
+              {context ? t("chat.welcomeContext") : t("chat.welcomePlain")}
             </div>
-            <div className="chat-suggestions" aria-label="Приклади запитань">
+            <div
+              className="chat-suggestions"
+              aria-label={t("chat.suggestions")}
+            >
               {(context
                 ? [
-                    "Що найбільше впливає на цю оцінку?",
-                    "Які слабкі сторони цієї ділянки?",
-                    "Наскільки збалансовані оцінки категорій?",
+                    "chat.suggestImpact",
+                    "chat.suggestWeak",
+                    "chat.suggestBalance",
                   ]
-                : [
-                    "Як обрати ділянку для життя?",
-                    "Що означають оцінки категорій?",
-                  ]
+                : ["chat.suggestChoose", "chat.suggestScores"]
               ).map((question) => (
                 <button
                   key={question}
                   type="button"
                   disabled={waiting}
                   onClick={() => {
-                    setText(question);
+                    setText(t(question));
                     inputRef.current?.focus();
                   }}
                 >
-                  {question}
+                  {t(question)}
                 </button>
               ))}
             </div>
@@ -547,26 +619,27 @@ export function Chat({
             data-next-prompt={turn.nextPrompt}
           >
             <div className="chat-message chat-message-user">
-              <span className="chat-author">Ти</span>
+              <span className="chat-author">{t("chat.you")}</span>
               <div className="text-block chat-message-text">
                 {turn.question}
               </div>
             </div>
             {(turn.answer !== undefined || turn.partial !== undefined) && (
               <div className="chat-message chat-message-assistant">
-                <span className="chat-author">Помічник Окіл</span>
+                <span className="chat-author">{t("assessment.assistant")}</span>
                 <div className="text-block chat-message-text">
-            {turn.answer !== undefined ? (
-              <ChatAnswer content={turn.answer} />
-            ) : (
-              <LiveAnswer
-                text={turn.partial ?? ""}
-                onReveal={() => {
-                  const messages = messagesRef.current;
-                  if (messages && open) messages.scrollTop = messages.scrollHeight;
-                }}
-              />
-            )}
+                  {turn.answer !== undefined ? (
+                    <ChatAnswer content={turn.answer} />
+                  ) : (
+                    <LiveAnswer
+                      text={turn.partial ?? ""}
+                      onReveal={() => {
+                        const messages = messagesRef.current;
+                        if (messages && open)
+                          messages.scrollTop = messages.scrollHeight;
+                      }}
+                    />
+                  )}
                 </div>
               </div>
             )}
@@ -577,7 +650,7 @@ export function Chat({
             <span />
             <span />
             <span />
-            <span className="chat-typing-label">Звіряємо дані проєкту…</span>
+            <span className="chat-typing-label">{t("chat.typing")}</span>
           </div>
         )}
       </div>
@@ -587,33 +660,31 @@ export function Chat({
           <div className="chat-context">
             <div>
               <span className="chat-context-title" title={context.id}>
-                Про цей гексагон: {context.score}/100
+                {t("chat.aboutHex", { score: context.score })}
               </span>
               <span className="chat-context-id">{context.id}</span>
             </div>
             <button
               type="button"
-              aria-label="Прибрати ділянку з контексту"
+              aria-label={t("chat.removeContext")}
               onClick={() => onContextChange(null)}
             >
               ✕
             </button>
             {context.id !== selectedContext?.id && (
-              <span className="chat-context-note">
-                Контекст цього запитання збережено
-              </span>
+              <span className="chat-context-note">{t("chat.contextKept")}</span>
             )}
             <div className="text-block chat-context-hint">
-              Дані цієї ділянки буде додано до запитання.
+              {t("chat.contextHint")}
             </div>
           </div>
         )}
         <div className="chat-input-row">
           <textarea
             id="chat-question"
-            aria-label="Твоє запитання"
+            aria-label={t("chat.question")}
             ref={inputRef}
-            placeholder="Напиши запитання…"
+            placeholder={t("chat.placeholder")}
             rows={1}
             value={text}
             maxLength={4000}
@@ -635,7 +706,7 @@ export function Chat({
           <button
             type="submit"
             className="chat-send disabled:cursor-default!"
-            aria-label="Надіслати запитання"
+            aria-label={t("chat.send")}
             disabled={!ready || waiting || clearing || !text.trim()}
           >
             <PaperAirplaneIcon aria-hidden="true" />
@@ -645,7 +716,7 @@ export function Chat({
           <div className="chat-suggestions chat-follow-up">
             <button
               type="button"
-              aria-label={`Підставити запитання: ${followUp}`}
+              aria-label={t("chat.useQuestion", { question: followUp })}
               onClick={() => {
                 setText(followUp);
                 inputRef.current?.focus();

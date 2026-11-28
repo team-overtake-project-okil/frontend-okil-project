@@ -1,4 +1,5 @@
 import { motion } from "motion/react";
+import { useTranslation } from "react-i18next";
 import type { HexStopProperties } from "../../lib/useStopsByHex";
 import { groupStopRoutes, routesCountLabel } from "../../lib/stopRoutes";
 
@@ -10,13 +11,12 @@ interface StopRoutesFaceProps {
 }
 
 export function StopRoutesFace({ stop, onClose }: StopRoutesFaceProps) {
+  const { t } = useTranslation();
   const groups = groupStopRoutes(stop.routes);
   const total = groups.reduce((count, group) => count + group.plates.length, 0);
   const showLabels = groups.length > 1 || groups[0]?.kind !== "other";
   const groupStarts = groups.map((_, index) =>
-    groups
-      .slice(0, index)
-      .reduce((sum, group) => sum + group.plates.length, 0),
+    groups.slice(0, index).reduce((sum, group) => sum + group.plates.length, 0),
   );
 
   return (
@@ -24,24 +24,24 @@ export function StopRoutesFace({ stop, onClose }: StopRoutesFaceProps) {
       <div className="px-4 pt-5 pb-5.5">
         <div className="panel-heading items-start!">
           <div>
-            <div className="text-block eyebrow uppercase">зупинка</div>
+            <div className="text-block eyebrow uppercase">
+              {t("routes.eyebrow")}
+            </div>
             <div role="heading" aria-level={3} className="heading-3">
-              {stop.name?.trim() || "Зупинка"}
+              {stop.name?.trim() || t("routes.fallback")}
             </div>
           </div>
           <button
             type="button"
             className="stop-panel-close -mt-0.5"
-            aria-label="Повернути пріоритети"
+            aria-label={t("routes.back")}
             onClick={onClose}
           >
             ✕
           </button>
         </div>
         <div className="text-block panel-intro pt-1.5 pb-3.5">
-          {total === 0
-            ? "На цій зупинці немає маршрутів."
-            : routesCountLabel(total)}
+          {total === 0 ? t("routes.none") : routesCountLabel(total)}
         </div>
         <div className="stop-panel-routes gap-4" key={stop.id}>
           {groups.map((group, groupIndex) => (

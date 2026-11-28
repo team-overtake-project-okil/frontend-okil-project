@@ -1,4 +1,5 @@
 import { useRef } from "react";
+import { useTranslation } from "react-i18next";
 import { AlertDialog } from "@base-ui/react/alert-dialog";
 import { ArrowPathIcon, TrashIcon } from "@heroicons/react/24/outline";
 import type { ClearChatHistoryControls } from "./ClearChatHistory";
@@ -8,6 +9,7 @@ export function ClearChatHistoryButton({
   visible,
   ...controls
 }: ClearChatHistoryControls & { visible: boolean }) {
+  const { t } = useTranslation();
   const cancelRef = useRef<HTMLButtonElement>(null);
 
   return (
@@ -25,7 +27,7 @@ export function ClearChatHistoryButton({
             disabled={controls.disabled}
           >
             <TrashIcon aria-hidden="true" />
-            <span>Очистити чат</span>
+            <span>{t("chat.clear")}</span>
           </AlertDialog.Trigger>
         </div>
       )}
@@ -41,11 +43,10 @@ export function ClearChatHistoryButton({
             <TrashIcon aria-hidden="true" />
           </span>
           <AlertDialog.Title className="chat-clear-title">
-            Очистити історію чату?
+            {t("chat.clearTitle")}
           </AlertDialog.Title>
           <AlertDialog.Description className="chat-clear-description">
-            Усі повідомлення цієї розмови буде видалено. Відновити їх не
-            вдасться, але ти зможеш одразу почати нову розмову.
+            {t("chat.clearDescription")}
           </AlertDialog.Description>
           {controls.error && (
             <p className="chat-clear-error" role="alert">
@@ -54,7 +55,7 @@ export function ClearChatHistoryButton({
           )}
           <div className="chat-clear-actions">
             <AlertDialog.Close ref={cancelRef} disabled={controls.clearing}>
-              Залишити чат
+              {t("chat.keep")}
             </AlertDialog.Close>
             <button
               type="button"
@@ -68,7 +69,7 @@ export function ClearChatHistoryButton({
                   aria-hidden="true"
                 />
               )}
-              {controls.clearing ? "Очищуємо…" : "Очистити"}
+              {controls.clearing ? t("chat.clearing") : t("chat.confirmClear")}
             </button>
           </div>
         </AlertDialog.Popup>

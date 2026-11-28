@@ -19,6 +19,11 @@ interface CityLayersOptions {
   padding: { top: number; bottom: number; left: number; right: number };
   limitOverview: () => void;
   hexScoresRef: RefObject<Map<string, number | undefined>>;
+  scheme: "light" | "dark";
+  refit: boolean;
+}
+
+interface StopHoverOptions {
   stopsByIdRef: RefObject<Map<number, HexStopProperties>>;
   stopPopupRef: RefObject<mapboxgl.Popup | null>;
   stopNameTagRef: RefObject<mapboxgl.Popup | null>;
@@ -34,10 +39,8 @@ export function installCityLayers(
     padding,
     limitOverview,
     hexScoresRef,
-    stopsByIdRef,
-    stopPopupRef,
-    stopNameTagRef,
-    canvas,
+    scheme,
+    refit,
   } = options;
   hexScoresRef.current = hexScoreIndex(hexes);
 
@@ -46,12 +49,14 @@ export function installCityLayers(
     data: hexes,
   });
 
-  map.fitBounds(cityBounds, {
-    padding,
-    duration: 0,
-    retainPadding: false,
-    bearing: GRID_BEARING,
-  });
+  if (refit) {
+    map.fitBounds(cityBounds, {
+      padding,
+      duration: 0,
+      retainPadding: false,
+      bearing: GRID_BEARING,
+    });
+  }
 
   limitOverview();
   // Keep roads and labels above the assessment overlay, so the pastel
@@ -63,9 +68,22 @@ export function installCityLayers(
     )?.id ?? baseLayers.find((layer) => layer.type === "symbol")?.id;
   for (const layer of baseLayers) {
     if (layer.type === "symbol" && /road|street/.test(layer.id)) {
-      map.setPaintProperty(layer.id, "text-color", "#515b56");
-      map.setPaintProperty(layer.id, "text-halo-color", "#ffffff");
-      map.setPaintProperty(layer.id, "text-halo-width", 1.3);
+      // Icon-only symbols have no text paint; skip them instead of aborting the grid.
+      try {
+        map.setPaintProperty(
+          layer.id,
+          "text-color",
+          scheme === "dark" ? "#e7eeeb" : "#515b56",
+        );
+        map.setPaintProperty(
+          layer.id,
+          "text-halo-color",
+          scheme === "dark" ? "#14181b" : "#ffffff",
+        );
+        map.setPaintProperty(layer.id, "text-halo-width", 1.3);
+      } catch {
+        // This layer does not draw text.
+      }
     }
   }
   map.addLayer(
@@ -92,10 +110,15 @@ export function installCityLayers(
             100,
             comfortPalette[4],
           ],
-          "#D1D1D6",
+          scheme === "dark" ? "#8b9690" : "#D1D1D6",
         ],
         //є score - опасіті 0.5, немає - 0.28
-        "fill-opacity": ["case", ["has", "score"], 0.48, 0.14],
+        "fill-opacity": [
+          "case",
+          ["has", "score"],
+          scheme === "dark" ? 0.58 : 0.48,
+          scheme === "dark" ? 0.3 : 0.14,
+        ],
       },
     },
     roadAnchor,
@@ -107,9 +130,9 @@ export function installCityLayers(
       type: "line",
       source: "h3-hexes",
       paint: {
-        "line-color": "#8e9690",
-        "line-width": 0.6,
-        "line-opacity": 0.35,
+        "line-color": scheme === "dark" ? "#d5ded9" : "#8e9690",
+        "line-width": scheme === "dark" ? 1 : 0.6,
+        "line-opacity": scheme === "dark" ? 0.72 : 0.35,
       },
     },
     roadAnchor,
@@ -128,7 +151,7 @@ export function installCityLayers(
     source: "h3-selected",
     layout: { "line-join": "round" },
     paint: {
-      "line-color": "#405c4a",
+      "line-color": scheme === "dark" ? "#e4efe9" : "#405c4a",
       "line-width": 6,
       "line-blur": 1.5,
       "line-opacity": 0.28,
@@ -140,7 +163,7 @@ export function installCityLayers(
     type: "line",
     source: "h3-selected",
     paint: {
-      "line-color": "#405c4a",
+      "line-color": scheme === "dark" ? "#e4efe9" : "#405c4a",
       "line-width": 2,
       "line-opacity": 0.85,
     },
@@ -331,6 +354,10 @@ export function installCityLayers(
     },
   });
 
+}
+
+export function bindStopHover(map: mapboxgl.Map, options: StopHoverOptions) {
+  const { stopsByIdRef, stopPopupRef, stopNameTagRef, canvas } = options;
   let hoveredStopId: number | null = null;
   const hideNameTag = () => {
     stopNameTagRef.current?.remove();

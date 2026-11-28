@@ -2,6 +2,7 @@ import {
   ChatBubbleLeftRightIcon,
   Square3Stack3DIcon,
 } from "@heroicons/react/24/outline";
+import { useTranslation } from "react-i18next";
 // Панель над картою: пошук адреси, пріоритети, маршрути і розгортання
 import type { Ref } from "react";
 import BusIcon from "../../icons/bus";
@@ -46,14 +47,13 @@ export function MapToolbar({
   toggleRef,
   expandRef,
 }: MapToolbarProps) {
+  const { t } = useTranslation();
   return (
     <div className="map-toolbar">
       {!expanded && (
         <div className="inline-map-info">
-          <div className="inline-map-title">Індекс комфорту, Львів</div>
-          <div className="inline-text">
-            Оберіть комірку, щоб побачити деталі
-          </div>
+          <div className="inline-map-title">{t("map.indexTitle")}</div>
+          <div className="inline-text">{t("map.pickCell")}</div>
         </div>
       )}
       <AddressSearch
@@ -69,11 +69,11 @@ export function MapToolbar({
       >
         <SlidersHorizontal aria-hidden="true" />
         <span className="priorities-label">
-          Пріоритети
+          {t("map.priorities")}
           <span
             className={`priorities-mark ${dirty ? "is-on" : ""}`}
             aria-hidden={dirty ? undefined : true}
-            aria-label={dirty ? "Є незастосовані зміни" : undefined}
+            aria-label={dirty ? t("map.unsaved") : undefined}
           >
             <span>
               <span className="priorities-mark-dot">•</span>
@@ -89,7 +89,7 @@ export function MapToolbar({
         onClick={onToggleChat}
       >
         <ChatBubbleLeftRightIcon aria-hidden="true" />
-        <span>Помічник Окіл</span>
+        <span>{t("assessment.assistant")}</span>
       </button>
       <button
         type="button"
@@ -98,7 +98,7 @@ export function MapToolbar({
         onClick={onToggleComparisonPanel}
       >
         <Square3Stack3DIcon aria-hidden="true" />
-        <span>Порівняти ділянки</span>
+        <span>{t("map.compare")}</span>
       </button>
       <label className="route-toggle">
         <input
@@ -106,18 +106,17 @@ export function MapToolbar({
           checked={routesEnabled}
           onChange={(event) => onRoutesChange(event.target.checked)}
         />{" "}
-        <BusIcon aria-hidden="true" /> Маршрути транспорту
+        <BusIcon aria-hidden="true" /> {t("map.routes")}
       </label>
       <button
         ref={expandRef}
         className={`expand-map-button ${expanded ? "map-exit" : ""}`}
-        aria-label={expanded ? "Повернутися до сторінки" : "Розгорнути карту"}
-        title={expanded ? "Повернутися до сторінки" : "Розгорнути карту"}
+        aria-label={expanded ? t("map.collapse") : t("map.expand")}
+        title={expanded ? t("map.collapse") : t("map.expand")}
         aria-expanded={expanded}
         onClick={onToggleExpanded}
       >
-        {expanded ? <Minimize2 /> : <Expand />}{" "}
-        {!expanded && "Розгорнути карту"}
+        {expanded ? <Minimize2 /> : <Expand />} {!expanded && t("map.expand")}
       </button>
     </div>
   );

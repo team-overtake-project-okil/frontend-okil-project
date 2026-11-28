@@ -6,12 +6,13 @@ export function whenMapSourceReady(
   sourceId: string,
   apply: () => void,
 ) {
-  if (map.getSource(sourceId)) {
-    apply();
-    return;
-  }
-  map.once("load", apply);
+  const run = () => {
+    if (map.getSource(sourceId)) apply();
+  };
+  run();
+  // style.load also covers a later basemap swap, after custom sources exist again.
+  map.on("style.load", run);
   return () => {
-    map.off("load", apply);
+    map.off("style.load", run);
   };
 }

@@ -1,4 +1,5 @@
 import { useEffect, type RefObject } from "react";
+import { useTranslation } from "react-i18next";
 
 const examples = [
   "Залізнична 7П",
@@ -6,15 +7,17 @@ const examples = [
   "Зелена 115",
   "Наукова 12",
   "Данила Апостола 11",
+  "Vitya Pituhina 11",
 ];
-export const addressHintStart = "Наприклад: ";
-const addressHintFocused = "Введіть вулицю або адресу";
 
 export function useAddressHint(
   ref: RefObject<HTMLInputElement | null>,
   enabled: boolean,
 ) {
+  const { t, i18n } = useTranslation();
   useEffect(() => {
+    const addressHintStart = t("address.hintStart");
+    const addressHintFocused = t("address.hintFocused");
     const input = ref.current;
     if (!input || !enabled) return;
     const media = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -108,5 +111,5 @@ export function useAddressHint(
       document.removeEventListener("visibilitychange", onVisibility);
       media.removeEventListener("change", resume);
     };
-  }, [ref, enabled]);
+  }, [ref, enabled, i18n.language, t]);
 }

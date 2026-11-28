@@ -28,5 +28,6 @@ export default defineConfig({
   },
   test: {
     globals: true,
+    setupFiles: ["./src/i18n/test-setup.ts"],
   },
 });

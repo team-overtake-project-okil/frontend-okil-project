@@ -1,11 +1,15 @@
 import { useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import ArrowUpRight from "../icons/arrow-up-right";
 import headerLogo from "../assets/header_logo.png";
+import { setAppLanguage, type AppLanguage } from "../i18n";
 import { scrollToSection } from "../lib/scroll";
+import { ThemeToggle } from "./ThemeToggle";
 
 const sectionIds = ["hero", "info", "map", "footer"] as const;
 
 export const Header = () => {
+  const { t, i18n } = useTranslation();
   const [activeSection, setActiveSection] = useState<string | null>(null);
   const navRef = useRef<HTMLDivElement>(null);
   const [pill, setPill] = useState({ left: 4, width: 0, visible: false });
@@ -32,7 +36,7 @@ export const Header = () => {
     placePill();
     window.addEventListener("resize", placePill);
     return () => window.removeEventListener("resize", placePill);
-  }, [activeSection]);
+  }, [activeSection, i18n.language]);
 
   useEffect(() => {
     const updateActiveSection = () => {
@@ -76,20 +80,24 @@ export const Header = () => {
           </filter>
         </defs>
       </svg>
-      <div className="header-inner mx-auto flex h-16 w-full max-w-7xl items-center justify-between px-8">
+      <div className="header-inner mx-auto h-16 w-full max-w-7xl px-8">
         <button
           className="brand-logo"
-          aria-label="На початок"
+          aria-label={t("nav.home")}
           onClick={() => scrollToSection("hero")}
         >
           <img
-            alt="OKIL — на початок"
+            alt={t("nav.logoAlt")}
             src={headerLogo}
             className="h-auto w-20 cursor-pointer object-contain"
           />
         </button>
 
-        <div ref={navRef} className="section-nav" aria-label="Розділи сторінки">
+        <div
+          ref={navRef}
+          className="section-nav"
+          aria-label={t("nav.sections")}
+        >
           <div
             className="section-nav-pill"
             aria-hidden="true"
@@ -103,29 +111,50 @@ export const Header = () => {
             aria-current={activeSection === "info" ? "location" : undefined}
             onClick={() => scrollToSection("info")}
           >
-            Як це працює
+            {t("nav.how")}
           </button>
           <button
             aria-current={activeSection === "map" ? "location" : undefined}
             onClick={() => scrollToSection("map")}
           >
-            Карта
+            {t("nav.map")}
           </button>
           <button
             aria-current={activeSection === "footer" ? "location" : undefined}
             onClick={() => scrollToSection("footer")}
           >
-            Про проєкт
+            {t("nav.about")}
           </button>
         </div>
 
-        <button
-          onClick={() => scrollToSection("map")}
-          className="header-map-button"
-        >
-          До карти
-          <ArrowUpRight strokeWidth={2} aria-hidden="true" />
-        </button>
+        <div className="header-actions">
+          <div
+            className="lang-switch"
+            role="group"
+            aria-label={t("lang.label")}
+          >
+            {(["uk", "en"] as const satisfies readonly AppLanguage[]).map(
+              (language) => (
+                <button
+                  key={language}
+                  type="button"
+                  aria-pressed={i18n.language.startsWith(language)}
+                  onClick={() => setAppLanguage(language)}
+                >
+                  {t(`lang.${language}`)}
+                </button>
+              ),
+            )}
+          </div>
+          <ThemeToggle />
+          <button
+            onClick={() => scrollToSection("map")}
+            className="header-map-button"
+          >
+            {t("nav.toMap")}
+            <ArrowUpRight strokeWidth={2} aria-hidden="true" />
+          </button>
+        </div>
       </div>
     </div>
   );

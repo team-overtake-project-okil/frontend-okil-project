@@ -50,14 +50,14 @@ export function mountComparison(
   resizeLabels();
   map.on("zoom", resizeLabels);
 
-  if (map.getSource("h3-comparison")) {
-    apply();
-  } else {
-    map.once("load", apply);
-  }
+  const paintComparison = () => {
+    if (map.getSource("h3-comparison")) apply();
+  };
+  paintComparison();
+  map.on("style.load", paintComparison);
 
   return () => {
-    map.off("load", apply);
+    map.off("style.load", paintComparison);
     map.off("zoom", resizeLabels);
     labels.forEach((label) => label.remove());
   };

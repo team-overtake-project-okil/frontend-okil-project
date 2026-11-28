@@ -1,4 +1,10 @@
-import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type FormEvent,
+  type KeyboardEvent,
+} from "react";
 import {
   geocodeAddressSuggestion,
   searchAddresses,
@@ -20,8 +26,10 @@ export function useAddressSearch({
   const [suggestions, setSuggestions] = useState<AddressSuggestion[]>([]);
   const [isOpen, setIsOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [validation, setValidation] = useState<string | null>(null);
+  const [error, setError] = useState<"searchFailed" | "verifyFailed" | null>(
+    null,
+  );
+  const [validation, setValidation] = useState<"houseRequired" | null>(null);
   const [addressInvalid, setAddressInvalid] = useState(false);
   const [activeIndex, setActiveIndex] = useState(-1);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -105,8 +113,7 @@ export function useAddressSearch({
       setSuggestions(results);
       setAddressInvalid(results.length === 0);
     } catch {
-      if (!active.signal.aborted)
-        setError("Не вдалося виконати пошук. Спробуйте ще раз.");
+      if (!active.signal.aborted) setError("searchFailed");
     } finally {
       if (controller.current === active) pendingQuery.current = null;
       if (!active.signal.aborted) setIsLoading(false);
@@ -159,7 +166,7 @@ export function useAddressSearch({
       onLocationChange(location);
     } catch {
       if (!active.signal.aborted) {
-        setError("Не вдалося перевірити адресу. Спробуйте ще раз.");
+        setError("verifyFailed");
         setIsOpen(true);
       }
     } finally {
@@ -179,7 +186,7 @@ export function useAddressSearch({
     }
     inputRef.current?.focus();
     if (!hasHouse) {
-      setValidation("Додайте номер будинку, щоб знайти точну адресу");
+      setValidation("houseRequired");
       inputRef.current?.focus();
       return;
     }
