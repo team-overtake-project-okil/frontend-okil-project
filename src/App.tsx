@@ -20,7 +20,7 @@ function App() {
   };
   return (
     <>
-      <div className="app-shell flex min-h-svh w-full flex-col">
+      <div className="app-shell flex min-h-svh w-full flex-col bg-page text-ink">
         <Header />
         <div className="mx-auto flex w-full max-w-none flex-col">
           <Hero

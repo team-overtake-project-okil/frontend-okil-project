@@ -41,7 +41,7 @@ export function RouteStatus({
   return (
     <div
       role="status"
-      className="route-status absolute top-3 left-3 flex items-center gap-3 rounded-lg bg-white/90 px-3 py-2 text-sm shadow"
+      className="route-status absolute bottom-36.25 left-4 z-3 flex items-center gap-3 rounded-full! border border-line bg-surface! px-4! py-2.5! text-xs text-ink shadow-[0_4px_18px_#34463a0c]"
     >
       <div className="inline-text">{message}</div>
       {routesError && !routesFetching && (

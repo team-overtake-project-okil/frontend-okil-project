@@ -87,7 +87,7 @@ export default function DebugSearch({
   }
   return (
     <div
-      className="debug-search-combo"
+      className="debug-search-combo order-1 flex min-w-40 flex-1 items-start gap-2 max-w-127.5 max-[700px]:order-2 max-[700px]:basis-full [&>form]:m-0 [&>form]:w-auto [&>form]:min-w-25 [&>form]:flex-1 [&>form]:p-0! [&>form>label]:hidden [&_.address-search-panel]:max-w-none! [&_.address-search-field]:min-h-11! [&_.address-search-field]:gap-3! [&_.address-search-field]:px-4! [&_.address-search-field]:py-2.5! [&_.address-search-field_input]:border-0! [&_.address-search-field_input]:text-[14px]! [&_.address-search-field_input]:leading-normal! [&_input]:focus:border-0! [&_input]:focus:shadow-none! [&_input]:focus:outline-none! [&_input]:focus-visible:border-0! [&_input]:focus-visible:shadow-none! [&_input]:focus-visible:outline-none!"
       ref={host}
       onKeyDown={(event) => {
         if (event.key === "Escape") setMenuOpen(false);
@@ -101,15 +101,16 @@ export default function DebugSearch({
         />
       ) : (
         <form
-          className="debug-search"
+          className="debug-search relative"
           onSubmit={(event) => {
             event.preventDefault();
             void submit();
           }}
         >
-          <div className="debug-search-field">
+          <div className="debug-search-field flex min-h-11 items-center gap-3 rounded-[28px] bg-white px-4 py-2.5 shadow-[0_3px_10px_#25392d20] [&_svg]:text-[#7c8291]">
             <MagnifyingGlassIcon aria-hidden="true" />
             <input
+              className="w-full min-w-0 flex-1 border-0 bg-transparent p-0 text-[14px] leading-normal text-[#343837] outline-none placeholder:text-[#8e8e93]"
               aria-label={
                 mode === "coordinates"
                   ? "Широта та довгота"
@@ -135,6 +136,7 @@ export default function DebugSearch({
             />
             {value && (
               <button
+                className="grid place-items-center border-0 bg-transparent p-0 text-[#718477]"
                 type="button"
                 aria-label="Очистити пошук"
                 onClick={() => {
@@ -148,12 +150,17 @@ export default function DebugSearch({
                 <XMarkIcon />
               </button>
             )}
-            <button aria-label="Знайти" type="submit" disabled={busy}>
+            <button
+              className="grid place-items-center border-0 bg-transparent p-0 text-[#718477]"
+              aria-label="Знайти"
+              type="submit"
+              disabled={busy}
+            >
               <ArrowRightIcon />
             </button>
           </div>
           {(busy || error || matches.length > 0) && (
-            <div className="debug-search-results">
+            <div className="debug-search-results absolute inset-x-0 top-[calc(100%+8px)] max-h-[45dvh] overflow-auto rounded-3xl bg-white p-2 shadow-[0_3px_10px_#25392d20] [&_button]:block [&_button]:w-full [&_button]:rounded-xl [&_button]:border-0 [&_button]:bg-transparent [&_button]:p-3 [&_button]:text-left [&_button]:text-[15px] [&_button]:hover:bg-[#edf2ed] [&_p]:p-3 [&_p]:text-sm">
               {busy && <p role="status">Шукаємо…</p>}
               {error && <p role="alert">{error}</p>}
               {matches.map((point) => (
@@ -173,10 +180,10 @@ export default function DebugSearch({
           )}
         </form>
       )}
-      <div className="debug-search-mode">
+      <div className="debug-search-mode relative shrink-0">
         <button
           type="button"
-          className="debug-toolbar-button"
+          className="debug-toolbar-button inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-[#e7ebe7] bg-[#f9fbfa] px-3.5 py-2.5 text-[13px] leading-normal font-medium whitespace-nowrap text-[#343837] shadow-[0_3px_10px_#25392d10] [&_svg]:size-4.5 aria-expanded:border-[#b7cdbb] aria-expanded:bg-[#e6eee7] aria-expanded:text-[#405c4a] max-[700px]:text-xs"
           aria-label="Пошук за"
           aria-haspopup="menu"
           aria-expanded={menuOpen}
@@ -186,11 +193,16 @@ export default function DebugSearch({
           <ChevronDownIcon />
         </button>
         {menuOpen && (
-          <div className="debug-mode-menu" role="menu" aria-label="Пошук за">
+          <div
+            className="debug-mode-menu absolute top-13 right-0 w-62.5 rounded-2xl border border-[#e7ebe7] bg-[#f9fbfa] p-2 shadow-[0_8px_30px_#17323920] [&_small]:mt-0.75 [&_small]:block [&_small]:text-[11px] [&_small]:text-[#77817d] [&_strong]:block [&_strong]:text-[13px] [&_strong]:font-medium"
+            role="menu"
+            aria-label="Пошук за"
+          >
             {modes.map(([key, title, description]) => (
               <button
                 key={key}
                 type="button"
+                className="flex w-full items-center justify-between gap-3 rounded-2xl border-0 bg-transparent p-3 text-left aria-checked:bg-[#e6eee7] hover:bg-[#e6eee7]"
                 role="menuitemradio"
                 aria-checked={mode === key}
                 onClick={() => {

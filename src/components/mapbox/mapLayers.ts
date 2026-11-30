@@ -9,6 +9,7 @@ import {
 import { cityBounds, GRID_BEARING, hexScoreIndex, lvivHexes } from "./lvivGrid";
 import {
   pointCoordinates,
+  nameTagClass,
   stopNameTagNode,
   stopPinImage,
   type StopHit,
@@ -376,7 +377,7 @@ export function bindStopHover(map: mapboxgl.Map, options: StopHoverOptions) {
     hideNameTag();
     hoveredStopId = stopId;
     const nameTag = new mapboxgl.Popup({
-      className: "stop-nametag",
+      className: nameTagClass,
       closeButton: false,
       closeOnClick: false,
       anchor: "bottom",

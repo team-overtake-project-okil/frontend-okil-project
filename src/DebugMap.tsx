@@ -296,17 +296,20 @@ export default function DebugMap(props: Props) {
     const content = document.createElement("div");
     content.className = "debug-point-popup";
     const title = document.createElement("strong");
+    title.className = "block text-[15px] font-semibold";
     title.textContent = p.name || "Точка без назви";
     const category = document.createElement("p");
+    category.className = "mt-2 text-[13px] text-[#77817d]";
     category.textContent = p.categoryLabel || "Категорія невідома";
     const influence = document.createElement("p");
-    influence.className = "debug-point-influence";
+    influence.className = "debug-point-influence mt-2 text-[13px] text-[#526c5d]";
     influence.textContent = p.influence || "Завантаження впливу…";
     content.append(title, category, influence);
     const popup = new mapboxgl.Popup({
       offset: 22,
       maxWidth: "300px",
-      className: "debug-popup",
+      className:
+        "debug-popup [&_.mapboxgl-popup-content]:rounded-3xl! [&_.mapboxgl-popup-content]:bg-[#f9fbfa]! [&_.mapboxgl-popup-content]:pt-5! [&_.mapboxgl-popup-content]:pr-11.5! [&_.mapboxgl-popup-content]:pb-5! [&_.mapboxgl-popup-content]:pl-4.5! [&_.mapboxgl-popup-content]:text-[#343837]! [&_.mapboxgl-popup-content]:shadow-[0_4px_24px_#25392d20]! [&_.mapboxgl-popup-content]:![font-family:'Geist_Variable',sans-serif] [&_.mapboxgl-popup-close-button]:absolute [&_.mapboxgl-popup-close-button]:top-1.5 [&_.mapboxgl-popup-close-button]:right-1.5 [&_.mapboxgl-popup-close-button]:grid [&_.mapboxgl-popup-close-button]:size-8.5 [&_.mapboxgl-popup-close-button]:min-h-8.5 [&_.mapboxgl-popup-close-button]:min-w-8.5 [&_.mapboxgl-popup-close-button]:place-items-center [&_.mapboxgl-popup-close-button]:rounded-full! [&_.mapboxgl-popup-close-button]:border-0! [&_.mapboxgl-popup-close-button]:bg-transparent! [&_.mapboxgl-popup-close-button]:p-0! [&_.mapboxgl-popup-close-button]:text-[26px] [&_.mapboxgl-popup-close-button]:leading-none [&_.mapboxgl-popup-close-button]:text-[#526c5d]! [&_.mapboxgl-popup-close-button]:hover:bg-[#e6eee7]!",
     })
       .setLngLat([p.lon, p.lat])
       .setDOMContent(content)
@@ -340,7 +343,7 @@ export default function DebugMap(props: Props) {
     });
   }, [props.selected, ready]);
   return (
-    <div className="debug-map" ref={host}>
+    <div className="debug-map h-full w-full" ref={host}>
       {(!import.meta.env.VITE_MAPBOX_TOKEN || error) && (
         <p role="alert">{error || "Потрібен VITE_MAPBOX_TOKEN"}</p>
       )}

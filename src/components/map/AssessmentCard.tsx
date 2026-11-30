@@ -70,7 +70,11 @@ export function AssessmentCard({
   );
   return (
     <aside
-      className={chatOpen ? "assessment-card with-chat" : "assessment-card"}
+      className={
+        chatOpen
+          ? "assessment-card with-chat border-line! bg-surface! text-ink!"
+          : "assessment-card border-line! bg-surface! text-ink!"
+      }
       aria-label={
         chatOpen ? t("assessment.assistant") : t("assessment.scoreTitle")
       }

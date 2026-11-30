@@ -112,11 +112,14 @@ const fallback = renderToStaticMarkup(
   <MapPinIcon width={19} height={19} aria-hidden="true" />,
 );
 
+const markerClass =
+  "debug-category-marker grid size-[17.94375px] place-items-center rounded-full border border-white bg-[color-mix(in_srgb,var(--marker-color)_22%,white)] text-(--marker-color) shadow-[0_1px_4px_#0002] focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-[#526c5d] [&_svg]:pointer-events-none [&_svg]:h-[11.75625px]! [&_svg]:w-[11.75625px]!";
+
 export function categoryMarker(category?: string, selected = false) {
   const element = document.createElement("div");
   const config = categories[category as keyof typeof categories];
   element.className =
-    "debug-category-marker" + (selected ? " is-selected" : "");
+    markerClass + (selected ? " is-selected outline-2 outline-solid outline-[#526c5d]" : "");
   element.style.setProperty("--marker-color", config?.color || "#53645c");
   element.innerHTML = icons[category || ""] || fallback;
   element.title = config?.label || "Точка";

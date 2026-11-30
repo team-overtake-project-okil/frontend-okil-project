@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Slider } from "../ui/slider";
 import { Switch } from "../ui/switch";
 import { cn } from "cn";
+import { mapSwitch, weightSlider } from "./chrome";
 
 type TogglerCardProps = {
   id: string;
@@ -68,30 +69,31 @@ export const TogglerCard = ({
   const disabled = !locked && !on;
 
   return (
-    <div className="flex flex-col gap-3 px-4 py-3.5">
+    <div className="flex flex-col gap-2 border-t border-line px-4 py-3">
       <div
         data-names
         className={cn("flex items-center gap-3", disabled && "opacity-50")}
       >
-        <div className="text-[11px] text-[#8E8E93]">{id}</div>
+        <div className="hidden">{id}</div>
 
         <div className="flex flex-1 flex-col">
-          <div className="weight-category-title text-sm font-medium">
+          <div className="weight-category-title text-[13px] font-medium text-ink">
             {title}
           </div>
 
-          <div className="weight-category-description text-xs text-[#8E8E93]">
+          <div className="weight-category-description text-[10px] text-muted-ink">
             {description}
           </div>
         </div>
 
         <div>
           {locked ? (
-            <div className="inline-text locked-label">
+            <div className="inline-text locked-label text-[10px] text-muted-ink">
               {t("weights.always")}
             </div>
           ) : (
             <Switch
+              className={mapSwitch}
               aria-label={title}
               checked={on}
               onCheckedChange={onOnChange}
@@ -142,7 +144,7 @@ export function CategoryWeightSlider({
   return (
     <div
       data-slider
-      className="category-weight-slider flex items-center justify-between gap-6 pr-2 pl-7"
+      className={`category-weight-slider flex items-center justify-between ${weightSlider}`}
     >
       <div className="min-w-0 flex-1" onPointerDown={handleTrackPointerDown}>
         <Slider

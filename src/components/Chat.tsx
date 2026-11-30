@@ -586,7 +586,7 @@ export function Chat({
               {context ? t("chat.welcomeContext") : t("chat.welcomePlain")}
             </div>
             <div
-              className="chat-suggestions"
+              className="chat-suggestions [&_button]:border-assistant-border! [&_button]:bg-assistant-soft! [&_button]:text-assistant-ink!"
               aria-label={t("chat.suggestions")}
             >
               {(context
@@ -618,14 +618,14 @@ export function Chat({
             className="chat-turn"
             data-next-prompt={turn.nextPrompt}
           >
-            <div className="chat-message chat-message-user">
+            <div className="chat-message chat-message-user text-[light-dark(#fff,#142018)]!">
               <span className="chat-author">{t("chat.you")}</span>
               <div className="text-block chat-message-text">
                 {turn.question}
               </div>
             </div>
             {(turn.answer !== undefined || turn.partial !== undefined) && (
-              <div className="chat-message chat-message-assistant">
+              <div className="chat-message chat-message-assistant border-assistant-border! bg-assistant-soft! text-assistant-ink!">
                 <span className="chat-author">{t("assessment.assistant")}</span>
                 <div className="text-block chat-message-text">
                   {turn.answer !== undefined ? (
@@ -679,7 +679,7 @@ export function Chat({
             </div>
           </div>
         )}
-        <div className="chat-input-row">
+        <div className="chat-input-row border-assistant-border!">
           <textarea
             id="chat-question"
             aria-label={t("chat.question")}
@@ -713,7 +713,7 @@ export function Chat({
           </button>
         </div>
         {followUp && (
-          <div className="chat-suggestions chat-follow-up">
+          <div className="chat-suggestions chat-follow-up [&_button]:border-assistant-border! [&_button]:bg-assistant-soft! [&_button]:text-assistant-ink!">
             <button
               type="button"
               aria-label={t("chat.useQuestion", { question: followUp })}

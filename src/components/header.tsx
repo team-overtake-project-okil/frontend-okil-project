@@ -66,7 +66,7 @@ export const Header = () => {
   }, []);
 
   return (
-    <div className="site-header sticky top-0 z-50 w-full border-b border-[#3c3c4324]">
+    <div className="site-header sticky top-0 z-50 w-full bg-page text-ink after:pointer-events-none after:absolute after:inset-x-0 after:top-full after:h-22 after:[background-image:var(--header-fade)]">
       <svg
         width="0"
         height="0"
@@ -80,26 +80,26 @@ export const Header = () => {
           </filter>
         </defs>
       </svg>
-      <div className="header-inner mx-auto h-16 w-full max-w-7xl px-8">
+      <div className="header-inner mx-auto grid h-17 w-full max-w-360 grid-cols-[1fr_auto_1fr] items-center px-10 py-3 max-[700px]:h-15 max-[700px]:px-4">
         <button
-          className="brand-logo"
+          className="brand-logo col-start-1 flex h-8.25 w-26.25 items-center justify-self-start max-[700px]:h-[26.25px] max-[700px]:w-[82.5px]"
           aria-label={t("nav.home")}
           onClick={() => scrollToSection("hero")}
         >
           <img
             alt={t("nav.logoAlt")}
             src={headerLogo}
-            className="h-auto w-20 cursor-pointer object-contain"
+            className="h-auto w-26.25 cursor-pointer object-contain filter-[url(#brand-logo-ink)] max-[700px]:w-[82.5px]"
           />
         </button>
 
         <div
           ref={navRef}
-          className="section-nav"
+          className="section-nav relative col-start-2 flex items-center justify-self-center gap-1 rounded-full border border-line bg-nav p-1 max-[700px]:hidden"
           aria-label={t("nav.sections")}
         >
           <div
-            className="section-nav-pill"
+            className="section-nav-pill pointer-events-none absolute top-1 h-[calc(100%-8px)] rounded-full bg-chip-strong shadow-nav transition-[left,width,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
             aria-hidden="true"
             style={{
               left: pill.left,
@@ -107,29 +107,27 @@ export const Header = () => {
               opacity: pill.visible ? 1 : 0,
             }}
           />
-          <button
-            aria-current={activeSection === "info" ? "location" : undefined}
-            onClick={() => scrollToSection("info")}
-          >
-            {t("nav.how")}
-          </button>
-          <button
-            aria-current={activeSection === "map" ? "location" : undefined}
-            onClick={() => scrollToSection("map")}
-          >
-            {t("nav.map")}
-          </button>
-          <button
-            aria-current={activeSection === "footer" ? "location" : undefined}
-            onClick={() => scrollToSection("footer")}
-          >
-            {t("nav.about")}
-          </button>
+          {(
+            [
+              ["info", "nav.how"],
+              ["map", "nav.map"],
+              ["footer", "nav.about"],
+            ] as const
+          ).map(([id, label]) => (
+            <button
+              key={id}
+              className="relative z-1 rounded-full px-4.25 py-2 text-xs leading-5 text-muted-ink transition-colors hover:text-ink aria-[current]:text-ink"
+              aria-current={activeSection === id ? "location" : undefined}
+              onClick={() => scrollToSection(id)}
+            >
+              {t(label)}
+            </button>
+          ))}
         </div>
 
-        <div className="header-actions">
+        <div className="header-actions col-start-3 flex items-center justify-self-end gap-2.5 max-[700px]:gap-1.5">
           <div
-            className="lang-switch"
+            className="lang-switch flex items-center gap-0.5 rounded-full border border-line bg-nav p-0.75"
             role="group"
             aria-label={t("lang.label")}
           >
@@ -138,6 +136,7 @@ export const Header = () => {
                 <button
                   key={language}
                   type="button"
+                  className="h-7 min-w-11 rounded-full px-2.5 text-[11px] font-semibold tracking-[0.04em] text-muted-ink aria-pressed:bg-chip-strong aria-pressed:text-ink aria-pressed:shadow-nav max-[380px]:min-w-9 max-[380px]:px-2"
                   aria-pressed={i18n.language.startsWith(language)}
                   onClick={() => setAppLanguage(language)}
                 >
@@ -149,7 +148,7 @@ export const Header = () => {
           <ThemeToggle />
           <button
             onClick={() => scrollToSection("map")}
-            className="header-map-button"
+            className="header-map-button inline-flex h-9 items-center gap-1.5 rounded-full bg-fill py-0 pr-3 pl-3.5 text-xs leading-5 font-medium whitespace-nowrap text-on-fill transition-colors hover:bg-fill-hover max-[700px]:gap-1.75 max-[380px]:gap-1 max-[380px]:px-2 [&_svg]:size-3.5 [&_svg]:shrink-0 [&_svg]:transition-transform hover:[&_svg]:translate-x-0.5 hover:[&_svg]:-translate-y-0.5"
           >
             {t("nav.toMap")}
             <ArrowUpRight strokeWidth={2} aria-hidden="true" />

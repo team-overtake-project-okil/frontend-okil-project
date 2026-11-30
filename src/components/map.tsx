@@ -198,7 +198,7 @@ export const Map = ({
     <div
       ref={sectionRef}
       id="map"
-      className={`map-section ${hideMapControls ? "map-details-open" : ""} ${workspace.expanded ? "map-expanded" : ""} ${workspace.panelOpen ? "panel-open" : ""} ${comparing ? "comparison-table-open" : ""}`}
+      className={`map-section mx-auto w-full max-w-360 scroll-mt-17 bg-page px-10 text-ink max-[700px]:px-4 ${hideMapControls ? "map-details-open" : ""} ${workspace.expanded ? "map-expanded" : ""} ${workspace.panelOpen ? "panel-open" : ""} ${comparing ? "comparison-table-open" : ""}`}
       role={workspace.expanded ? "dialog" : undefined}
       aria-modal={workspace.expanded ? true : undefined}
       aria-labelledby="map-heading"
@@ -213,21 +213,25 @@ export const Map = ({
         attachedContext={chatContext}
         onContextChange={setChatContext}
       />
-      <div className="map-heading">
+      <div className="map-heading flex items-end justify-between gap-6 pb-7 max-[700px]:block max-[700px]:pb-5.5">
         <div>
-          <div className="text-block eyebrow uppercase">{t("map.eyebrow")}</div>
+          <div className="text-block eyebrow text-[10px] font-[650] tracking-[0.12em] text-[#7b877e] uppercase">
+            {t("map.eyebrow")}
+          </div>
           <div
             role="heading"
             aria-level={2}
-            className="heading-2"
+            className="heading-2 pt-2.5 text-[clamp(30px,3vw,44px)] leading-[1.12] font-[750] tracking-[-1.4px] text-ink"
             id="map-heading"
           >
             {t("map.title")}
           </div>
         </div>
-        <div className="text-block">{t("map.lead")}</div>
+        <div className="text-block max-w-95 text-sm leading-[1.75] text-muted-ink max-[700px]:hidden">
+          {t("map.lead")}
+        </div>
       </div>
-      <div className="map-workspace">
+      <div className="map-workspace relative isolate h-155 min-h-110 overflow-hidden rounded-[28px] border border-line bg-map-canvas shadow-[0_18px_55px_#34463a0b] max-[700px]:h-140 max-[700px]:rounded-3xl">
         <MapToolbar
           chatOpen={chatOpen}
           onToggleChat={() => {
@@ -259,7 +263,7 @@ export const Map = ({
           toggleRef={toggleRef}
           expandRef={expandRef}
         />
-        <div className="map-canvas">
+        <div className="map-canvas h-full w-full">
           <MapboxMap
             hexagons={ratings.hexagonsData}
             comparisonIds={workspace.comparisonIds}
@@ -307,7 +311,10 @@ export const Map = ({
             routesEnabled={!comparing && workspace.routesEnabled}
           />
           {pickingAnchor !== null && (
-            <div className="anchor-map-hint" role="status">
+            <div
+              className="anchor-map-hint absolute bottom-16 left-1/2 z-5 flex w-max max-w-[calc(100%-32px)] -translate-x-1/2 items-center gap-3 rounded-xl border border-[#d5dfd8] bg-[#fbfcfc] px-4 py-3 text-[13px] shadow-[0_4px_16px_#25392d14] max-[640px]:w-[calc(100%-24px)] max-[640px]:text-xs [&_button]:text-[#415e49] [&_button]:underline"
+              role="status"
+            >
               {t("map.pickPlace")}
               <button type="button" onClick={() => setPickingAnchor(null)}>
                 {t("common.cancel")}
@@ -315,15 +322,21 @@ export const Map = ({
             </div>
           )}
           {ratings.showSkeleton && (
-            <div className="map-data-status" role="status">
+            <div
+              className="map-data-status absolute top-3 left-1/2 z-5 flex max-w-[calc(100%-90px)] -translate-x-1/2 flex-col items-start gap-2 rounded-lg border border-line bg-surface! px-4 py-3 text-xs text-ink max-[700px]:top-27.5 max-[700px]:w-[calc(100%-32px)] max-[700px]:max-w-none"
+              role="status"
+            >
               {t("map.loadingScores")}
             </div>
           )}
           {ratings.isHexagonsError && !ratings.isFetching && (
-            <div className="map-data-status" role="alert">
+            <div
+              className="map-data-status absolute top-3 left-1/2 z-5 flex max-w-[calc(100%-90px)] -translate-x-1/2 flex-col items-start gap-2 rounded-lg border border-line bg-surface! px-4 py-3 text-xs text-ink max-[700px]:top-27.5 max-[700px]:w-[calc(100%-32px)] max-[700px]:max-w-none"
+              role="alert"
+            >
               <div className="text-block">{t("map.scoresFailed")}</div>
               <button
-                className="secondary-button"
+                className="secondary-button inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-line bg-surface px-4.5 text-[13px] font-medium text-ink hover:bg-wash"
                 onClick={() => void ratings.refetch()}
               >
                 {t("map.retry")}
@@ -378,17 +391,23 @@ export const Map = ({
             setChatHost={setChatHost}
           />
         )}
-        <div className="map-legend" hidden={hideMapControls}>
+        <div
+          className="map-legend pointer-events-none absolute bottom-5.5 left-4 z-2 w-52.5 rounded-[20px] border border-line bg-surface! px-4 py-3 text-[11px] text-ink max-[700px]:bottom-11 max-[700px]:left-3 max-[700px]:w-38.75 max-[700px]:text-[10px] [&_small]:text-[10px] [&_small]:text-muted-ink"
+          hidden={hideMapControls}
+        >
           <div className="inline-text">{t("map.legend")}</div>
-          <div className="legend-ramp" />
-          <div>
+          <div className="legend-ramp h-1.25 rounded bg-[linear-gradient(90deg,#fba49e,#ffc29c,#ffe99d,#cae7ad,#a4dfbb)]" />
+          <div className="flex justify-between text-[10px]">
             <div className="inline-text">0</div>
             <div className="inline-text">50</div>
             <div className="inline-text">100</div>
           </div>
         </div>
         {ratings.isFetching && !ratings.showSkeleton && (
-          <div className="text-block map-updating" role="status">
+          <div
+            className="text-block map-updating absolute bottom-13.5 left-1/2 z-12 -translate-x-1/2 rounded-full border border-line bg-surface! px-3 py-1.75 text-[11px] text-ink"
+            role="status"
+          >
             {t("map.updating")}
           </div>
         )}

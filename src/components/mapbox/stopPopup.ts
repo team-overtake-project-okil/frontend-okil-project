@@ -2,6 +2,13 @@
 import mapboxgl from "mapbox-gl";
 import i18n from "../../i18n";
 import { groupStopRoutes } from "../../lib/stopRoutes";
+import { routeChipClass, routeKindClass } from "../map/chrome";
+
+const popupClass =
+  "stop-popup font-sans [&_.mapboxgl-popup-content]:box-border [&_.mapboxgl-popup-content]:flex [&_.mapboxgl-popup-content]:h-68 [&_.mapboxgl-popup-content]:w-57 [&_.mapboxgl-popup-content]:flex-col [&_.mapboxgl-popup-content]:overflow-hidden [&_.mapboxgl-popup-content]:rounded-2xl [&_.mapboxgl-popup-content]:border [&_.mapboxgl-popup-content]:border-line [&_.mapboxgl-popup-content]:bg-surface [&_.mapboxgl-popup-content]:px-3 [&_.mapboxgl-popup-content]:pt-3 [&_.mapboxgl-popup-content]:pb-2.75 [&_.mapboxgl-popup-content]:text-ink [&_.mapboxgl-popup-content]:shadow-[0_10px_28px_rgba(28,40,32,0.12)] [&_.mapboxgl-popup-tip]:hidden";
+
+export const nameTagClass =
+  "stop-nametag font-sans [&_.mapboxgl-popup-content]:box-border [&_.mapboxgl-popup-content]:w-max [&_.mapboxgl-popup-content]:max-w-45 [&_.mapboxgl-popup-content]:rounded-xl [&_.mapboxgl-popup-content]:border [&_.mapboxgl-popup-content]:border-line [&_.mapboxgl-popup-content]:bg-surface [&_.mapboxgl-popup-content]:px-2.5 [&_.mapboxgl-popup-content]:py-1.25 [&_.mapboxgl-popup-content]:shadow-[0_4px_12px_rgba(0,0,0,0.16)] [&_.mapboxgl-popup-tip]:hidden";
 import type { HexStopProperties } from "../../lib/useStopsByHex";
 
 const STOP_COLOR = "#111111";
@@ -62,18 +69,20 @@ export function stopPinImage(): ImageData {
 
 export function stopPopupNode(properties: HexStopProperties) {
   const root = document.createElement("div");
-  root.className = "stop-popup-card";
+  root.className = "stop-popup-card flex min-h-0 w-full flex-1 flex-col";
 
   const head = document.createElement("div");
-  head.className = "stop-popup-head";
+  head.className = "stop-popup-head flex items-start gap-1.5";
 
   const title = document.createElement("div");
-  title.className = "stop-popup-title";
+  title.className =
+    "stop-popup-title min-w-0 flex-1 pt-1 text-[15px] leading-[1.2] font-semibold tracking-[-0.03em] text-ink";
   title.textContent = properties.name?.trim() || i18n.t("routes.fallback");
 
   const close = document.createElement("button");
   close.type = "button";
-  close.className = "stop-popup-close";
+  close.className =
+    "stop-popup-close -mt-0.5 -mr-0.5 grid size-6.5 shrink-0 place-items-center rounded-full border-0 bg-transparent p-0 text-[13px] leading-none text-muted-ink hover:bg-wash hover:text-ink focus-visible:outline-offset-1";
   close.setAttribute("aria-label", i18n.t("common.close"));
   close.textContent = "✕";
   head.append(title, close);
@@ -84,11 +93,12 @@ export function stopPopupNode(properties: HexStopProperties) {
 
   const showLabels = groups.length > 1 || groups[0].kind !== "other";
   const routes = document.createElement("div");
-  routes.className = "stop-popup-routes";
+  routes.className =
+    "stop-popup-routes grid min-h-0 flex-1 grid-cols-4 content-start gap-1.25 overflow-auto border-t-0 bg-[linear-gradient(#e4ebe6,#e4ebe6)] bg-size-[100%_1px] bg-position-[0_8px] bg-no-repeat pt-4 [scrollbar-color:#c9d4cd_transparent] scrollbar-thin";
   for (const group of groups) {
     if (showLabels) {
       const label = document.createElement("div");
-      label.className = "stop-popup-kind";
+      label.className = `stop-popup-kind ${routeKindClass}`;
       const name = document.createElement("span");
       name.textContent = group.label;
       const count = document.createElement("span");
@@ -98,10 +108,7 @@ export function stopPopupNode(properties: HexStopProperties) {
     }
     for (const plate of group.plates) {
       const chip = document.createElement("span");
-      chip.className =
-        group.kind === "other"
-          ? "stop-popup-route"
-          : `stop-popup-route is-${group.kind}`;
+      chip.className = `stop-popup-route ${routeChipClass(group.kind)}`;
       chip.textContent = plate;
       routes.append(chip);
     }
@@ -112,7 +119,8 @@ export function stopPopupNode(properties: HexStopProperties) {
 
 export function stopNameTagNode(name: string | null) {
   const label = document.createElement("div");
-  label.className = "stop-nametag-label";
+  label.className =
+    "stop-nametag-label text-center text-xs leading-tight font-medium wrap-anywhere text-ink";
   label.textContent = name?.trim() || i18n.t("routes.fallback");
   return label;
 }
@@ -184,7 +192,7 @@ export function openStopPopup(
   let bestArea = Number.POSITIVE_INFINITY;
   for (const placement of popupPlacements) {
     const trial = new mapboxgl.Popup({
-      className: "stop-popup",
+      className: popupClass,
       closeButton: false,
       closeOnClick: false,
       anchor: placement.anchor,
@@ -205,7 +213,7 @@ export function openStopPopup(
   }
   const content = stopPopupNode(stop);
   const popup = new mapboxgl.Popup({
-    className: "stop-popup",
+    className: popupClass,
     closeButton: false,
     closeOnClick: false,
     anchor: best.anchor,

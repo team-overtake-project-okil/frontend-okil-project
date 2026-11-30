@@ -59,7 +59,7 @@ export function ClearChatHistoryButton({
             </AlertDialog.Close>
             <button
               type="button"
-              className="chat-clear-confirm"
+              className="chat-clear-confirm text-[light-dark(#fff,#142018)]!"
               disabled={controls.disabled}
               onClick={() => void controls.confirm()}
             >

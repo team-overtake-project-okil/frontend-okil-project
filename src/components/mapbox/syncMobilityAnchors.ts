@@ -90,15 +90,17 @@ export function mountMobilityAnchors(
       if (!item) {
         const element = document.createElement("button");
         element.type = "button";
-        element.className = `mobility-anchor-marker${count > 1 ? " is-cluster" : ""}`;
+        element.className = `mobility-anchor-marker absolute size-(--anchor-size,12px) cursor-pointer border-0 bg-transparent p-0 before:absolute before:-inset-2 before:rounded-full focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#415e49] [&.is-label-visible]:z-2 [&.is-exiting]:pointer-events-none [&.is-exiting]:z-1${count > 1 ? " is-cluster" : ""}`;
         const visual = document.createElement("span");
-        visual.className = "mobility-anchor-visual";
+        visual.className = "mobility-anchor-visual absolute inset-0 block origin-center";
         const label = document.createElement("span");
-        label.className = "mobility-anchor-label";
+        label.className =
+          "mobility-anchor-label pointer-events-none invisible absolute bottom-[calc(var(--anchor-size,12px)+8px)] left-1/2 w-max max-w-50 origin-bottom -translate-x-1/2 translate-y-1.25 scale-[0.97] rounded-lg border border-[#d5dfd8] bg-[#fbfcfc] px-2.75 py-1.5 text-center font-[Geist_Variable] text-xs leading-4.5 font-medium wrap-anywhere whitespace-pre-line text-[#415e49] opacity-0 shadow-[0_2px_8px_#25392d14] transition-[opacity,transform,visibility] duration-200 in-[.is-label-visible]:visible in-[.is-label-visible]:translate-y-0 in-[.is-label-visible]:scale-100 in-[.is-label-visible]:opacity-100 motion-reduce:transition-none motion-reduce:translate-y-0";
         label.textContent = group.map((point) => point.anchor.label).join("\n");
         label.setAttribute("aria-hidden", "true");
         const dot = document.createElement("span");
-        dot.className = "mobility-anchor-dot";
+        dot.className =
+          "mobility-anchor-dot absolute inset-0 grid size-full place-items-center rounded-full border-2 border-white bg-[color-mix(in_srgb,var(--anchor-route-color,#b9cfbf)_65%,#b9cfbf)] shadow-[0_0_0_1px_var(--anchor-route-color,#7e9c8870),0_2px_8px_#25392d26] after:absolute after:inset-[30%] after:rounded-full after:bg-(--anchor-route-color,#415e49) in-[.is-cluster]:bg-[#e0ebe3] in-[.is-cluster]:font-[Geist_Variable] in-[.is-cluster]:text-[11px] in-[.is-cluster]:leading-none in-[.is-cluster]:font-semibold in-[.is-cluster]:text-[#415e49] in-[.is-cluster]:after:hidden";
         dot.setAttribute("aria-hidden", "true");
         if (count > 1) dot.textContent = String(count);
         visual.append(label, dot);

@@ -2,6 +2,7 @@ import { motion } from "motion/react";
 import { useTranslation } from "react-i18next";
 import type { HexStopProperties } from "../../lib/useStopsByHex";
 import { groupStopRoutes, routesCountLabel } from "../../lib/stopRoutes";
+import { routeChipClass, routeKindClass } from "./chrome";
 
 const chipEase = [0.16, 0.84, 0.3, 1] as const;
 
@@ -22,7 +23,7 @@ export function StopRoutesFace({ stop, onClose }: StopRoutesFaceProps) {
   return (
     <>
       <div className="px-4 pt-5 pb-5.5">
-        <div className="panel-heading items-start!">
+        <div className="panel-heading flex items-start justify-between gap-2.5">
           <div>
             <div className="text-block eyebrow uppercase">
               {t("routes.eyebrow")}
@@ -33,7 +34,7 @@ export function StopRoutesFace({ stop, onClose }: StopRoutesFaceProps) {
           </div>
           <button
             type="button"
-            className="stop-panel-close -mt-0.5"
+            className="stop-panel-close -mt-0.5 grid size-8 place-items-center rounded-full text-muted-ink hover:bg-wash hover:text-ink"
             aria-label={t("routes.back")}
             onClick={onClose}
           >
@@ -43,12 +44,18 @@ export function StopRoutesFace({ stop, onClose }: StopRoutesFaceProps) {
         <div className="text-block panel-intro pt-1.5 pb-3.5">
           {total === 0 ? t("routes.none") : routesCountLabel(total)}
         </div>
-        <div className="stop-panel-routes gap-4" key={stop.id}>
+        <div
+          className="stop-panel-routes flex min-h-0 flex-1 flex-col gap-4 overflow-auto [scrollbar-color:#c9d4cd_transparent] scrollbar-thin"
+          key={stop.id}
+        >
           {groups.map((group, groupIndex) => (
-            <div className="stop-panel-group" key={group.kind}>
+            <div
+              className="stop-panel-group grid grid-cols-4 content-start gap-1.25"
+              key={group.kind}
+            >
               {showLabels && (
                 <motion.div
-                  className="stop-popup-kind"
+                  className={`stop-popup-kind ${routeKindClass}`}
                   initial={{ opacity: 0, y: 8, scale: 0.92 }}
                   animate={{ opacity: 1, y: 0, scale: 1 }}
                   transition={{ duration: 0.42, ease: chipEase }}
@@ -62,11 +69,7 @@ export function StopRoutesFace({ stop, onClose }: StopRoutesFaceProps) {
                 return (
                   <motion.span
                     key={`${group.kind}-${plate}-${delay}`}
-                    className={
-                      group.kind === "other"
-                        ? "stop-popup-route"
-                        : `stop-popup-route is-${group.kind}`
-                    }
+                    className={`stop-popup-route ${routeChipClass(group.kind)}`}
                     initial={{ opacity: 0, y: 8, scale: 0.92 }}
                     animate={{ opacity: 1, y: 0, scale: 1 }}
                     transition={{ duration: 0.42, delay, ease: chipEase }}

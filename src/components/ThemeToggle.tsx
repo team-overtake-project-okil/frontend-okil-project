@@ -5,12 +5,16 @@ export function ThemeToggle() {
   const { t } = useTranslation();
 
   return (
-    <button type="button" className="theme-toggle" onClick={toggleTheme}>
-      <span className="theme-toggle-to-dark">
+    <button
+      type="button"
+      className="theme-toggle grid size-9 place-items-center rounded-full border border-line bg-nav p-0 text-ink hover:bg-wash max-[700px]:size-8 [&_svg]:size-4"
+      onClick={toggleTheme}
+    >
+      <span className="theme-toggle-to-dark grid place-items-center dark:hidden">
         <MoonIcon />
         <span className="sr-only">{t("theme.toDark")}</span>
       </span>
-      <span className="theme-toggle-to-light">
+      <span className="theme-toggle-to-light hidden place-items-center text-[#ffd56a] filter-[drop-shadow(0_0_2px_rgb(255_214_110/0.95))_drop-shadow(0_0_8px_rgb(255_170_40/0.7))] dark:grid">
         <SunIcon />
         <span className="sr-only">{t("theme.toLight")}</span>
       </span>

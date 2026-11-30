@@ -6,7 +6,6 @@ import DebugAccordion from "./DebugAccordion";
 import { ApiError, fetcher } from "./lib/fetcher";
 import DebugSearch from "./DebugSearch";
 import DebugMap, { type Camera, type Cell, type Dot } from "./DebugMap";
-import "./hex-debug.css";
 import DebugView from "./DebugView";
 import {
   Squares2X2Icon,
@@ -83,6 +82,14 @@ type Point = Dot & {
   weight: number;
   contribution: number | null;
 };
+const hexDebug =
+  "hex-debug relative h-dvh overflow-hidden bg-[#f8faf9] font-sans text-[13px] leading-normal text-[#343837] [&_button]:cursor-pointer [&_button]:[font:inherit] [&_button:disabled]:cursor-default [&_button:disabled]:opacity-50 [&_button]:focus-visible:outline-2 [&_button]:focus-visible:outline-solid [&_button]:focus-visible:outline-offset-[3px] [&_button]:focus-visible:outline-[#819c88] [&_h1]:text-base [&_h1]:leading-normal [&_h1]:font-semibold [&_h1]:tracking-[-0.3px] [&_h2]:text-base [&_h2]:leading-normal [&_h2]:font-semibold [&_h2]:tracking-[-0.3px] [&_h3]:text-[13px] [&_h3]:font-medium [&_input]:min-w-0 [&_input]:[font:inherit] [&_input]:focus-visible:outline-2 [&_input]:focus-visible:outline-solid [&_input]:focus-visible:outline-offset-[3px] [&_input]:focus-visible:outline-[#819c88] [&_summary]:cursor-pointer [&_svg]:size-5 [&_svg]:shrink-0 **:[[role=alert]]:text-sm **:[[role=alert]]:text-[#a44c46]";
+const toolbarButton =
+  "debug-toolbar-button inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-[#e7ebe7] bg-[#f9fbfa] px-4.5 py-2.5 text-[13px] leading-normal font-medium whitespace-nowrap text-[#343837] shadow-[0_3px_10px_#25392d10] [&_svg]:size-4.5 aria-expanded:border-[#b7cdbb] aria-expanded:bg-[#e6eee7] aria-expanded:text-[#405c4a] max-[700px]:min-h-10 max-[700px]:px-3 max-[700px]:py-2 max-[700px]:text-xs";
+const weightsList =
+  "weights-list min-h-0 flex-1 overflow-y-auto [&_.inline-text]:text-xs! [&_.inline-text]:leading-normal! [&_[data-names]_.text-sm]:text-[13px]! [&_[data-names]_.text-sm]:leading-[1.428571]! [&_[data-names]_.text-sm]:font-medium! [&_[data-names]_.text-xs]:text-[10px]! [&_[data-names]_.text-xs]:leading-[1.333333]! [&_[data-names]>div:first-child]:hidden! **:data-slider:gap-3! **:data-slider:pl-0! [&_[data-slider]_.inline-text]:text-xs! [&_[data-slider]_.inline-text]:leading-4! **:data-[slot=switch-thumb]:size-4! **:data-[slot=switch-thumb]:translate-none! **:data-[slot=switch-thumb]:bg-white! **:data-[slot=switch-thumb]:transform-[translateX(0)]! **:[[role=switch]]:h-5! **:[[role=switch]]:w-8.5! **:[[role=switch]]:rounded-full! **:[[role=switch]]:border-0! **:[[role=switch]]:bg-[#e4e9e5]! **:[[role=switch]]:p-0.5! [&_[role=switch][data-checked]]:bg-[#819c88]! [&_[role=switch][data-checked]_[data-slot=switch-thumb]]:transform-[translateX(14px)]! [&_button]:p-0! [&>div]:gap-2! [&>div]:border-x-0! [&>div]:border-b-0! [&>div]:px-4! [&>div]:py-3! [&>div]:[border-top:1px_solid_#edf0f0]!";
+const panelChrome =
+  "rounded-3xl border border-[#e5eae5] bg-[#f9fbfa] shadow-[0_4px_24px_#25392d14] [scrollbar-color:#d1dbd3_transparent] scrollbar-thin";
 const noCells: Cell[] = [];
 const categoryLabels: Record<string, string> = {
   health: "Здоров’я",
@@ -208,8 +215,9 @@ export default function HexDebug() {
   }, [expiresAt]);
   if (session) return <Inspector auth={session.auth} config={session.config} />;
   return (
-    <main className="hex-debug login">
+    <main className={`${hexDebug} login grid place-items-center`}>
       <form
+        className="w-[min(400px,calc(100%-32px))] rounded-[28px] border border-[#e5eae5] bg-white p-7 **:[[role=alert]]:mt-3.5 [&_label]:my-4 [&_label]:block [&_label]:text-sm"
         onSubmit={async (event) => {
           event.preventDefault();
           if (busy) return;
@@ -251,25 +259,39 @@ export default function HexDebug() {
       >
         <h1>Вхід</h1>
         {restoring ? (
-          <p role="status" className="debug-login-status">
+          <p
+            role="status"
+            className="debug-login-status px-0 pt-6 pb-2 text-[13px] text-[#77817d]"
+          >
             Відновлюємо сесію…
           </p>
         ) : (
           <>
             <label>
               Логін
-              <input required name="name" autoComplete="username" />
+              <input
+                className="mt-1.5 block w-full rounded-xl border-0 bg-[#f1f5f2] px-3.5 py-3.25 text-[#343837] transition-[background] duration-150 focus:border-0 focus:bg-[#e6eee7] focus:shadow-none focus:!outline-none focus-visible:border-0 focus-visible:bg-[#e6eee7] focus-visible:shadow-none focus-visible:!outline-none"
+                required
+                name="name"
+                autoComplete="username"
+              />
             </label>
             <label>
               Пароль
               <input
+                className="mt-1.5 block w-full rounded-xl border-0 bg-[#f1f5f2] px-3.5 py-3.25 text-[#343837] transition-[background] duration-150 focus:border-0 focus:bg-[#e6eee7] focus:shadow-none focus:!outline-none focus-visible:border-0 focus-visible:bg-[#e6eee7] focus-visible:shadow-none focus-visible:!outline-none"
                 required
                 name="password"
                 type="password"
                 autoComplete="current-password"
               />
             </label>
-            <button disabled={busy}>{busy ? "Входимо…" : "Увійти"}</button>
+            <button
+              className="rounded-full border-0 bg-[#405c4a] px-5 py-3 text-white"
+              disabled={busy}
+            >
+              {busy ? "Входимо…" : "Увійти"}
+            </button>
           </>
         )}
         {error && <p role="alert">{error}</p>}
@@ -452,13 +474,18 @@ function Inspector({ auth, config }: { auth: string; config: Config }) {
     [focus, details.data],
   );
   const d = details.data;
+  const panelsOpen = viewOpen || weightsOpen;
   return (
-    <main
-      className={`hex-debug ${viewOpen || weightsOpen ? "debug-view-open" : ""}`}
-    >
-      <header className="debug-header">
+    <main className={hexDebug}>
+      <header
+        className={`debug-header pointer-events-none absolute top-3 z-10 flex items-start gap-2 transition-[left] duration-200 max-[700px]:flex-wrap max-[700px]:gap-1.5 *:pointer-events-auto ${
+          panelsOpen
+            ? "left-77 right-77 max-[1100px]:right-3 max-[900px]:left-3 max-[900px]:right-3"
+            : "left-3 right-77 max-[900px]:right-3"
+        }`}
+      >
         <button
-          className="debug-toolbar-button"
+          className={toolbarButton}
           aria-expanded={viewOpen}
           onClick={() => {
             setViewOpen(!viewOpen);
@@ -479,7 +506,7 @@ function Inspector({ auth, config }: { auth: string; config: Config }) {
           }}
         />
         <button
-          className="debug-priorities debug-toolbar-button"
+          className={`debug-priorities order-0 ${toolbarButton}`}
           aria-expanded={weightsOpen}
           onClick={() => {
             setWeightsOpen(!weightsOpen);
@@ -490,8 +517,8 @@ function Inspector({ auth, config }: { auth: string; config: Config }) {
           Пріоритети
         </button>
       </header>
-      <section className="debug-workspace">
-        <div className="debug-map-area">
+      <section className="debug-workspace absolute inset-0">
+        <div className="debug-map-area absolute inset-0">
           <DebugMap
             cells={cells.data || noCells}
             scores={scores}
@@ -542,14 +569,16 @@ function Inspector({ auth, config }: { auth: string; config: Config }) {
 
         {weightsOpen && (
           <aside
-            className="debug-inspector showing-weights weights-panel"
+            className={`debug-inspector weights-panel absolute top-3 bottom-10 left-3 z-5 flex w-70 overflow-hidden p-0 !rounded-3xl !border border-[#e5eae5]! bg-[#f9fbfa]! shadow-[0_4px_24px_#25392d14]! [scrollbar-color:#d1dbd3_transparent] scrollbar-thin max-[700px]:top-29.5 max-[700px]:bottom-8 max-[700px]:left-3 max-[700px]:w-[min(280px,calc(100%-24px))] max-[700px]:max-h-none ${panelChrome}`}
             aria-label="Персональна оцінка"
           >
-            <div className="panel-deck">
+            <div className="panel-deck w-full">
               <div className="panel-face weights-face">
-                <div className="panel-heading">
+                <div className="panel-heading flex shrink-0 items-start justify-between gap-3 px-4 pt-3 pb-1.5 [&>button]:grid [&>button]:size-7 [&>button]:min-h-7 [&>button]:min-w-7 [&>button]:shrink-0 [&>button]:place-items-center [&>button]:rounded-full [&>button]:border-0 [&>button]:bg-transparent [&>button]:p-1 [&>button]:text-[#343837] [&>button]:hover:bg-transparent! [&>button]:hover:text-[#343837]!">
                   <div>
-                    <p className="debug-eyebrow">Персональна оцінка</p>
+                    <p className="debug-eyebrow mb-1 text-[11px] leading-normal font-semibold tracking-[0.08em] text-[#7b8980] uppercase">
+                      Персональна оцінка
+                    </p>
                     <h1>Що для вас важливо</h1>
                   </div>
                   <button
@@ -559,11 +588,11 @@ function Inspector({ auth, config }: { auth: string; config: Config }) {
                     <XMarkIcon />
                   </button>
                 </div>
-                <p className="panel-intro">
+                <p className="panel-intro m-0 shrink-0 border-0 px-4 pt-0 pb-3 text-[11px] leading-[1.6] text-[#77817d]">
                   Змініть важливість категорій. Карта оновиться після
                   застосування.
                 </p>
-                <div className="weights-list">
+                <div className={weightsList}>
                   {weightLabels.map(([, title], index) => {
                     const key = togglerIds[index];
                     return (
@@ -601,7 +630,7 @@ function Inspector({ auth, config }: { auth: string; config: Config }) {
                     );
                   })}
                 </div>
-                <div className="panel-actions">
+                <div className="panel-actions static shrink-0 rounded-b-3xl border-t border-[#dfe6e0]! bg-[#f1f5f2]! px-4 py-3 [&_button]:min-h-11 [&_button]:rounded-full [&_button]:border [&_button]:border-[#d5ded7] [&_button]:bg-[#f9fbfa] [&_button]:px-4 [&_button]:py-2.5 [&_button]:text-[13px] [&_button]:leading-normal [&_button]:font-medium [&_p]:mb-2 [&_p]:text-[11px] [&_p]:leading-normal [&_p]:text-[#77817d] [&>div]:flex [&>div]:gap-2.5">
                   <p role="status">
                     {dirty ? "Є незастосовані зміни" : "Пріоритети застосовано"}
                   </p>
@@ -615,7 +644,7 @@ function Inspector({ auth, config }: { auth: string; config: Config }) {
                       Скинути
                     </button>
                     <button
-                      className="primary-button"
+                      className="primary-button flex-1 border-[#343837]! bg-[#343837]! !text-white"
                       onClick={() => {
                         setApplied(draft);
                         setWeightsOpen(false);
@@ -629,49 +658,58 @@ function Inspector({ auth, config }: { auth: string; config: Config }) {
             </div>
           </aside>
         )}
-        <aside className="debug-inspector" aria-label="Оцінка гексагону">
+        <aside
+          className={`debug-inspector absolute top-3 right-3 bottom-auto z-5 max-h-[calc(100dvh-52px)] w-70 overflow-y-auto p-4 max-[700px]:top-auto max-[700px]:right-3 max-[700px]:bottom-8 max-[700px]:left-3 max-[700px]:max-h-[43dvh] max-[700px]:w-auto ${panelChrome}`}
+          aria-label="Оцінка гексагону"
+        >
           <>
             {!id ? (
-              <div className="debug-empty">
+              <div className="debug-empty py-2">
                 <h1>Що впливає на оцінку?</h1>
-                <p>
+                <p className="mt-3.5 text-[15px] text-[#77817d]">
                   Натисніть на гексагон або знайдіть адресу, щоб побачити
                   враховані POI та їхній внесок.
                 </p>
               </div>
             ) : (
               <>
-                <header className="debug-assessment-heading">
+                <header className="debug-assessment-heading mb-1 flex items-center gap-2 [&_svg]:size-4.5 [&_svg]:text-[#405c4a]">
                   <SparklesIcon aria-hidden="true" />
                   <h1>Оцінка гексагону</h1>
                 </header>
-                <div className="debug-selection" title={id}>
+                <div
+                  className="debug-selection mb-1.5 flex items-center gap-1.5 text-[10px] leading-4 text-[#7b8580] [&_code]:[font:inherit] [&_code]:tabular-nums"
+                  title={id}
+                >
                   <span>H3</span>
                   <code>{id}</code>
                   {points.data && (
                     <span
-                      className="debug-poi-count"
+                      className="debug-poi-count ml-auto text-[10px] whitespace-nowrap text-[#77817d]"
                       title="POI за обраними фільтрами"
                     >
                       {mapPoints.length} POI
                     </span>
                   )}
                 </div>
-                <div className="debug-score-toolbar">
+                <div className="debug-score-toolbar relative mb-3 grid min-h-19.5 grid-cols-[minmax(0,1fr)_112px] items-center gap-2 border-0 px-0 pt-1.5 pb-3 after:pointer-events-none after:absolute after:-inset-x-4 after:bottom-0 after:h-px after:bg-[#d9e1da] after:content-['']">
                   {details.isPending || details.isFetching ? (
                     <div
-                      className="debug-score-skeleton"
+                      className="debug-score-skeleton flex min-h-14 items-center gap-2"
                       role="status"
                       aria-label="Завантаження оцінки"
                     >
-                      <Skeleton className="debug-skeleton-number" />
+                      <Skeleton className="debug-skeleton-number h-10.75! w-13! shrink-0 !rounded-sm bg-[#e4e9e5]!" />
                       <div>
-                        <Skeleton className="debug-skeleton-caption" />
-                        <Skeleton className="debug-skeleton-caption short" />
+                        <Skeleton className="debug-skeleton-caption !my-1.5 !h-2 !w-12 !rounded-sm bg-[#e4e9e5]!" />
+                        <Skeleton className="debug-skeleton-caption !my-1.5 !h-2 !w-8 !rounded-sm bg-[#e4e9e5]!" />
                       </div>
                     </div>
                   ) : d ? (
-                    <div className="debug-score" aria-label="Індекс комфорту">
+                    <div
+                      className="debug-score m-0 flex items-center gap-2 border-0 p-0 [&_span]:max-w-20 [&_span]:text-[10px] [&_span]:leading-[1.45] [&_span]:text-[#77817d] [&_strong]:text-[42px] [&_strong]:leading-[1.08] [&_strong]:font-semibold [&_strong]:tracking-[-2px]"
+                      aria-label="Індекс комфорту"
+                    >
                       <strong>{d.fresh}</strong>
                       <span>
                         Індекс
@@ -682,12 +720,15 @@ function Inspector({ auth, config }: { auth: string; config: Config }) {
                       </span>
                     </div>
                   ) : (
-                    <div className="debug-score">
+                    <div className="debug-score m-0 flex items-center gap-2 border-0 p-0 [&_strong]:text-[42px] [&_strong]:leading-[1.08] [&_strong]:font-semibold [&_strong]:tracking-[-2px]">
                       <strong>—</strong>
                     </div>
                   )}
-                  <div className="debug-score-controls">
-                    <nav aria-label="Деталі гексагона">
+                  <div className="debug-score-controls flex flex-col items-stretch gap-1.25">
+                    <nav
+                      className="flex w-full gap-0.5 rounded-full bg-[#e9eeea] p-0.5"
+                      aria-label="Деталі гексагона"
+                    >
                       {[
                         { name: "Точки", title: "Точки", icon: MapPinIcon },
                         {
@@ -698,6 +739,7 @@ function Inspector({ auth, config }: { auth: string; config: Config }) {
                       ].map(({ name, title, icon: Icon }) => (
                         <button
                           key={name}
+                          className="flex flex-1 items-center justify-center gap-0.75 rounded-full border-0 bg-transparent px-1.5 py-1.25 text-[10px] leading-4 text-[#77817d] aria-pressed:bg-white aria-pressed:text-[#343837] aria-pressed:shadow-[0_1px_4px_#25392d12] [&_svg]:size-3"
                           aria-label={name}
                           title={name}
                           aria-pressed={tab === name}
@@ -710,7 +752,7 @@ function Inspector({ auth, config }: { auth: string; config: Config }) {
                     </nav>
                     {tab === "Точки" && (
                       <div
-                        className="debug-participation"
+                        className="debug-participation m-0 grid w-full grid-cols-3 gap-0.75"
                         role="group"
                         aria-label="Участь у розрахунку"
                       >
@@ -729,6 +771,7 @@ function Inspector({ auth, config }: { auth: string; config: Config }) {
                         ].map(({ value, title, icon: Icon }) => (
                           <button
                             key={value}
+                            className="grid h-6.25 w-full place-items-center rounded-lg border border-[#d9e1da] bg-transparent p-1 text-[10px] aria-pressed:border-[#a9c4b0] aria-pressed:bg-[#e6eee7] aria-pressed:text-[#405c4a] [&_svg]:size-3.75"
                             title={title}
                             aria-label={title}
                             aria-pressed={used === value}
@@ -749,7 +792,7 @@ function Inspector({ auth, config }: { auth: string; config: Config }) {
                 </div>
                 {(tab === "Точки" ? points.isFetching : details.isFetching) ? (
                   <div
-                    className="debug-list-skeleton"
+                    className="debug-list-skeleton [&>div]:border-b [&>div]:border-[#e5eae5] [&>div]:py-4"
                     role="status"
                     aria-label={
                       tab === "Точки"
@@ -759,9 +802,9 @@ function Inspector({ auth, config }: { auth: string; config: Config }) {
                   >
                     {[0, 1, 2].map((index) => (
                       <div key={index}>
-                        <Skeleton className="debug-skeleton-title" />
-                        <Skeleton className="debug-skeleton-line" />
-                        <Skeleton className="debug-skeleton-line short" />
+                        <Skeleton className="debug-skeleton-title !mb-3 !h-3 w-[65%]! !rounded-sm bg-[#e4e9e5]!" />
+                        <Skeleton className="debug-skeleton-line mt-1.75! h-2.25! !w-full !rounded-sm bg-[#e4e9e5]!" />
+                        <Skeleton className="debug-skeleton-line mt-1.75! h-2.25! w-[76%]! !rounded-sm bg-[#e4e9e5]!" />
                       </div>
                     ))}
                   </div>
@@ -793,23 +836,26 @@ function Inspector({ auth, config }: { auth: string; config: Config }) {
                                 className={
                                   focus?.kind === point.kind &&
                                   focus.id === point.id
-                                    ? "is-focused"
-                                    : ""
+                                    ? "is-focused rounded-2xl border-t border-[#e5eae5] bg-[#e6eee7] px-2.5 py-3.5"
+                                    : "border-t border-[#e5eae5] py-3"
                                 }
                               >
-                                <button onClick={() => setFocus(point)}>
+                                <button
+                                  className="border-0 bg-transparent p-0 text-left text-[13px] leading-normal font-medium"
+                                  onClick={() => setFocus(point)}
+                                >
                                   {point.name || point.type}
                                 </button>
-                                <p>
+                                <p className="my-1.5 text-xs text-[#77817d]">
                                   {point.distance.toFixed(0)} м від центра ·{" "}
                                   {point.inside
                                     ? "у гексагоні"
                                     : "поруч із гексагоном"}
                                 </p>
-                                <p className="debug-point-influence">
+                                <p className="debug-point-influence my-1.5 text-xs text-[#526c5d]">
                                   {point.influence}
                                 </p>
-                                <details>
+                                <details className="text-[11px] text-[#77817d]">
                                   <summary>Дані POI</summary>
                                   <p>
                                     ID {point.id} · {point.type} ·{" "}
@@ -854,13 +900,18 @@ function Inspector({ auth, config }: { auth: string; config: Config }) {
                           {d.steps
                             .filter((step) => step.category === c.category)
                             .map((step) => (
-                              <article key={step.type}>
-                                <b>{step.type}</b>
-                                <p className="debug-point-influence">
+                              <article
+                                key={step.type}
+                                className="m-0 border-t border-[#e5eae5] py-3 text-xs"
+                              >
+                                <b className="text-[13px] font-medium">
+                                  {step.type}
+                                </b>
+                                <p className="debug-point-influence my-1.5 text-xs text-[#526c5d]">
                                   Внесок у категорію —{" "}
                                   {step.contribution.toFixed(2)} бала.
                                 </p>
-                                <dl className="debug-step-values">
+                                <dl className="debug-step-values my-2.5 text-[11px] text-[#77817d] [&_dd]:m-0 [&_dd]:text-right [&_dd]:text-[#343837] [&_dd]:tabular-nums [&>div]:flex [&>div]:justify-between [&>div]:gap-2 [&>div]:py-0.75">
                                   <div>
                                     <dt>Бал типу</dt>
                                     <dd>{step.score.toFixed(2)}</dd>
@@ -875,7 +926,10 @@ function Inspector({ auth, config }: { auth: string; config: Config }) {
                                   </div>
                                 </dl>
                                 {step.used.map((point) => (
-                                  <p key={point.id}>
+                                  <p
+                                    key={point.id}
+                                    className="my-1.5 text-xs text-[#77817d]"
+                                  >
                                     POI #{point.id} ·{" "}
                                     {point.distance.toFixed(0)} м
                                     {point.routes &&
@@ -883,7 +937,7 @@ function Inspector({ auth, config }: { auth: string; config: Config }) {
                                   </p>
                                 ))}
                                 {step.destinations && (
-                                  <details>
+                                  <details className="mt-2.5 text-[11px] text-[#77817d]">
                                     <summary>Транспортна мережа</summary>
                                     <p>
                                       Коефіцієнт {step.penalty} · бал мережі{" "}
