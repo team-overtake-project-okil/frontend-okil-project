@@ -888,7 +888,6 @@
 .route-status-card {
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
   gap: 8px;
   padding: 7px 10px;
   border: 1px solid #d5dfd8;
@@ -900,6 +899,10 @@
   font-weight: 500;
   pointer-events: auto;
 }
+.route-status-card > [role="status"] {
+  flex: 1;
+  min-width: 0;
+}
 .route-status-card > svg {
   width: 17px;
   height: 17px;
@@ -907,6 +910,7 @@
   color: var(--okil-green);
 }
 .route-status-card button {
+  flex: none;
   padding: 4px 10px;
   border: 1px solid #d5dfd8;
   border-radius: 100px;

@@ -178,15 +178,7 @@ export function HexagonComparison({
                     {loading ? (
                       <ComparisonScoreSkeleton />
                     ) : comparison.isError || !column ? (
-                      <>
-                        <span role="alert">Оцінка недоступна.</span>
-                        <button
-                          type="button"
-                          onClick={() => void comparison.refetch()}
-                        >
-                          Повторити
-                        </button>
-                      </>
+                      "—"
                     ) : (
                       <ComparisonScore value={column.overall_rating} />
                     )}
@@ -205,7 +197,7 @@ export function HexagonComparison({
                       <td key={ids[index]}>
                         {loading ? (
                           <ComparisonScoreSkeleton />
-                        ) : !comparison.isSuccess ? (
+                        ) : !comparison.isSuccess || !columns[index] ? (
                           "—"
                         ) : !item ? (
                           "Немає даних"
