@@ -13,7 +13,7 @@ export function Hero({ selectedAddress, onAddressChange }: HeroProps) {
   return (
     <div
       id="hero"
-      className="hero-section relative isolate grid w-full place-items-center overflow-visible px-8 pt-20 pb-25 min-h-180 min-[1600px]:min-h-195 min-[1600px]:pt-22.5 min-[1600px]:pb-27.5 max-[1100px]:min-[701px]:min-h-170 max-[1100px]:min-[701px]:px-8 max-[1100px]:min-[701px]:pt-17.5 max-[1100px]:min-[701px]:pb-22.5 max-[700px]:min-h-160 max-[700px]:px-5.5 max-[700px]:pt-17.5 max-[700px]:pb-21.25"
+      className="hero-section relative isolate grid w-full place-items-center overflow-visible px-8 pt-20 pb-25 min-h-180 min-[1600px]:min-h-195 min-[1600px]:pt-22.5 min-[1600px]:pb-27.5 max-[1100px]:min-[701px]:min-h-170 max-[1100px]:min-[701px]:px-8 max-[1100px]:min-[701px]:pt-17.5 max-[1100px]:min-[701px]:pb-22.5 max-[700px]:min-h-160 max-[700px]:px-4 max-[700px]:pt-6 max-[700px]:pb-32"
     >
       <HeroHexField />
       <div className="hero-copy relative z-2 w-full max-w-190 text-center before:pointer-events-none before:absolute before:-inset-x-25 before:-inset-y-13.75 before:-z-10 before:bg-[radial-gradient(ellipse,var(--page)_5%,transparent_72%)] before:opacity-72 max-[700px]:before:-inset-x-5.5 max-[700px]:before:-inset-y-10">

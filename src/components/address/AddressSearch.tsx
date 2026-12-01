@@ -118,13 +118,19 @@ export function AddressSearch({
             editor
               ? "h-11 min-h-11 gap-2.25 rounded-xl bg-field px-3.25 focus-within:border-[#7e9c88] focus-within:bg-surface focus-within:shadow-[0_0_0_3px_#7e9c881a]"
               : "min-h-12 gap-3 rounded-3xl px-4 py-2",
-            hero && "min-h-14 gap-3.5 py-1.5 pr-1.75 pl-5 max-[700px]:gap-2.25 max-[700px]:pl-4",
+            hero &&
+              "min-h-14 gap-3.5 py-1.5 pr-1.75 pl-5 max-[700px]:min-h-11 max-[700px]:gap-2 max-[700px]:py-0.5 max-[700px]:pr-1.25 max-[700px]:pl-3.5",
             isOpen &&
               (editor ? "rounded-t-xl rounded-b-none" : "rounded-t-3xl rounded-b-none"),
             "has-[input[aria-invalid=true]]:outline has-[input[aria-invalid=true]]:outline-[#c75650] has-[input[aria-invalid=true]]:-outline-offset-1",
           )}
         >
-          <SearchIcon className="size-4 shrink-0 text-zinc-500" />
+          <SearchIcon
+            className={cn(
+              "size-4 shrink-0 text-zinc-500",
+              hero && "max-[700px]:size-3.5",
+            )}
+          />
           <input
             ref={inputRef}
             id={inputId}
@@ -151,7 +157,7 @@ export function AddressSearch({
               editor
                 ? "p-0 text-sm leading-5.5 shadow-none max-[640px]:text-base"
                 : hero
-                  ? "text-[17px] max-[700px]:text-base"
+                  ? "text-[17px] max-[700px]:text-[14px] max-[700px]:leading-5"
                   : "text-sm",
             )}
             value={value}
@@ -173,14 +179,12 @@ export function AddressSearch({
           {hero && (
             <button
               type="submit"
-              className="address-submit inline-flex min-h-10.5 shrink-0 items-center justify-center gap-3 rounded-full bg-fill px-4.5 py-2.5 text-[15px] leading-5.5 font-semibold text-on-fill hover:bg-fill-hover max-[700px]:gap-2 max-[700px]:px-4 max-[700px]:text-sm"
+              className="address-submit inline-flex min-h-10.5 shrink-0 items-center justify-center gap-3 rounded-full bg-fill px-4.5 py-2.5 text-[15px] leading-5.5 font-semibold text-on-fill hover:bg-fill-hover max-[700px]:min-h-10 max-[700px]:gap-1.5 max-[700px]:px-3 max-[700px]:py-1.5 max-[700px]:text-[13px] max-[700px]:leading-5"
             >
               {t("hero.find")}{" "}
               <ArrowRight
-                width={17}
-                height={17}
                 strokeWidth={2}
-                style={{ width: 17, height: 17 }}
+                className="size-[17px] max-[700px]:size-3.5"
                 aria-hidden="true"
               />
             </button>
