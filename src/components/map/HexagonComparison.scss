@@ -234,28 +234,6 @@
   padding-top: 8px;
 }
 
-.comparison-route-heading {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.comparison-route-error {
-  display: grid;
-  place-items: center;
-  flex: 0 0 22px;
-  width: 22px;
-  height: 22px;
-  padding: 2px;
-  color: #9b493c;
-  cursor: default;
-}
-
-.comparison-route-error > svg {
-  width: 16px;
-  height: 16px;
-}
-
 .hex-comparison tfoot .comparison-route-origin {
   display: flex;
   align-items: center;

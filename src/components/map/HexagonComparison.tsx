@@ -1,4 +1,4 @@
-import { ExclamationCircleIcon, XMarkIcon } from "@heroicons/react/24/outline";
+import { XMarkIcon } from "@heroicons/react/24/outline";
 import { useId, type CSSProperties } from "react";
 import { AnimatePresence, motion, useIsPresent, useReducedMotion } from "motion/react";
 import type { UseQueryResult } from "@tanstack/react-query";
@@ -11,7 +11,6 @@ import {
 import { comfortColor } from "../../lib/palette";
 import CompareHexagonsIcon from "../../icons/compare-hexagons";
 import { Skeleton } from "../ui/skeleton";
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "../ui/tooltip";
 import "./HexagonComparison.scss";
 
 interface HexagonComparisonProps {
@@ -23,7 +22,6 @@ interface HexagonComparisonProps {
   routeOriginId: string | null;
   onRouteOriginChange: (id: string) => void;
   routePending: boolean;
-  routeError?: string;
   open: boolean;
   onToggle: () => void;
   onRemove: (id: string) => void;
@@ -62,7 +60,6 @@ export function HexagonComparison({
   routeOriginId,
   onRouteOriginChange,
   routePending,
-  routeError,
   open,
   onToggle,
   onRemove,
@@ -178,15 +175,7 @@ export function HexagonComparison({
                     {loading ? (
                       <ComparisonScoreSkeleton />
                     ) : comparison.isError || !column ? (
-                      <>
-                        <span role="alert">Оцінка недоступна.</span>
-                        <button
-                          type="button"
-                          onClick={() => void comparison.refetch()}
-                        >
-                          Повторити
-                        </button>
-                      </>
+                      "—"
                     ) : (
                       <ComparisonScore value={column.overall_rating} />
                     )}
@@ -205,7 +194,7 @@ export function HexagonComparison({
                       <td key={ids[index]}>
                         {loading ? (
                           <ComparisonScoreSkeleton />
-                        ) : !comparison.isSuccess ? (
+                        ) : !comparison.isSuccess || !columns[index] ? (
                           "—"
                         ) : !item ? (
                           "Немає даних"
@@ -223,25 +212,7 @@ export function HexagonComparison({
             {showRouteControls && (
               <tfoot>
                 <tr>
-                  <th scope="row">
-                    <div className="comparison-route-heading">
-                      Маршрути
-                      {routeError && (
-                        <TooltipProvider delay={200}>
-                          <Tooltip>
-                            <TooltipTrigger
-                              type="button"
-                              className="comparison-route-error"
-                              aria-label={routeError}
-                            >
-                              <ExclamationCircleIcon aria-hidden="true" />
-                            </TooltipTrigger>
-                            <TooltipContent>{routeError}</TooltipContent>
-                          </Tooltip>
-                        </TooltipProvider>
-                      )}
-                    </div>
-                  </th>
+                  <th scope="row">Маршрути</th>
                   {ids.map((id, index) => (
                     <td key={id}>
                       <button

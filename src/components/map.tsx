@@ -85,10 +85,6 @@ export const Map = ({
   const selectedComparisonRoutes = comparisonRoutes.data?.routes;
   const hasComparisonRoutes = Boolean(selectedComparisonRoutes?.features.length);
   const routePending = !hasComparisonRoutes && comparisonRoutes.isFetching;
-  const routeError =
-    !hasComparisonRoutes && !routePending && (comparisonRoutes.isError || comparisonRoutes.isSuccess)
-      ? "Не вдалося побудувати маршрут"
-      : undefined;
   const clearComparison = () => {
     setRouteOriginId(null);
     workspace.clearComparison();
@@ -196,22 +192,34 @@ export const Map = ({
   const mobilityApplied = workspace.expanded && ratings.appliedRoutesEnabled &&
     (ratings.personalRoutesEnabled || (comparing && currentRouteOriginId !== null));
   const loadingMapData = ratings.isFetching;
-  const comparisonRouteFailed = comparing && Boolean(currentRouteOriginId && routeError);
+  const comparisonRatingsFailed = comparing && !comparison.isFetching && (
+    comparison.isError ||
+    (comparison.isSuccess && workspace.comparisonIds.some((id) =>
+      !comparison.data.some((item) => item.h3_id === id),
+    ))
+  );
+  const hasMapStatusError = mapRatingsFailed || comparisonRatingsFailed;
+  const destinationPending = routePending || Boolean(
+    mobilityApplied && !comparisonActive && workspace.selectedHexId && ratings.isAssessmentFetching,
+  );
+  const comparisonRouteFailed = comparing && Boolean(currentRouteOriginId) &&
+    !hasComparisonRoutes && !routePending && (comparisonRoutes.isError || comparisonRoutes.isSuccess);
   const destinationFailed = comparisonRouteFailed || Boolean(
     mobilityApplied && !comparisonActive && workspace.selectedHexId &&
     ratings.assessmentData && !ratings.isAssessmentFetching && !ratings.isAssessmentError &&
     !rawAssessmentRoutes?.features.length,
   );
-  const destinationStatus: DestinationRouteStatus | undefined = loadingMapData || mapRatingsFailed || routePending || destinationFailed
+  const destinationStatus: DestinationRouteStatus | undefined = loadingMapData || hasMapStatusError || destinationPending || destinationFailed
     ? {
-        state: loadingMapData || routePending ? "loading" : "error",
+        state: loadingMapData || (!hasMapStatusError && destinationPending) ? "loading" : "error",
         message: loadingMapData
           ? mobilityApplied ? "Завантажуємо оцінки і маршрути…" : "Завантажуємо оцінки гексагонів…"
-          : mapRatingsFailed ? "Не вдалося завантажити оцінки."
-            : routePending ? "Завантажуємо маршрути до ваших місць…"
-              : "Не вдалося прокласти маршрут до ваших місць.",
+          : hasMapStatusError ? "Не вдалося завантажити оцінки."
+            : destinationPending ? "Завантажуємо маршрути до ваших місць…"
+              : "Не вдалося прокласти маршрут до місць.",
         onRetry: () => {
           if (mapRatingsFailed) void ratings.refetch();
+          if (comparisonRatingsFailed) void comparison.refetch();
           if (comparisonRouteFailed) void comparisonRoutes.refetch();
           if ((mapRatingsFailed && assessmentFailed) || (destinationFailed && !comparisonRouteFailed)) {
             void ratings.refetchAssessment();
@@ -476,7 +484,6 @@ export const Map = ({
                 setRouteOriginId((current) => current === id ? null : id)
               }
               routePending={routePending}
-              routeError={routeError}
               open={workspace.comparisonOpen}
               onToggle={() => {
                 setRouteOriginId(null);
