@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import ArrowUpRight from "../icons/arrow-up-right";
 import headerLogo from "../assets/header_logo.png";
 import { scrollToSection } from "../lib/scroll";
@@ -7,10 +7,11 @@ const sectionIds = ["hero", "info", "map", "footer"] as const;
 
 export const Header = () => {
   const [activeSection, setActiveSection] = useState<string | null>(null);
+  const scrollTarget = useRef<number | undefined>(undefined);
   const navRef = useRef<HTMLDivElement>(null);
   const [pill, setPill] = useState({ left: 4, width: 0, visible: false });
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const nav = navRef.current;
     if (!nav) return;
 
@@ -35,7 +36,19 @@ export const Header = () => {
   }, [activeSection]);
 
   useEffect(() => {
+    const releaseTarget = () => {
+      scrollTarget.current = undefined;
+    };
+    const releaseOnScrollKey = (event: KeyboardEvent) => {
+      if (["ArrowUp", "ArrowDown", "PageUp", "PageDown", "Home", "End", " "].includes(event.key)) {
+        releaseTarget();
+      }
+    };
     const updateActiveSection = () => {
+      if (scrollTarget.current !== undefined) {
+        if (Math.abs(window.scrollY - scrollTarget.current) <= 2) releaseTarget();
+        return;
+      }
       const marker =
         (document.querySelector(".site-header")?.getBoundingClientRect()
           .height ?? 64) + 24;
@@ -58,8 +71,25 @@ export const Header = () => {
 
     updateActiveSection();
     window.addEventListener("scroll", updateActiveSection, { passive: true });
-    return () => window.removeEventListener("scroll", updateActiveSection);
+    window.addEventListener("scrollend", releaseTarget);
+    window.addEventListener("wheel", releaseTarget, { passive: true });
+    window.addEventListener("touchstart", releaseTarget, { passive: true });
+    window.addEventListener("keydown", releaseOnScrollKey);
+    return () => {
+      window.removeEventListener("scroll", updateActiveSection);
+      window.removeEventListener("scrollend", releaseTarget);
+      window.removeEventListener("wheel", releaseTarget);
+      window.removeEventListener("touchstart", releaseTarget);
+      window.removeEventListener("keydown", releaseOnScrollKey);
+    };
   }, []);
+
+  function navigate(sectionId: (typeof sectionIds)[number]) {
+    const target = scrollToSection(sectionId);
+    if (target === undefined) return;
+    scrollTarget.current = Math.abs(window.scrollY - target) > 2 ? target : undefined;
+    setActiveSection(sectionId);
+  }
 
   return (
     <div className="site-header sticky top-0 z-50 w-full border-b border-[#3c3c4324]">
@@ -80,7 +110,7 @@ export const Header = () => {
         <button
           className="brand-logo"
           aria-label="На початок"
-          onClick={() => scrollToSection("hero")}
+          onClick={() => navigate("hero")}
         >
           <img
             alt="OKIL — на початок"
@@ -101,26 +131,26 @@ export const Header = () => {
           />
           <button
             aria-current={activeSection === "info" ? "location" : undefined}
-            onClick={() => scrollToSection("info")}
+            onClick={() => navigate("info")}
           >
             Як це працює
           </button>
           <button
             aria-current={activeSection === "map" ? "location" : undefined}
-            onClick={() => scrollToSection("map")}
+            onClick={() => navigate("map")}
           >
             Карта
           </button>
           <button
             aria-current={activeSection === "footer" ? "location" : undefined}
-            onClick={() => scrollToSection("footer")}
+            onClick={() => navigate("footer")}
           >
             Про проєкт
           </button>
         </div>
 
         <button
-          onClick={() => scrollToSection("map")}
+          onClick={() => navigate("map")}
           className="header-map-button"
         >
           До карти

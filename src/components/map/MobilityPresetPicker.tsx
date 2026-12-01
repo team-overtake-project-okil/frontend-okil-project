@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import {
   AcademicCapIcon,
   BuildingOffice2Icon,
@@ -25,6 +26,7 @@ export function MobilityPresetPicker({
 }: MobilityPresetPickerProps) {
   const { dialogRef, closeDialog } = useAnimatedDialog(true);
   const [choice, setChoice] = useState(selectedPresetId);
+  const reducedMotion = useReducedMotion();
   const preset = mobilityPresets.find((item) => item.id === choice);
   return (
     <dialog
@@ -91,12 +93,7 @@ export function MobilityPresetPicker({
                   <strong>{item.title}</strong>
                   <small>{item.description}</small>
                 </span>
-                {choice === item.id && (
-                  <CheckIcon
-                    className="anchor-preset-check"
-                    aria-hidden="true"
-                  />
-                )}
+                <CheckIcon className="anchor-preset-check" aria-hidden="true" />
               </button>
             );
           })}
@@ -118,24 +115,38 @@ export function MobilityPresetPicker({
                   : "Дім, робота та інші важливі для вас місця"}
               </small>
             </span>
-            {choice === "custom" && (
-              <CheckIcon className="anchor-preset-check" aria-hidden="true" />
-            )}
+            <CheckIcon className="anchor-preset-check" aria-hidden="true" />
           </button>
         </div>
-        {preset && (
-          <div className="anchor-preset-preview">
-            <h4>Місця в наборі · {preset.points.length}</h4>
-            <ul>
-              {preset.points.map((point) => (
-                <li key={point.id}>
-                  <strong>{point.label}</strong>
-                  <span>{point.address}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
+        <AnimatePresence initial={false}>
+          {preset && (
+            <motion.div
+              key="preset-preview"
+              className="anchor-preset-preview-reveal"
+              initial={reducedMotion ? false : { height: 0, opacity: 0 }}
+              animate={{ height: "auto", opacity: 1 }}
+              exit={{ height: 0, opacity: 0, transition: { duration: reducedMotion ? 0 : 0.14 } }}
+              transition={{ duration: reducedMotion ? 0 : 0.24, ease: [0.22, 0.82, 0.24, 1] }}
+            >
+              <div className="anchor-preset-preview">
+                <h4>Місця в наборі · {preset.points.length}</h4>
+                <ul>
+                  {preset.points.map((point, index) => (
+                    <motion.li
+                      key={`${preset.id}:${point.id}`}
+                      initial={reducedMotion ? false : { opacity: 0, y: 5 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ duration: reducedMotion ? 0 : 0.16, delay: reducedMotion ? 0 : index * 0.035 }}
+                    >
+                      <strong>{point.label}</strong>
+                      <span>{point.address}</span>
+                    </motion.li>
+                  ))}
+                </ul>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
         <p className="anchor-preset-help">
           {hasPlaces && preset
             ? "Цей набір замінить поточні точки. Після вибору їх можна змінити."

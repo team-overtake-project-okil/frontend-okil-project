@@ -14,6 +14,7 @@ type Props = {
 export function CategoryScore({ title, item, open, onToggle }: Props) {
   const id = useId();
   const reduceMotion = useReducedMotion();
+  const score = item?.enabled ? item.score : 0;
   return (
     <div className="category-score">
       <button type="button" className="category-toggle" id={`${id}-trigger`}
@@ -32,8 +33,13 @@ export function CategoryScore({ title, item, open, onToggle }: Props) {
             {!item ? "Немає даних" : !item.enabled ? "Вимкнено" : item.score}
           </span>
         </span>
-        <meter min="0" max="100" value={item?.enabled ? item.score : 0}
-          aria-label={title} style={{ "--score-color": comfortColor(item?.score ?? 0) } as CSSProperties} />
+        <meter className="sr-only" min="0" max="100" value={score} aria-label={title} />
+        <span className="category-meter" aria-hidden="true">
+          <span style={{
+            "--score-color": comfortColor(score),
+            "--score-fill": Math.max(0, Math.min(100, score)) / 100,
+          } as CSSProperties} />
+        </span>
       </button>
       <motion.div className="category-panel" id={`${id}-panel`}
         role="region" aria-labelledby={`${id}-trigger`} aria-hidden={!open} inert={!open}

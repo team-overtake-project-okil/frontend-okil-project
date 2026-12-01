@@ -26,10 +26,7 @@ export function Hero({ selectedAddress, onAddressChange }: HeroProps) {
         <AddressSearch
           variant="hero"
           selectedAddress={selectedAddress}
-          onLocationChange={(address) => {
-            onAddressChange(address);
-            if (address) scrollToSection("map");
-          }}
+          onLocationChange={onAddressChange}
           onEmptySubmit={() => scrollToSection("map")}
         />
       </div>

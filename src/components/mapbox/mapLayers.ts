@@ -6,7 +6,9 @@ import {
   emptyStopsGeoJSON,
   type HexStopProperties,
 } from "../../lib/useStopsByHex";
-import { cityBounds, GRID_BEARING, hexScoreIndex, lvivHexes } from "./lvivGrid";
+import { hexScoreIndex, lvivHexes } from "./lvivGrid";
+import { installHexSelectionLayers } from "./hexSelection";
+import { installRatingsSkeleton, RATINGS_FILL_LAYER } from "./ratingsSkeleton";
 import {
   pointCoordinates,
   stopNameTagNode,
@@ -16,8 +18,6 @@ import {
 
 interface CityLayersOptions {
   hexes: ReturnType<typeof lvivHexes>;
-  padding: { top: number; bottom: number; left: number; right: number };
-  limitOverview: () => void;
   hexScoresRef: RefObject<Map<string, number | undefined>>;
   stopsByIdRef: RefObject<Map<number, HexStopProperties>>;
   stopPopupRef: RefObject<mapboxgl.Popup | null>;
@@ -31,8 +31,6 @@ export function installCityLayers(
 ) {
   const {
     hexes,
-    padding,
-    limitOverview,
     hexScoresRef,
     stopsByIdRef,
     stopPopupRef,
@@ -46,14 +44,6 @@ export function installCityLayers(
     data: hexes,
   });
 
-  map.fitBounds(cityBounds, {
-    padding,
-    duration: 0,
-    retainPadding: false,
-    bearing: GRID_BEARING,
-  });
-
-  limitOverview();
   // Keep roads and labels above the assessment overlay, so the pastel
   // cells never wash out street names or the road network.
   const baseLayers = map.getStyle().layers;
@@ -62,15 +52,17 @@ export function installCityLayers(
       (layer) => layer.type === "line" && /road|bridge|tunnel/.test(layer.id),
     )?.id ?? baseLayers.find((layer) => layer.type === "symbol")?.id;
   for (const layer of baseLayers) {
-    if (layer.type === "symbol" && /road|street/.test(layer.id)) {
-      map.setPaintProperty(layer.id, "text-color", "#515b56");
-      map.setPaintProperty(layer.id, "text-halo-color", "#ffffff");
-      map.setPaintProperty(layer.id, "text-halo-width", 1.3);
-    }
+    if (layer.type !== "symbol" || !layer.layout?.["text-field"]) continue;
+
+    const isStreet = /road|street/.test(layer.id);
+    map.setPaintProperty(layer.id, "text-color", isStreet ? "#37423C" : "#252E29");
+    map.setPaintProperty(layer.id, "text-halo-color", "#FFFFFF");
+    map.setPaintProperty(layer.id, "text-halo-width", isStreet ? 1.15 : 1.4);
+    map.setPaintProperty(layer.id, "text-halo-blur", 0.25);
   }
   map.addLayer(
     {
-      id: "h3-hexes-fill",
+      id: RATINGS_FILL_LAYER,
       type: "fill",
       source: "h3-hexes",
       paint: {
@@ -101,6 +93,8 @@ export function installCityLayers(
     roadAnchor,
   );
 
+  installRatingsSkeleton(map, roadAnchor);
+
   map.addLayer(
     {
       id: "h3-hexes-line",
@@ -115,37 +109,6 @@ export function installCityLayers(
     roadAnchor,
   );
 
-  // Separate GeoJSON source for the selected hexagon.
-  // Selection is restricted to cells in the city layer.
-  map.addSource("h3-selected", {
-    type: "geojson",
-    data: { type: "FeatureCollection", features: [] },
-  });
-
-  map.addLayer({
-    id: "h3-selected-glow",
-    type: "line",
-    source: "h3-selected",
-    layout: { "line-join": "round" },
-    paint: {
-      "line-color": "#405c4a",
-      "line-width": 6,
-      "line-blur": 1.5,
-      "line-opacity": 0.28,
-    },
-  });
-
-  map.addLayer({
-    id: "h3-hexes-selected",
-    type: "line",
-    source: "h3-selected",
-    paint: {
-      "line-color": "#405c4a",
-      "line-width": 2,
-      "line-opacity": 0.85,
-    },
-  });
-
   // Routes of the selected hexagon. The source starts empty and is filled
   // after the backend request finishes.
   map.addSource("routes", {
@@ -153,16 +116,20 @@ export function installCityLayers(
     data: { type: "FeatureCollection", features: [] },
   });
 
-  // White casing under the line keeps routes readable on top of the hexagons.
+  const routeColor = getComputedStyle(map.getContainer())
+    .getPropertyValue("--okil-green").trim() || "#365744";
+
+  // A softly blurred casing keeps routes legible over the score colors.
   map.addLayer({
     id: "routes-casing",
     type: "line",
     source: "routes",
     layout: { "line-cap": "round", "line-join": "round" },
     paint: {
-      "line-color": "#FFFFFF",
-      "line-opacity": 0.85,
-      "line-width": ["interpolate", ["linear"], ["zoom"], 10, 3, 16, 8],
+      "line-color": routeColor,
+      "line-opacity": 0.24,
+      "line-width": ["interpolate", ["linear"], ["zoom"], 10, 2.8, 16, 6.5],
+      "line-blur": ["interpolate", ["linear"], ["zoom"], 10, 1, 16, 2.2],
     },
   });
 
@@ -172,9 +139,9 @@ export function installCityLayers(
     source: "routes",
     layout: { "line-cap": "round", "line-join": "round" },
     paint: {
-      "line-color": "#718679",
-      "line-opacity": 0.85,
-      "line-width": ["interpolate", ["linear"], ["zoom"], 10, 1.5, 16, 4],
+      "line-color": routeColor,
+      "line-opacity": 0.95,
+      "line-width": ["interpolate", ["linear"], ["zoom"], 10, 1.1, 16, 3],
     },
   });
 
@@ -237,37 +204,8 @@ export function installCityLayers(
     },
   });
 
-  map.addLayer({
-    id: "assessment-routes-labels",
-    type: "symbol",
-    source: "assessment-routes",
-    filter: ["any", ["has", "label"], ["has", "route_number"]],
-    layout: {
-      "symbol-placement": "line-center",
-      "text-field": [
-        "upcase",
-        [
-          "coalesce",
-          ["get", "label"],
-          ["get", "route_number"],
-          "",
-        ],
-      ],
-      "text-font": ["Open Sans Semibold", "Arial Unicode MS Bold"],
-      "text-size": 13,
-      "text-allow-overlap": true,
-      "text-ignore-placement": true,
-    },
-    paint: {
-      "text-color": ["get", "color"],
-      "text-halo-color": "#FFFFFF",
-      "text-halo-width": 2,
-    },
-  });
-
   // Selection stays legible even where transit lines cross its boundary.
-  map.moveLayer("h3-selected-glow");
-  map.moveLayer("h3-hexes-selected");
+  installHexSelectionLayers(map);
 
   map.addSource("h3-comparison", {
     type: "geojson",
@@ -282,7 +220,7 @@ export function installCityLayers(
       "line-color": ["get", "color"],
       "line-width": 10,
       "line-blur": 4,
-      "line-opacity": 0.42,
+      "line-opacity": ["*", 0.42, ["coalesce", ["feature-state", "opacity"], 0]],
     },
   });
   map.addLayer({
@@ -293,6 +231,7 @@ export function installCityLayers(
     paint: {
       "line-color": ["get", "color"],
       "line-width": 4,
+      "line-opacity": ["coalesce", ["feature-state", "opacity"], 0],
     },
   });
 

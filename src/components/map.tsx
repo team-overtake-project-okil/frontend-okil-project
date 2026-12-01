@@ -1,19 +1,24 @@
 import { CategoryScore } from "./map/CategoryScore";
 import { useMemo, useState } from "react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { MapPinIcon } from "@heroicons/react/24/outline";
 import { Chat, type HexChatContext } from "./Chat";
 import {
   anchorRouteColors,
   categoryLabels,
   comparisonLabels,
+  styleDestinationRoutes,
   hexagonAssessmentOptions,
   hexagonComparisonOptions,
 } from "../lib/hexagonAssessment";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { AddressSuggestion } from "../services/geocoding";
 import { AssessmentCard } from "./map/AssessmentCard";
 import { HexagonComparison } from "./map/HexagonComparison";
 import { MapboxMap } from "./MapboxMap";
+import type { DestinationRouteStatus } from "./mapbox/RouteStatus";
 import { MapToolbar } from "./map/MapToolbar";
+import { useMapControlOverlap } from "./map/useMapControlOverlap";
 import { WeightsPanel } from "./map/WeightsPanel";
 import { useMapRatings } from "../lib/useMapRatings";
 import { useMapWorkspace } from "../lib/useMapWorkspace";
@@ -23,27 +28,35 @@ export type { Hexagon, int } from "../lib/hexagonRating";
 
 interface MapProps {
   clearSelectionKey: number;
+  heroMapArrival?: Promise<void> | null;
   searchedLocation: AddressSuggestion | null;
   onAddressChange: (address: AddressSuggestion | null) => void;
 }
 
 export const Map = ({
   searchedLocation,
+  heroMapArrival,
   onAddressChange,
   clearSelectionKey,
 }: MapProps) => {
+  const reduceMotion = useReducedMotion();
   const [panelMode, setPanelMode] = useState<"assessment" | "chat" | null>(
     null,
   );
   const [chatContext, setChatContext] = useState<HexChatContext | null>(null);
-  const chatOpen = panelMode === "chat";
   const [chatHost, setChatHost] = useState<HTMLDivElement | null>(null);
-  const [comparisonActive, setComparisonActive] = useState(false);
-  const [pickingAnchor, setPickingAnchor] = useState<string | null>(null);
+  const [comparisonMode, setComparisonActive] = useState(false);
+  const [anchorToPick, setPickingAnchor] = useState<string | null>(null);
   const [pickingAnchorLabel, setPickingAnchorLabel] = useState("");
   const workspace = useMapWorkspace();
+  const chatOpen = workspace.expanded && panelMode === "chat";
+  const comparisonActive = workspace.expanded && comparisonMode;
+  const pickingAnchor = workspace.expanded ? anchorToPick : null;
+  const [applyReminder, setApplyReminder] = useState(0);
+  const workspaceRef = useMapControlOverlap();
   const { sectionRef, expandRef, panelRef, toggleRef } = workspace.refs;
   const comparing = comparisonActive && workspace.comparisonOpen;
+  const queryClient = useQueryClient();
   const ratings = useMapRatings(comparisonActive ? null : workspace.selectedHexId);
   const comparison = useQuery(
     hexagonComparisonOptions(
@@ -60,14 +73,17 @@ export const Map = ({
       : null;
   const comparisonRoutes = useQuery({
     ...hexagonAssessmentOptions(
-      comparing && ratings.appliedAnchors.length > 0 ? currentRouteOriginId : null,
+      comparing && !comparison.isPending && ratings.appliedAnchors.length > 0
+        ? currentRouteOriginId
+        : null,
       ratings.assessmentWeights,
       ratings.appliedAnchors,
     ),
     retry: false,
     staleTime: (query) => query.state.data?.routes?.features.length ? Infinity : 0,
   });
-  const hasComparisonRoutes = Boolean(comparisonRoutes.data?.routes?.features.length);
+  const selectedComparisonRoutes = comparisonRoutes.data?.routes;
+  const hasComparisonRoutes = Boolean(selectedComparisonRoutes?.features.length);
   const routePending = !hasComparisonRoutes && comparisonRoutes.isFetching;
   const routeError =
     !hasComparisonRoutes && !routePending && (comparisonRoutes.isError || comparisonRoutes.isSuccess)
@@ -81,35 +97,59 @@ export const Map = ({
     clearComparison();
     setComparisonActive(false);
   };
-  const selectHex = (id: string | null) => {
-    workspace.setSelectedHexId(id);
-    setPanelMode((mode) =>
-      mode === "chat" ? "chat" : id ? "assessment" : null,
-    );
-  };
-
-  const assessmentRoutes = comparing
-    ? comparisonRoutes.data?.routes ?? null
+  const rawAssessmentRoutes = comparing
+    ? selectedComparisonRoutes ?? null
     : !comparisonActive && ratings.personalRoutesEnabled && ratings.appliedRoutesEnabled
       ? ratings.assessmentData?.routes ?? null
       : null;
+  const assessmentRoutes = useMemo(() => styleDestinationRoutes(rawAssessmentRoutes), [rawAssessmentRoutes]);
+  const routeColors = useMemo(() => anchorRouteColors(assessmentRoutes), [assessmentRoutes]);
+  const [routeFocus, setRouteFocus] = useState<{ routes: typeof assessmentRoutes; index: number } | null>(null);
+  const focusedRouteIndex = routeFocus?.routes === assessmentRoutes ? routeFocus?.index : undefined;
+  const visibleAssessmentRoutes = useMemo(() => {
+    if (!rawAssessmentRoutes || focusedRouteIndex === undefined) return assessmentRoutes;
+    const selected = rawAssessmentRoutes.features.filter(
+      ({ properties }) => properties.anchor_index === focusedRouteIndex,
+    );
+    const sectionKey = ({ route_index, section_index }: (typeof selected)[number]["properties"]) =>
+      `${route_index}:${section_index}`;
+    const fullSections = new Set(
+      selected
+        .filter(({ properties }) => properties.line_style === "label_only")
+        .map(({ properties }) => sectionKey(properties)),
+    );
+    return styleDestinationRoutes({
+      ...rawAssessmentRoutes,
+      features: selected
+        .filter(({ properties }) =>
+          properties.line_style === "label_only" || !fullSections.has(sectionKey(properties)),
+        )
+        .map((feature) => feature.properties.line_style === "label_only"
+          ? { ...feature, properties: { ...feature.properties, line_style: "solid" } }
+          : feature),
+    });
+  }, [assessmentRoutes, focusedRouteIndex, rawAssessmentRoutes]);
   const anchorPoints = useMemo(() => {
     if (!comparing && !ratings.personalRoutesEnabled) return [];
     const anchors = comparing ? ratings.appliedAnchors : ratings.anchors;
-    const colors = anchorRouteColors(assessmentRoutes);
-    if (colors.size === 0) return anchors;
-    return anchors.map((anchor) => {
+    const focusedAnchor = focusedRouteIndex === undefined ? undefined : ratings.appliedAnchors[focusedRouteIndex];
+    const displayedAnchors = focusedAnchor
+      ? [...anchors.filter((anchor) => anchor.id !== focusedAnchor.id), focusedAnchor]
+      : anchors;
+    if (routeColors.size === 0) return anchors;
+    return displayedAnchors.map((anchor) => {
       const index = ratings.appliedAnchors.findIndex(
         (applied) =>
           applied.id === anchor.id &&
           applied.lat === anchor.lat &&
           applied.lng === anchor.lng,
       );
-      return { ...anchor, routeColor: colors.get(index) };
+      return { ...anchor, routeColor: routeColors.get(index), routeIndex: routeColors.has(index) ? index : undefined };
     });
   }, [
-    assessmentRoutes,
+    routeColors,
     comparing,
+    focusedRouteIndex,
     ratings.anchors,
     ratings.appliedAnchors,
     ratings.personalRoutesEnabled,
@@ -150,49 +190,70 @@ export const Map = ({
       open ? "chat" : chatOpen && workspace.selectedHexId ? "assessment" : null,
     );
   };
-  const hideMapControls =
-    chatOpen ||
-    (!comparisonActive &&
-      panelMode === "assessment" &&
-      Boolean(workspace.selectedHexId) &&
-      workspace.assessmentExpanded);
+  const mapRatingsFailed = ratings.isHexagonsError && !ratings.isFetching;
+  const assessmentFailed = ratings.isAssessmentError && !ratings.showAssessmentSkeleton;
+  const ratingsFailed = mapRatingsFailed || assessmentFailed;
+  const mobilityApplied = workspace.expanded && ratings.appliedRoutesEnabled &&
+    (ratings.personalRoutesEnabled || (comparing && currentRouteOriginId !== null));
+  const loadingMapData = ratings.isFetching;
+  const comparisonRouteFailed = comparing && Boolean(currentRouteOriginId && routeError);
+  const destinationFailed = comparisonRouteFailed || Boolean(
+    mobilityApplied && !comparisonActive && workspace.selectedHexId &&
+    ratings.assessmentData && !ratings.isAssessmentFetching && !ratings.isAssessmentError &&
+    !rawAssessmentRoutes?.features.length,
+  );
+  const destinationStatus: DestinationRouteStatus | undefined = loadingMapData || mapRatingsFailed || routePending || destinationFailed
+    ? {
+        state: loadingMapData || routePending ? "loading" : "error",
+        message: loadingMapData
+          ? mobilityApplied ? "Завантажуємо оцінки і маршрути…" : "Завантажуємо оцінки гексагонів…"
+          : mapRatingsFailed ? "Не вдалося завантажити оцінки."
+            : routePending ? "Завантажуємо маршрути до ваших місць…"
+              : "Не вдалося прокласти маршрут до ваших місць.",
+        onRetry: () => {
+          if (mapRatingsFailed) void ratings.refetch();
+          if (comparisonRouteFailed) void comparisonRoutes.refetch();
+          if ((mapRatingsFailed && assessmentFailed) || (destinationFailed && !comparisonRouteFailed)) {
+            void ratings.refetchAssessment();
+          }
+        },
+      }
+    : undefined;
+  const assessmentExpanded = workspace.assessmentExpanded && !ratingsFailed;
+  const selectHex = (id: string | null) => {
+    if (id === null) workspace.setAssessmentExpanded(false);
+    if (id !== workspace.selectedHexId) {
+      workspace.setOpenCategory(null);
+    }
+    workspace.setSelectedHexId(id);
+    setPanelMode((mode) => mode === "chat" ? "chat" : id ? "assessment" : null);
+  };
   const categoryDetails =
     workspace.selectedHexId &&
-    workspace.assessmentExpanded &&
     !ratings.showAssessmentSkeleton &&
     !ratings.isAssessmentError ? (
-      <div className="assessment-category-body">
-        {workspace.selectedHexId &&
-          !ratings.showAssessmentSkeleton &&
-          !ratings.isAssessmentError && (
-            <div className="assessment-details">
-              {categoryLabels.map(([key, title]) => {
-                const item = ratings.assessmentData?.categories.find(
-                  (c) => c.category === key,
-                );
-                return (
-                  <CategoryScore
-                    key={key}
-                    title={title}
-                    item={item}
-                    open={
-                      workspace.openCategory?.hexId ===
-                        workspace.selectedHexId &&
-                      workspace.openCategory.category === key
-                    }
-                    onToggle={() => workspace.onToggleCategory(key)}
-                  />
-                );
-              })}
-            </div>
-          )}
+      <div key={workspace.selectedHexId} className="assessment-category-body">
+        <div className="assessment-details">
+          {categoryLabels.map(([key, title]) => (
+            <CategoryScore
+              key={key}
+              title={title}
+              item={ratings.assessmentData?.categories.find((item) => item.category === key)}
+              open={
+                workspace.openCategory?.hexId === workspace.selectedHexId &&
+                workspace.openCategory?.category === key
+              }
+              onToggle={() => workspace.onToggleCategory(key)}
+            />
+          ))}
+        </div>
       </div>
     ) : null;
   return (
     <div
       ref={sectionRef}
       id="map"
-      className={`map-section ${hideMapControls ? "map-details-open" : ""} ${workspace.expanded ? "map-expanded" : ""} ${workspace.panelOpen ? "panel-open" : ""} ${comparing ? "comparison-table-open" : ""}`}
+      className={`map-section ${workspace.expanded ? "map-expanded" : ""} ${workspace.panelOpen ? "panel-open" : ""} ${comparing ? "comparison-table-open" : ""}`}
       role={workspace.expanded ? "dialog" : undefined}
       aria-modal={workspace.expanded ? true : undefined}
       aria-labelledby="map-heading"
@@ -220,11 +281,10 @@ export const Map = ({
           </div>
         </div>
         <div className="text-block">
-          Досліджуйте окіл: від щоденних потреб до транспорту й відпочинку.
-          Натисніть на ділянку, щоб побачити оцінку
+          Досліджуйте окіл за своїми пріоритетами. Розгорніть мапу, щоб розширити її можливості.
         </div>
       </div>
-      <div className="map-workspace">
+      <div ref={workspaceRef} className="map-workspace">
         <MapToolbar
           chatOpen={chatOpen}
           onToggleChat={() => {
@@ -258,10 +318,12 @@ export const Map = ({
           toggleRef={toggleRef}
           expandRef={expandRef}
         />
-        <div className="map-canvas">
+        <div className="map-canvas" aria-busy={ratings.isFetching}>
           <MapboxMap
             hexagons={ratings.hexagonsData}
-            comparisonIds={workspace.comparisonIds}
+            ratingsLoading={ratings.isFetching}
+            ratingsFailed={mapRatingsFailed}
+            comparisonIds={comparisonActive ? workspace.comparisonIds : []}
             comparisonRouteOriginId={
               comparing && hasComparisonRoutes ? currentRouteOriginId : null
             }
@@ -277,9 +339,17 @@ export const Map = ({
             }
             clearSelectionKey={clearSelectionKey}
             searchedLocation={searchedLocation}
+            heroMapArrival={heroMapArrival}
             selectedHexId={workspace.selectedHexId}
-            assessmentRoutes={assessmentRoutes}
-            anchorPoints={anchorPoints}
+            assessmentRoutes={workspace.expanded ? visibleAssessmentRoutes : null}
+            destinationStatus={destinationStatus}
+            focusedRouteIndex={focusedRouteIndex}
+            onRouteFocusChange={(index) => setRouteFocus((current) =>
+              index === null || (current?.routes === assessmentRoutes && current?.index === index)
+                ? null
+                : { routes: assessmentRoutes, index },
+            )}
+            anchorPoints={workspace.expanded ? anchorPoints : undefined}
             onAnchorPick={
               pickingAnchor !== null
                 ? ({ lat, lng }) => {
@@ -300,39 +370,40 @@ export const Map = ({
                   }
                 : null
             }
-            onHexSelect={selectHex}
-            onStopInPanel={workspace.takeStopInPanel}
+            onHexSelect={(id) => {
+              if (workspace.expanded && id && !comparisonActive && ratings.dirty && ratings.canApply) {
+                if (!workspace.panelOpen || workspace.panelStop) workspace.onTogglePanel();
+                setApplyReminder((current) => current + 1);
+              }
+              selectHex(id);
+            }}
+            onStopInPanel={workspace.expanded ? workspace.takeStopInPanel : undefined}
             onStopPanelDismiss={workspace.clearStopPanel}
-            routesEnabled={!comparisonActive && workspace.routesEnabled}
+            routesEnabled={workspace.expanded && !comparisonActive && workspace.routesEnabled}
           />
-          {pickingAnchor !== null && (
-            <div className="anchor-map-hint" role="status">
-              Оберіть місце на карті
-              <button type="button" onClick={() => setPickingAnchor(null)}>
-                Скасувати
-              </button>
-            </div>
-          )}
-          {ratings.showSkeleton && (
-            <div className="map-data-status" role="status">
-              Завантажуємо оцінки…
-            </div>
-          )}
-          {ratings.isHexagonsError && !ratings.isFetching && (
-            <div className="map-data-status" role="alert">
-              <div className="text-block">
-                Не вдалося завантажити оцінки. Карта доступна без них.
-              </div>
-              <button
-                className="secondary-button"
-                onClick={() => void ratings.refetch()}
+          <AnimatePresence>
+            {pickingAnchor !== null && (
+              <motion.div
+                className="anchor-map-hint"
+                initial={{ opacity: 0, y: reduceMotion ? 0 : 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: reduceMotion ? 0 : 10, pointerEvents: "none" }}
+                transition={{ duration: reduceMotion ? 0 : 0.2, ease: "easeOut" }}
               >
-                Спробувати знову
-              </button>
-            </div>
-          )}
+                <span className="anchor-map-hint-icon">
+                  <MapPinIcon aria-hidden="true" />
+                </span>
+                <span className="anchor-map-hint-text" role="status">
+                  Оберіть місце на карті
+                </span>
+                <button type="button" onClick={() => setPickingAnchor(null)}>
+                  Скасувати
+                </button>
+              </motion.div>
+            )}
+          </AnimatePresence>
         </div>
-        {workspace.panelOpen && pickingAnchor === null && (
+        {workspace.expanded && workspace.panelOpen && pickingAnchor === null && (
           <WeightsPanel
             selectedPresetId={ratings.selectedPresetId}
             presetModified={ratings.presetModified}
@@ -352,6 +423,8 @@ export const Map = ({
             stop={workspace.panelStop}
             faceStop={workspace.faceStop}
             dirty={ratings.dirty}
+            applyReminder={applyReminder}
+            onApplyReminderEnd={() => setApplyReminder(0)}
             togglers={ratings.togglers}
             onTogglerChange={ratings.updateToggler}
             onClose={workspace.closePanel}
@@ -360,26 +433,27 @@ export const Map = ({
             onStopClose={workspace.clearStopPanel}
           />
         )}
-        {panelMode !== null && !comparisonActive && (
-          <AssessmentCard
-            selectedHexId={workspace.selectedHexId}
-            assessmentData={ratings.assessmentData}
-            showAssessmentSkeleton={ratings.showAssessmentSkeleton}
-            isAssessmentError={ratings.isAssessmentError}
-            assessmentError={ratings.assessmentError}
-            chatOpen={chatOpen}
-            isHexAttached={
-              chatOpen && chatContext?.id === workspace.selectedHexId
-            }
-            details={categoryDetails}
-            assessmentExpanded={workspace.assessmentExpanded}
-            setChatOpen={setChatOpen}
-            setAssessmentExpanded={workspace.setAssessmentExpanded}
-            refetchAssessment={ratings.refetchAssessment}
-            setChatHost={setChatHost}
-          />
-        )}
-        <div className="map-legend" hidden={hideMapControls}>
+        <AssessmentCard
+          hidden={comparisonActive || (!workspace.expanded && !workspace.selectedHexId)}
+          showOverview={workspace.expanded}
+          canAsk={workspace.expanded}
+          selectedHexId={workspace.selectedHexId}
+          assessmentData={ratings.assessmentData}
+          showAssessmentSkeleton={ratings.showAssessmentSkeleton}
+          chatOpen={chatOpen}
+          isHexAttached={chatOpen && chatContext?.id === workspace.selectedHexId}
+          details={categoryDetails}
+          assessmentExpanded={assessmentExpanded}
+          setChatOpen={setChatOpen}
+          onClose={() => chatOpen ? setChatOpen(false) : selectHex(null)}
+          ratingsFailed={assessmentFailed}
+          retryRatings={!ratings.isHexagonsError && ratings.hexagonsData.length > 0
+            ? () => void ratings.refetchAssessment()
+            : undefined}
+          setAssessmentExpanded={workspace.setAssessmentExpanded}
+          setChatHost={setChatHost}
+        />
+        <div className="map-legend">
           <div className="inline-text">Оцінка комфорту</div>
           <div className="legend-ramp" />
           <div>
@@ -388,35 +462,53 @@ export const Map = ({
             <div className="inline-text">100</div>
           </div>
         </div>
-        {ratings.isFetching && !ratings.showSkeleton && (
-          <div className="text-block map-updating" role="status">
-            Оновлюємо оцінки…
-          </div>
-        )}
-        {comparisonActive && (
-          <HexagonComparison
-            ids={workspace.comparisonIds}
-            onExit={endComparison}
-            onClear={clearComparison}
-            comparison={comparison}
-            showRouteControls={ratings.appliedAnchors.length > 0}
-            routeOriginId={currentRouteOriginId}
-            onRouteOriginChange={(id) =>
-              setRouteOriginId((current) => current === id ? null : id)
-            }
-            routePending={routePending}
-            routeError={routeError}
-            open={workspace.comparisonOpen}
-            onToggle={() => {
-              setRouteOriginId(null);
-              workspace.onToggleComparison();
-            }}
-            onRemove={(id) => {
-              if (routeOriginId === id) setRouteOriginId(null);
-              workspace.onRemoveComparison(id);
-            }}
-          />
-        )}
+        {workspace.expanded && <AnimatePresence>
+          {comparisonActive && (
+            <HexagonComparison
+              key="comparison"
+              ids={workspace.comparisonIds}
+              onExit={endComparison}
+              onClear={clearComparison}
+              comparison={comparison}
+              showRouteControls={ratings.appliedAnchors.length > 0}
+              routeOriginId={currentRouteOriginId}
+              onRouteOriginChange={(id) =>
+                setRouteOriginId((current) => current === id ? null : id)
+              }
+              routePending={routePending}
+              routeError={routeError}
+              open={workspace.comparisonOpen}
+              onToggle={() => {
+                setRouteOriginId(null);
+                workspace.onToggleComparison();
+              }}
+              onRemove={(id) => {
+                const remaining = workspace.comparisonIds.filter((item) => item !== id);
+                const data = comparison.data;
+                if (data && remaining.length >= 2) {
+                  const rows = remaining.flatMap((item) =>
+                    data.filter((row) => row.h3_id === item),
+                  );
+                  if (rows.length === remaining.length) {
+                    const next = hexagonComparisonOptions(
+                      remaining, ratings.assessmentWeights, ratings.appliedAnchors, true,
+                    );
+                    const cached = queryClient.getQueryState(next.queryKey);
+                    if (!cached?.data || cached.dataUpdatedAt < comparison.dataUpdatedAt) {
+                      // Cache the scores; combined routes are tied to the original comparison.
+                      queryClient.setQueryData(next.queryKey, rows.map((row) => ({
+                        ...row,
+                        routes: { type: "FeatureCollection", features: [] },
+                      })), { updatedAt: comparison.dataUpdatedAt });
+                    }
+                  }
+                }
+                if (routeOriginId === id) setRouteOriginId(null);
+                workspace.onRemoveComparison(id);
+              }}
+            />
+          )}
+        </AnimatePresence>}
       </div>
     </div>
   );

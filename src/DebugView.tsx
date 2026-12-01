@@ -1,11 +1,13 @@
 import { useState } from "react";
 import {
   XMarkIcon,
+  Squares2X2Icon,
   CheckIcon,
   MagnifyingGlassIcon,
 } from "@heroicons/react/24/outline";
 import { Switch } from "./components/ui/switch";
 export default function DebugView({
+  open,
   categories,
   types,
   category,
@@ -19,6 +21,7 @@ export default function DebugView({
   onAll,
   onClose,
 }: {
+  open: boolean;
   categories: [string, string][];
   types: string[];
   category: string;
@@ -34,20 +37,18 @@ export default function DebugView({
 }) {
   const [query, setQuery] = useState("");
   return (
-    <aside className="debug-view-panel debug-surface" aria-label="Вигляд карти">
-      <div className="debug-panel-heading">
-        <div>
-          <p className="debug-eyebrow">Налаштування карти</p>
-          <h2>Вигляд</h2>
-        </div>
+    <aside className="debug-view-panel debug-surface debug-left-panel" hidden={!open} inert={!open} aria-label="Вигляд карти">
+      <header className="debug-panel-heading assistant-panel-heading">
+        <Squares2X2Icon aria-hidden="true" />
+        <h2>Вигляд</h2>
         <button
           className="debug-close"
           onClick={onClose}
           aria-label="Закрити вигляд"
         >
-          <XMarkIcon />
+          <XMarkIcon aria-hidden="true" />
         </button>
-      </div>
+      </header>
       <div className="debug-view-body">
         <h3>Категорія</h3>
         <div

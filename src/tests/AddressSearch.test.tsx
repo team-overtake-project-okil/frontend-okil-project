@@ -23,6 +23,15 @@ let fetchMock: ReturnType<typeof vi.fn<typeof fetch>>;
 
 beforeEach(() => {
   vi.useFakeTimers();
+  vi.stubGlobal("matchMedia", () => ({
+    matches: true,
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+  }));
+  vi.stubGlobal("IntersectionObserver", class {
+    observe() {}
+    disconnect() {}
+  });
   clearAddressRequestCache();
   vi.stubEnv("VITE_VISICOM_API_KEY", "test-visicom");
   vi.stubEnv("VITE_GEOAPIFY_API_KEY", "test-geoapify");
@@ -93,6 +102,30 @@ describe("address search API integration", () => {
     );
     expect(screen.queryByRole("listbox")).toBeNull();
   });
+
+  it.each(["button", "early submit"])(
+    "confirms the first hero suggestion on %s",
+    async (trigger) => {
+      const onLocationChange = vi.fn();
+      render(<AddressSearch variant="hero" onLocationChange={onLocationChange} />);
+      const input = enterAddress();
+      if (trigger === "button") {
+        await advance(1300);
+        fireEvent.blur(input);
+        fireEvent.click(screen.getByRole("button", { name: "Знайти" }));
+      } else {
+        fireEvent.submit(input.closest("form")!);
+        fireEvent.blur(input);
+      }
+      expect(input.closest("form")?.getAttribute("aria-busy")).toBe("true");
+      expect(screen.getByRole("status")).toBeDefined();
+      await advance(1300);
+      expect(onLocationChange).toHaveBeenCalledOnce();
+      expect(onLocationChange).toHaveBeenCalledWith(
+        expect.objectContaining({ address, lat: result.lat, lng: result.lon }),
+      );
+    },
+  );
 
   it("shows an empty result for successful responses without matches", async () => {
     fetchMock.mockImplementation(async () => Response.json({}));

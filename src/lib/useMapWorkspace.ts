@@ -1,5 +1,6 @@
 // Порівняння ділянок, панель зупинки і розгортання карти
 import { useCallback, useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { comparisonLabels } from "./hexagonAssessment";
 import { useExpandedMapFocus } from "./useExpandedMapFocus";
 import type { HexStopProperties } from "./useStopsByHex";
@@ -30,6 +31,41 @@ export function useMapWorkspace() {
   }, [panelOpen]);
   const [expanded, setExpanded] = useState(false);
   const [routesEnabled, setRoutesEnabled] = useState(false);
+  const mapTransition = useRef<Animation | null>(null);
+  useEffect(() => () => mapTransition.current?.cancel(), []);
+
+  const changeMapSize = useCallback((nextExpanded: boolean, openPanel: boolean) => {
+    const update = () => {
+      setExpanded(nextExpanded);
+      setPanelOpen(openPanel);
+    };
+    const surface = document.querySelector<HTMLElement>("#map > .map-workspace");
+    if (!surface?.animate || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      update();
+      return;
+    }
+
+    const opacity = Number(getComputedStyle(surface).opacity);
+    mapTransition.current?.cancel();
+    const exit = surface.animate(
+      [{ opacity }, { opacity: 0 }],
+      { duration: 110, easing: "ease-out", fill: "forwards" },
+    );
+    mapTransition.current = exit;
+    void exit.finished.then(() => {
+      if (mapTransition.current !== exit) return;
+      flushSync(update);
+      exit.cancel();
+      const enter = surface.animate(
+        [{ opacity: 0 }, { opacity: 1 }],
+        { duration: 200, easing: "ease-out" },
+      );
+      mapTransition.current = enter;
+      void enter.finished.then(() => {
+        if (mapTransition.current === enter) mapTransition.current = null;
+      }, () => {});
+    }, () => {});
+  }, []);
   const clearStopPanel = useCallback(() => {
     if (panelStopRef.current === null) return;
     panelStopRef.current = null;
@@ -42,9 +78,8 @@ export function useMapWorkspace() {
       clearStopPanel();
       return;
     }
-    setExpanded(false);
-    setPanelOpen(false);
-  }, [clearStopPanel]);
+    changeMapSize(false, false);
+  }, [clearStopPanel, changeMapSize]);
   const { sectionRef, expandRef } = useExpandedMapFocus({
     expanded,
     onEscape: onExpandedEscape,
@@ -65,6 +100,13 @@ export function useMapWorkspace() {
   }, []);
   const panelRef = useRef<HTMLDivElement>(null);
   const toggleRef = useRef<HTMLButtonElement>(null);
+  const restoreToggleFocus = useRef(false);
+  useEffect(() => {
+    if (!panelOpen && restoreToggleFocus.current) {
+      restoreToggleFocus.current = false;
+      toggleRef.current?.focus();
+    }
+  }, [panelOpen]);
   useEffect(() => {
     if (!panelOpen) return;
     if (!panelStopRef.current) {
@@ -81,8 +123,8 @@ export function useMapWorkspace() {
           restoreSlidersRef.current = false;
           return;
         }
+        restoreToggleFocus.current = true;
         setPanelOpen(false);
-        toggleRef.current?.focus();
       }
     };
     window.addEventListener("keydown", close);
@@ -98,8 +140,8 @@ export function useMapWorkspace() {
     panelStopRef.current = null;
     restoreSlidersRef.current = false;
     setPanelStop(null);
+    restoreToggleFocus.current = true;
     setPanelOpen(false);
-    toggleRef.current?.focus();
   };
 
   return {
@@ -138,13 +180,11 @@ export function useMapWorkspace() {
     },
     onToggleExpanded: () => {
       if (expanded) clearStopPanel();
-      setExpanded(!expanded);
-      setPanelOpen(!expanded && !comparisonOpen);
+      changeMapSize(!expanded, !expanded && !comparisonOpen);
     },
     onExpandForDetails: () => {
       setAssessmentExpanded(true);
-      setExpanded(true);
-      setPanelOpen(false);
+      changeMapSize(true, false);
     },
     onToggleCategory: (category: string) =>
       setOpenCategory((current) =>

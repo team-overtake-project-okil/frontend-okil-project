@@ -3,9 +3,20 @@
 @mixin base {
   .chat-composer {
     flex: none;
-    padding: 10px 16px 12px;
+    --chat-composer-gap: 12px;
+    --chat-context-gap: 8px;
+    --chat-input-focus-outset: 5px;
+    padding: calc(var(--chat-composer-gap) + var(--chat-input-focus-outset)) 16px var(--chat-composer-gap);
     border-top: 1px solid var(--border);
     background: #fff;
+  }
+  .chat-composer[data-has-context="true"] {
+    padding-block-start: var(--chat-context-gap);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .chat-composer {
+      transition: padding-block-start 220ms cubic-bezier(0.22, 0.8, 0.25, 1);
+    }
   }
   .chat-attach {
     display: flex;
@@ -71,6 +82,20 @@
     background: var(--focus);
     color: #fff;
   }
+  .chat-send:not(:disabled):active {
+    scale: 0.94;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .chat-send {
+      transition: background-color 180ms ease, opacity 180ms ease, scale 140ms ease-out;
+    }
+    .chat-send svg {
+      transition: translate 180ms ease-out;
+    }
+    .chat-send:disabled svg {
+      translate: -2px 0;
+    }
+  }
   .chat-composer-hint {
     display: flex;
     justify-content: space-between;
@@ -85,7 +110,8 @@
 
 @mixin compact {
   .chat-composer {
-    padding: 8px 12px 12px;
+    --chat-input-focus-outset: 3px;
+    padding-inline: 12px;
   }
   .chat-attach {
     min-height: 26px;

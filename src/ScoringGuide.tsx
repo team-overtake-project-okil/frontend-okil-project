@@ -1,5 +1,5 @@
 import { useRef } from "react";
-import { QuestionMarkCircleIcon } from "@heroicons/react/24/outline";
+import { QuestionMarkCircleIcon, SparklesIcon, XMarkIcon } from "@heroicons/react/24/outline";
 
 export type ScoringConfig = {
   point_types?: {
@@ -49,17 +49,25 @@ export default function ScoringGuide({
         className="scoring-guide"
         aria-labelledby="scoring-guide-title"
         onClick={(event) => {
-          if (event.target === event.currentTarget) dialog.current?.close();
+          if (event.target === event.currentTarget) {
+            const bounds = event.currentTarget.getBoundingClientRect();
+            if (event.clientX < bounds.left || event.clientX > bounds.right ||
+                event.clientY < bounds.top || event.clientY > bounds.bottom) {
+              event.currentTarget.close();
+            }
+          }
         }}
       >
         <div className="scoring-guide-heading">
+          <SparklesIcon aria-hidden="true" />
           <h2 id="scoring-guide-title">Як рахується оцінка</h2>
           <button
+            type="button"
             autoFocus
             onClick={() => dialog.current?.close()}
             aria-label="Закрити гайд"
           >
-            Закрити
+            <XMarkIcon aria-hidden="true" />
           </button>
         </div>
         <div className="scoring-guide-body">

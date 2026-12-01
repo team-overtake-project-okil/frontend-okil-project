@@ -25,6 +25,7 @@
   letter-spacing: normal;
 }
 .map-section .weights-panel .heading-3,
+.map-section .weights-face .assistant-panel-heading h2,
 .map-section .assessment-card .assistant-panel-heading h2,
 .map-section .hex-comparison .assistant-panel-heading h2,
 .map-section .assessment-card .chat-welcome .chat-welcome-title,
@@ -63,7 +64,6 @@
     .chat-author,
     .chat-context,
     .chat-context-note,
-    .chat-connection,
     .chat-typing-label
   ),
 .map-section .map-legend .inline-text {
@@ -130,35 +130,36 @@
   :is(
     .chat-welcome .chat-welcome-text,
     .chat-message .chat-message-text,
+    .chat-connection-notice > [role="status"],
     .text-block
   ) {
   font-size: var(--map-type-body);
   font-weight: 400;
   line-height: 1.6;
 }
-.map-section .map-toolbar .address-search-field input,
+:is(.map-section .map-toolbar, .hex-debug .debug-search-combo, .anchor-editor [data-search-small]) .address-search-field input,
 .map-section .assessment-card .chat-input-row textarea {
   font-family: inherit;
   font-size: 14px;
   font-weight: 400;
   letter-spacing: normal;
 }
-.map-section .map-toolbar .address-search-field input {
+:is(.map-section .map-toolbar, .hex-debug .debug-search-combo, .anchor-editor [data-search-small]) .address-search-field input {
   line-height: 1.5;
 }
-.map-section .map-toolbar .address-results :is(button, li, .text-block) {
-  font-size: var(--map-type-body);
+:is(.map-section .map-toolbar, .hex-debug .debug-search-combo, .anchor-editor [data-search-small]) .address-results :is(button, li, .text-block) {
+  font-size: var(--map-type-body, 13px);
   line-height: 1.5;
 }
-.map-section .map-toolbar .address-results .inline-text {
-  font-size: var(--map-type-caption);
+:is(.map-section .map-toolbar, .hex-debug .debug-search-combo, .anchor-editor [data-search-small]) .address-results .inline-text {
+  font-size: var(--map-type-caption, 12px);
   line-height: 1.5;
 }
 @include media.mobile {
   .map-section {
     --map-type-control: 12px;
   }
-  .map-section .map-toolbar .address-search-field input,
+  :is(.map-section .map-toolbar, .hex-debug .debug-search-combo, .anchor-editor [data-search-small]) .address-search-field input,
   .map-section .assessment-card .chat-input-row textarea {
     font-size: 16px;
   }

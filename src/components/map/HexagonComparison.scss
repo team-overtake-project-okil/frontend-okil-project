@@ -46,6 +46,7 @@
 }
 
 .hex-comparison-selection {
+  position: relative;
   padding: 0;
   margin: 2px 0 0;
   gap: 6px;
@@ -73,7 +74,7 @@
 }
 
 .comparison-selection-tag:hover {
-  background: #eef3ef;
+  background: var(--okil-green-soft);
   border-color: var(--hex-color);
 }
 
@@ -102,8 +103,8 @@
   padding: 4px 9px;
   border: 1px solid #d0dbd3;
   border-radius: 999px;
-  background: #eef3ef;
-  color: #405c4a;
+  background: var(--okil-green-soft);
+  color: var(--okil-green);
   font-size: 12px;
   line-height: 1.4;
   cursor: pointer;
@@ -323,6 +324,36 @@
   background: tokens.$assistant-ink-strong;
   color: white;
   font-weight: 650;
+  transition: background-color 200ms ease, border-color 200ms ease, color 200ms ease, filter 180ms ease;
+}
+.hex-comparison .comparison-run:disabled,
+.hex-comparison .comparison-run[aria-expanded="true"] {
+  background: tokens.$assistant-soft;
+  border-color: tokens.$assistant-border;
+  color: tokens.$assistant-ink-strong;
+}
+.hex-comparison-scroll:not([hidden]),
+.hex-comparison .comparison-hint,
+.comparison-score-result,
+.comparison-score-skeleton {
+  animation: assessment-result-enter 240ms ease-out both;
+}
+.comparison-score-result meter {
+  animation: comparison-meter-enter 460ms cubic-bezier(0.22, 0.8, 0.25, 1) both;
+}
+@keyframes comparison-meter-enter {
+  from { clip-path: inset(0 100% 0 0); }
+  to { clip-path: inset(0 0 0 0); }
+}
+.comparison-selection-tag,
+.comparison-route-origin {
+  transition: background-color 180ms ease, border-color 180ms ease, opacity 180ms ease;
+}
+.comparison-route-origin[aria-busy="true"] .comparison-selection-hexagon {
+  animation: comparison-route-pending 650ms ease-in-out infinite alternate;
+}
+@keyframes comparison-route-pending {
+  to { opacity: 0.35; }
 }
 
 .hex-comparison .comparison-run:not(:disabled):hover {
@@ -330,7 +361,37 @@
 }
 
 .mapboxgl-marker.map-comparison-add {
-  border-color: #63866e;
-  font-family: tokens.$font-family;
+  display: inline-flex;
+  align-items: center;
+  min-height: 34px;
+  padding: 4px 12px;
+  border: 1px solid tokens.$assistant-border;
+  border-radius: 999px;
+  background: #fff;
+  color: tokens.$assistant-ink-strong;
+  box-shadow: 0 3px 10px rgb(24 48 35 / 15%);
+  font: 550 12px/1.25 tokens.$font-family;
+  white-space: nowrap;
   cursor: pointer;
+
+  &:hover {
+    background: tokens.$assistant-soft;
+    border-color: tokens.$assistant-ink;
+  }
+
+  &:focus-visible {
+    outline: 2px solid tokens.$assistant-ink;
+    outline-offset: 2px;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .mapboxgl-marker.map-comparison-add {
+    transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+    animation: map-comparison-add-enter 170ms ease-out;
+  }
+
+  @keyframes map-comparison-add-enter {
+    from { opacity: 0; }
+  }
 }
