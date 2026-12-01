@@ -202,6 +202,7 @@
 .map-compare-toggle:hover {
   background: tokens.$assistant-hover;
 }
+.assessment-content[hidden],
 .assessment-category-body[hidden],
 .assessment-chat-host[hidden] {
   display: none;

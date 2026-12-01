@@ -145,7 +145,11 @@ export function AssessmentCard({
         ) : null}
       </div>
       {!chatOpen && selectedHexId && (
-        <div id="assessment-category-content" className="assessment-content">
+        <div
+          id="assessment-category-content"
+          className="assessment-content"
+          hidden={!assessmentExpanded}
+        >
           {showAssessmentSkeleton && assessmentExpanded ? (
             <div
               className="assessment-categories-skeleton"

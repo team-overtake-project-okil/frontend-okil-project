@@ -888,7 +888,7 @@
   height: auto;
   max-width: calc(100% - 32px);
   max-height: calc(100% - 190px);
-  padding: 14px 16px;
+  padding: 0;
   border-radius: 20px;
   box-shadow: 0 4px 20px #34463a0a;
 }
@@ -935,7 +935,7 @@
     width: 210px;
     height: auto;
     max-height: calc(100% - 180px);
-    padding: 12px 14px;
+    padding: 0;
   }
   .map-section:not(.map-expanded):has(.assessment-card) .map-legend {
     left: 10px;
