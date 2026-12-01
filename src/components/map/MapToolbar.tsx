@@ -1,10 +1,11 @@
 import {
   ChatBubbleLeftRightIcon,
   Square3Stack3DIcon,
+  Squares2X2Icon,
 } from "@heroicons/react/24/outline";
 import { useTranslation } from "react-i18next";
 // Панель над картою: пошук адреси, пріоритети, маршрути і розгортання
-import type { Ref } from "react";
+import { useState, type Ref } from "react";
 import BusIcon from "../../icons/bus";
 import Expand from "../../icons/arrows-pointing-out";
 import Minimize2 from "../../icons/arrows-pointing-in";
@@ -28,6 +29,8 @@ interface MapToolbarProps {
   onRoutesChange: (enabled: boolean) => void;
   onTogglePanel: () => void;
   onToggleExpanded: () => void;
+  onDismissPanel: () => void;
+  compact: boolean;
   toggleRef: Ref<HTMLButtonElement>;
   expandRef: Ref<HTMLButtonElement>;
 }
@@ -46,10 +49,13 @@ export function MapToolbar({
   onRoutesChange,
   onTogglePanel,
   onToggleExpanded,
+  onDismissPanel,
+  compact,
   toggleRef,
   expandRef,
 }: MapToolbarProps) {
   const { t } = useTranslation();
+  const [toolsOpen, setToolsOpen] = useState(false);
   return (
     <div className="map-toolbar pointer-events-none absolute inset-x-3 top-3 z-30 flex items-start justify-end gap-2 bg-transparent p-0 max-[700px]:inset-x-2.5 max-[700px]:top-2.5 *:pointer-events-auto">
       <AddressSearch
@@ -57,6 +63,83 @@ export function MapToolbar({
         selectedAddress={searchedLocation}
         onLocationChange={onAddressChange}
       />
+      {compact && (
+        <>
+          <button
+            type="button"
+            className="map-tools-button"
+            popoverTarget="map-tools-menu"
+            aria-expanded={toolsOpen}
+            aria-haspopup="menu"
+            aria-label={t("map.tools")}
+          >
+            <Squares2X2Icon aria-hidden="true" />
+          </button>
+          <div
+            id="map-tools-menu"
+            className="map-tools-menu"
+            popover="auto"
+            role="menu"
+            onKeyDown={(event) => {
+              if (event.key === "Escape") event.stopPropagation();
+            }}
+            onToggle={(event) => setToolsOpen(event.newState === "open")}
+          >
+            <button
+              type="button"
+              role="menuitem"
+              popoverTarget="map-tools-menu"
+              popoverTargetAction="hide"
+              aria-expanded={panelOpen}
+              onClick={() => {
+                if (chatOpen) onToggleChat();
+                onTogglePanel();
+              }}
+            >
+              <SlidersHorizontal aria-hidden="true" />
+              {t("map.priorities")}
+              {dirty ? " •" : ""}
+            </button>
+            <label className="map-tools-route">
+              <input
+                type="checkbox"
+                checked={routesEnabled}
+                onChange={(event) => onRoutesChange(event.target.checked)}
+              />
+              <BusIcon aria-hidden="true" /> {t("map.routes")}
+            </label>
+            <button
+              type="button"
+              role="menuitem"
+              popoverTarget="map-tools-menu"
+              popoverTargetAction="hide"
+              aria-expanded={comparisonActive}
+              onClick={() => {
+                if (chatOpen) onToggleChat();
+                if (panelOpen) onDismissPanel();
+                onToggleComparisonPanel();
+              }}
+            >
+              <Square3Stack3DIcon aria-hidden="true" />
+              {t("map.compare")}
+            </button>
+            <button
+              type="button"
+              role="menuitem"
+              popoverTarget="map-tools-menu"
+              popoverTargetAction="hide"
+              aria-pressed={chatOpen}
+              onClick={() => {
+                if (panelOpen) onDismissPanel();
+                onToggleChat();
+              }}
+            >
+              <ChatBubbleLeftRightIcon aria-hidden="true" />
+              {t("assessment.assistant")}
+            </button>
+          </div>
+        </>
+      )}
       <button
         ref={toggleRef}
         className="secondary-button hidden min-h-11 items-center justify-center gap-2 rounded-full border border-line bg-surface px-5 text-[13px] font-medium text-ink hover:bg-wash [&_svg]:size-4 [&_svg]:shrink-0"

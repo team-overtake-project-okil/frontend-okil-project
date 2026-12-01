@@ -138,10 +138,11 @@ export function useMapWorkspace() {
       }
       setPanelOpen(!panelOpen);
     },
-    onToggleExpanded: () => {
+    onToggleExpanded: (options?: { keepPanelClosed?: boolean }) => {
       if (expanded) clearStopPanel();
-      setExpanded(!expanded);
-      setPanelOpen(!expanded && !comparisonOpen);
+      const next = !expanded;
+      setExpanded(next);
+      setPanelOpen(next && !options?.keepPanelClosed && !comparisonOpen);
     },
     onExpandForDetails: () => {
       setAssessmentExpanded(true);
