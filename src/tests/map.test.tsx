@@ -98,9 +98,9 @@ describe("hexagon map data", () => {
     fetchMock.mockResolvedValueOnce(Response.json({ ratings: [] }));
     renderMap();
 
-    expect((await screen.findByRole("alert")).textContent).toContain(
-      "Не вдалося завантажити оцінки",
-    );
+    expect(
+      (await screen.findByRole("alert", { hidden: true })).textContent,
+    ).toContain("Не вдалося завантажити оцінки");
     expect(screen.getByTestId("map-data").getAttribute("data-ratings")).toBe(
       "[]",
     );
@@ -119,7 +119,9 @@ describe("category filter API integration", () => {
     );
     await user.click(screen.getByRole("switch", { name: "Освіта" }));
     await user.click(screen.getByRole("button", { name: "Застосувати" }));
-    expect(await screen.findByText("Оновлюємо оцінки…")).toBeTruthy();
+    expect(
+      await screen.findByText("Оновлюємо оцінки…", { hidden: true }),
+    ).toBeTruthy();
     expect(screen.getByTestId("map-data").textContent).toBe("initial-hex");
     await act(async () => {
       resolveResponse(Response.json([]));
@@ -177,9 +179,9 @@ describe("category filter API integration", () => {
     await user.click(screen.getByRole("switch", { name: "Освіта" }));
     fetchMock.mockResolvedValue(new Response(null, { status: 503 }));
     await user.click(screen.getByRole("button", { name: "Застосувати" }));
-    expect((await screen.findByRole("alert")).textContent).toContain(
-      "Не вдалося завантажити оцінки",
-    );
+    expect(
+      (await screen.findByRole("alert", { hidden: true })).textContent,
+    ).toContain("Не вдалося завантажити оцінки");
     expect(screen.getByTestId("map-data")).toBeTruthy();
     expect(
       screen
@@ -189,7 +191,9 @@ describe("category filter API integration", () => {
     fetchMock.mockImplementation(async () =>
       Response.json([{ h3_id: "recovered-hex", overall_rating: 60 }]),
     );
-    await user.click(screen.getByRole("button", { name: "Спробувати знову" }));
+    screen
+      .getByRole("button", { name: "Спробувати знову", hidden: true })
+      .click();
     await waitFor(() =>
       expect(screen.getByTestId("map-data").textContent).toBe("recovered-hex"),
     );

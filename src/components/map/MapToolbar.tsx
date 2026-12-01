@@ -51,17 +51,7 @@ export function MapToolbar({
 }: MapToolbarProps) {
   const { t } = useTranslation();
   return (
-    <div className="map-toolbar pointer-events-none absolute inset-x-4 top-4 z-30 flex items-start gap-2 bg-transparent p-0 max-[700px]:inset-x-3 max-[700px]:top-3 *:pointer-events-auto">
-      {!expanded && (
-        <div className="inline-map-info flex max-w-[calc(100%-145px)] flex-col gap-1.25 rounded-[20px] border border-line bg-surface! px-5 py-4 text-ink shadow-[0_4px_24px_#0002] backdrop-blur-[14px] max-[700px]:max-w-[52%] max-[700px]:p-3">
-          <div className="inline-map-title text-sm font-semibold max-[700px]:text-xs">
-            {t("map.indexTitle")}
-          </div>
-          <div className="inline-text text-xs text-muted-ink max-[700px]:hidden">
-            {t("map.pickCell")}
-          </div>
-        </div>
-      )}
+    <div className="map-toolbar pointer-events-none absolute inset-x-3 top-3 z-30 flex items-start justify-end gap-2 bg-transparent p-0 max-[700px]:inset-x-2.5 max-[700px]:top-2.5 *:pointer-events-auto">
       <AddressSearch
         className="hidden"
         selectedAddress={searchedLocation}
@@ -120,7 +110,7 @@ export function MapToolbar({
         className={cn(
           "expand-map-button",
           fillButton,
-          "ml-auto min-h-10.5 shrink-0 px-5 text-xs font-bold [&_svg]:size-4.25 [&_svg]:shrink-0",
+          "ml-auto min-h-9 shrink-0 px-3.5 text-xs font-semibold max-[420px]:gap-1.5 max-[420px]:px-3 max-[420px]:text-[11px] [&_svg]:size-3.5 [&_svg]:shrink-0",
           expanded && "map-exit",
         )}
         aria-label={expanded ? t("map.collapse") : t("map.expand")}

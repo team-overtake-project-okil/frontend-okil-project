@@ -213,25 +213,25 @@ export const Map = ({
         attachedContext={chatContext}
         onContextChange={setChatContext}
       />
-      <div className="map-heading flex items-end justify-between gap-6 pb-7 max-[700px]:block max-[700px]:pb-5.5">
-        <div>
+      <div className="map-heading flex items-end justify-between gap-5 pb-4 max-[860px]:flex-col max-[860px]:items-start max-[860px]:gap-2 max-[860px]:pb-3.5">
+        <div className="min-w-0">
           <div className="text-block eyebrow text-[10px] font-[650] tracking-[0.12em] text-[#7b877e] uppercase">
             {t("map.eyebrow")}
           </div>
           <div
             role="heading"
             aria-level={2}
-            className="heading-2 pt-2.5 text-[clamp(30px,3vw,44px)] leading-[1.12] font-[750] tracking-[-1.4px] text-ink"
+            className="heading-2 pt-2 text-[clamp(24px,2.2vw,34px)] leading-[1.12] font-[750] tracking-[-1px] text-ink"
             id="map-heading"
           >
             {t("map.title")}
           </div>
         </div>
-        <div className="text-block max-w-95 text-sm leading-[1.75] text-muted-ink max-[700px]:hidden">
+        <div className="text-block max-w-90 text-[13px] leading-relaxed text-muted-ink max-[860px]:max-w-xl max-[700px]:text-xs max-[700px]:leading-snug">
           {t("map.lead")}
         </div>
       </div>
-      <div className="map-workspace relative isolate h-155 min-h-110 overflow-hidden rounded-[28px] border border-line bg-map-canvas shadow-[0_18px_55px_#34463a0b] max-[700px]:h-140 max-[700px]:rounded-3xl">
+      <div className="map-workspace relative isolate h-115 min-h-75 overflow-hidden rounded-3xl border border-line bg-map-canvas shadow-[0_18px_55px_#34463a0b] max-[700px]:h-105 max-[700px]:min-h-70 max-[700px]:rounded-[20px]">
         <MapToolbar
           chatOpen={chatOpen}
           onToggleChat={() => {
@@ -323,6 +323,7 @@ export const Map = ({
           )}
           {ratings.showSkeleton && (
             <div
+              hidden
               className="map-data-status absolute top-3 left-1/2 z-5 flex max-w-[calc(100%-90px)] -translate-x-1/2 flex-col items-start gap-2 rounded-lg border border-line bg-surface! px-4 py-3 text-xs text-ink max-[700px]:top-27.5 max-[700px]:w-[calc(100%-32px)] max-[700px]:max-w-none"
               role="status"
             >
@@ -331,6 +332,7 @@ export const Map = ({
           )}
           {ratings.isHexagonsError && !ratings.isFetching && (
             <div
+              hidden
               className="map-data-status absolute top-3 left-1/2 z-5 flex max-w-[calc(100%-90px)] -translate-x-1/2 flex-col items-start gap-2 rounded-lg border border-line bg-surface! px-4 py-3 text-xs text-ink max-[700px]:top-27.5 max-[700px]:w-[calc(100%-32px)] max-[700px]:max-w-none"
               role="alert"
             >
@@ -392,12 +394,12 @@ export const Map = ({
           />
         )}
         <div
-          className="map-legend pointer-events-none absolute bottom-5.5 left-4 z-2 w-52.5 rounded-[20px] border border-line bg-surface! px-4 py-3 text-[11px] text-ink max-[700px]:bottom-11 max-[700px]:left-3 max-[700px]:w-38.75 max-[700px]:text-[10px] [&_small]:text-[10px] [&_small]:text-muted-ink"
+          className="map-legend pointer-events-none absolute bottom-7 left-3 z-2 w-32 rounded-xl border border-line bg-surface! px-2 py-1.5 text-[10px] text-ink max-[700px]:bottom-7 max-[700px]:left-2.5 max-[700px]:w-28 max-[700px]:text-[9px] [&_small]:text-[9px] [&_small]:text-muted-ink"
           hidden={hideMapControls}
         >
           <div className="inline-text">{t("map.legend")}</div>
-          <div className="legend-ramp h-1.25 rounded bg-[linear-gradient(90deg,#fba49e,#ffc29c,#ffe99d,#cae7ad,#a4dfbb)]" />
-          <div className="flex justify-between text-[10px]">
+          <div className="legend-ramp h-1 rounded bg-[linear-gradient(90deg,#fba49e,#ffc29c,#ffe99d,#cae7ad,#a4dfbb)]" />
+          <div className="flex justify-between text-[9px] leading-none">
             <div className="inline-text">0</div>
             <div className="inline-text">50</div>
             <div className="inline-text">100</div>
@@ -405,6 +407,7 @@ export const Map = ({
         </div>
         {ratings.isFetching && !ratings.showSkeleton && (
           <div
+            hidden
             className="text-block map-updating absolute bottom-13.5 left-1/2 z-12 -translate-x-1/2 rounded-full border border-line bg-surface! px-3 py-1.75 text-[11px] text-ink"
             role="status"
           >

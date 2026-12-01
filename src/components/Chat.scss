@@ -84,6 +84,15 @@
 .map-section .map-toolbar {
   flex-wrap: wrap;
 }
+.map-section:not(.map-expanded) .map-toolbar {
+  flex-wrap: nowrap;
+  align-items: flex-start;
+}
+.map-section:not(.map-expanded)
+  .map-toolbar
+  > :is(.map-chat-toggle, .map-compare-toggle) {
+  display: none;
+}
 @media (max-width: 1280px) {
   .map-expanded .assessment-card {
     top: 124px;

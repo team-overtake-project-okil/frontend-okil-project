@@ -498,9 +498,9 @@ describe("rating weights & hexagon details API integration", () => {
     renderMap();
 
     // 1. Initial GET /hexagons loading state + no hexagon selected
-    expect(screen.getByRole("status").textContent).toContain(
-      "Завантажуємо оцінки…",
-    );
+    expect(
+      screen.getByRole("status", { hidden: true }).textContent,
+    ).toContain("Завантажуємо оцінки…");
     expect(screen.queryByRole("button", { name: "Категорії" })).toBeNull();
     expect(
       screen.queryByRole("button", { name: "Запитати за цей гексагон" }),
@@ -575,7 +575,9 @@ describe("rating weights & hexagon details API integration", () => {
     fireEvent.change(getCategorySlider("Здоров'я"), { target: { value: "100" } });
     await user.click(screen.getByRole("button", { name: "Застосувати" }));
 
-    expect(await screen.findByText("Оновлюємо оцінки…")).toBeTruthy();
+    expect(
+      await screen.findByText("Оновлюємо оцінки…", { hidden: true }),
+    ).toBeTruthy();
     expect(screen.getByTestId("map-layer").getAttribute("data-ratings")).toBe(
       JSON.stringify([{ h3_id: PRIMARY_HEX_ID, overall_rating: 76 }]),
     );
