@@ -1,27 +1,40 @@
 // Статус завантаження маршрутів і зупинок поверх карти
+import { ArrowPathIcon, ExclamationTriangleIcon } from "@heroicons/react/24/outline";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import BusIcon from "../../icons/bus";
+
+export type DestinationRouteStatus = {
+  state: "loading" | "error";
+  message: string;
+  onRetry: () => void;
+};
+
 interface RouteStatusProps {
-  routesEnabled: boolean;
-  selectedHexId: string | null;
-  routesCount: number;
-  routesFetching: boolean;
-  routesError: boolean;
-  stopsFetching: boolean;
-  stopsError: boolean;
-  onRetryRoutes: () => void;
-  onRetryStops: () => void;
+  routesEnabled?: boolean;
+  selectedHexId?: string | null;
+  routesCount?: number;
+  routesFetching?: boolean;
+  routesError?: boolean;
+  stopsFetching?: boolean;
+  stopsError?: boolean;
+  onRetryRoutes?: () => void;
+  onRetryStops?: () => void;
+  destinationStatus?: DestinationRouteStatus;
 }
 
 export function RouteStatus({
   routesEnabled,
   selectedHexId,
-  routesCount,
+  routesCount = 0,
   routesFetching,
   routesError,
   stopsFetching,
   stopsError,
   onRetryRoutes,
   onRetryStops,
+  destinationStatus,
 }: RouteStatusProps) {
+  const reduceMotion = useReducedMotion();
   const message =
     !routesEnabled || !selectedHexId
       ? null
@@ -33,32 +46,43 @@ export function RouteStatus({
             ? "У цій ділянці немає зупинок маршрутів"
             : `Маршрутів із зупинкою тут: ${routesCount}`;
 
-  if (!message) return null;
+  const animation = {
+    initial: { opacity: 0, y: reduceMotion ? 0 : 7 },
+    animate: { opacity: 1, y: 0 },
+    exit: { opacity: 0, y: reduceMotion ? 0 : 5, pointerEvents: "none" as const },
+    transition: { duration: reduceMotion ? 0 : 0.2, ease: "easeOut" as const },
+  };
 
   return (
-    <div
-      role="status"
-      className="route-status absolute top-3 left-3 flex items-center gap-3 rounded-lg bg-white/90 px-3 py-2 text-sm shadow"
-    >
-      <div className="inline-text">{message}</div>
-      {routesError && !routesFetching && (
-        <button
-          type="button"
-          className="rounded border px-2 py-0.5"
-          onClick={onRetryRoutes}
-        >
-          Повторити
-        </button>
+    <div className="route-status">
+      <AnimatePresence mode="wait">
+      {message && (
+        <motion.div key={`routes:${message}`} className="route-status-card" {...animation}>
+          {routesFetching ? <ArrowPathIcon className="route-status-spinner" aria-hidden="true" />
+            : routesError ? <ExclamationTriangleIcon aria-hidden="true" /> : <BusIcon aria-hidden="true" />}
+          <span role="status">{message}</span>
+          {routesError && !routesFetching && (
+            <button type="button" onClick={onRetryRoutes}>Повторити</button>
+          )}
+          {stopsError && !stopsFetching && (
+            <button type="button" onClick={onRetryStops}>Повторити зупинки</button>
+          )}
+        </motion.div>
       )}
-      {stopsError && !stopsFetching && (
-        <button
-          type="button"
-          className="rounded border px-2 py-0.5"
-          onClick={onRetryStops}
-        >
-          Повторити зупинки
-        </button>
+      </AnimatePresence>
+      <AnimatePresence mode="wait">
+      {destinationStatus && (
+        <motion.div key={`destination:${destinationStatus.message}`} className="route-status-card" {...animation}>
+          {destinationStatus.state === "loading"
+            ? <ArrowPathIcon className="route-status-spinner" aria-hidden="true" />
+            : <ExclamationTriangleIcon aria-hidden="true" />}
+          <span role="status">{destinationStatus.message}</span>
+          {destinationStatus.state === "error" && (
+            <button type="button" onClick={destinationStatus.onRetry}>Повторити</button>
+          )}
+        </motion.div>
       )}
+      </AnimatePresence>
     </div>
   );
 }

@@ -11,7 +11,7 @@ import {
   SparklesIcon,
 } from "@heroicons/react/24/outline";
 import "./Chat.scss";
-import type { FormEvent, ReactNode } from "react";
+import type { FormEvent, ReactNode, SVGProps } from "react";
 import { createPortal } from "react-dom";
 import { chatWebSocketUrl } from "../lib/chatUrl";
 import type { AssessmentWeights } from "../lib/assessmentWeights";
@@ -19,6 +19,32 @@ import { ClearChatHistory } from "./ClearChatHistory";
 import type { ClearChatHistoryControls } from "./ClearChatHistory";
 import { ClearChatHistoryButton } from "./ClearChatHistoryButton";
 import { ChatAnswer } from "./ChatAnswer";
+
+function WandSparklesIcon(props: SVGProps<SVGSVGElement>) {
+  return (
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      width={16}
+      height={16}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.5}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      {...props}
+    >
+      <path d="m21.64 3.64-1.28-1.28a1.21 1.21 0 0 0-1.72 0L2.36 18.64a1.21 1.21 0 0 0 0 1.72l1.28 1.28a1.2 1.2 0 0 0 1.72 0L21.64 5.36a1.2 1.2 0 0 0 0-1.72" />
+      <path d="m14 7 3 3" />
+      <path d="M5 6v4" />
+      <path d="M19 14v4" />
+      <path d="M10 2v2" />
+      <path d="M7 8H3" />
+      <path d="M21 16h-4" />
+      <path d="M11 3H9" />
+    </svg>
+  );
+}
 
 export type HexChatContext = {
   id: string;
@@ -42,12 +68,35 @@ type Turn = {
   answer?: string;
   nextPrompt?: string;
   partial?: string;
+  error?: string;
   live?: boolean;
 };
 
 type PendingTurn = Pick<Turn, "requestId" | "question"> & {
   status: "generating" | "interrupted";
 };
+
+function fadeClearedMessages(messages: HTMLDivElement | null) {
+  const viewport = messages?.parentElement;
+  if (!messages?.clientHeight || !viewport || typeof messages.animate !== "function" ||
+      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+
+  const outgoing = messages.cloneNode(true) as HTMLDivElement;
+  outgoing.classList.add("chat-messages-outgoing");
+  outgoing.removeAttribute("role");
+  outgoing.setAttribute("aria-hidden", "true");
+  outgoing.inert = true;
+  outgoing.style.paddingTop = getComputedStyle(messages).paddingTop;
+  for (const element of outgoing.querySelectorAll("[id]")) element.removeAttribute("id");
+  viewport.append(outgoing);
+  outgoing.scrollTop = messages.scrollTop;
+
+  const animation = outgoing.animate(
+    [{ opacity: 1 }, { opacity: 0, transform: "translateY(-4px)" }],
+    { duration: 200, easing: "ease-in-out", fill: "forwards" },
+  );
+  void animation.finished.finally(() => outgoing.remove()).catch(() => {});
+}
 
 function sendTurn(
   socket: WebSocket,
@@ -210,6 +259,7 @@ export function Chat({
         clearTimeout(pending.timer);
         clearRef.current = null;
         sessionStorage.removeItem(TOKEN_KEY);
+        fadeClearedMessages(messagesRef.current);
         setTurns([]);
         setText("");
         resetContext();
@@ -227,12 +277,8 @@ export function Chat({
           event.type === "error" &&
           event.requestId === clearRef.current.requestId
         ) {
-          const pending = clearRef.current;
-          clearTimeout(pending.timer);
-          clearRef.current = null;
-          setClearing(false);
-          setStatus(event.message);
-          pending.reject(new Error(event.message));
+          rejectClear(event.message);
+          disconnectAfterClearFailure(socket);
           return;
         }
       }
@@ -303,13 +349,13 @@ export function Chat({
             socket.send(JSON.stringify({ type: "session.open" }));
           } else {
             setTurns((current) =>
-              current.filter(
-                (turn) =>
-                  turn.requestId !== event.requestId ||
-                  turn.answer !== undefined,
+              current.map((turn) =>
+                turn.requestId === event.requestId && turn.answer === undefined
+                  ? { ...turn, partial: undefined, error: event.message }
+                  : turn,
               ),
             );
-            setStatus(event.message);
+            setStatus(event.requestId ? "Чат готовий" : event.message);
           }
           break;
       }
@@ -333,6 +379,13 @@ export function Chat({
       socket.close();
     };
   }, [attempt, started]);
+
+  function disconnectAfterClearFailure(socket: WebSocket) {
+    setReady(false);
+    setWaiting(false);
+    setStatus("Зв’язок втрачено. Спробуй підключитися знову.");
+    socket.close();
+  }
 
   function rejectClear(message: string) {
     const pending = clearRef.current;
@@ -361,8 +414,7 @@ export function Chat({
         rejectClear(
           "Немає підтвердження очищення. Перепідключися та спробуй ще раз.",
         );
-        setReady(false);
-        socket.close();
+        disconnectAfterClearFailure(socket);
       }, 10_000);
       clearRef.current = { requestId, resolve, reject, timer };
       try {
@@ -371,6 +423,7 @@ export function Chat({
         );
       } catch {
         rejectClear("Не вдалося надіслати запит очищення. Спробуй ще раз.");
+        disconnectAfterClearFailure(socket);
       }
     });
   }
@@ -406,9 +459,12 @@ export function Chat({
 
   function sendQuestion(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    submitQuestion(text);
+  }
 
+  function submitQuestion(value: string) {
     const socket = socketRef.current;
-    const question = text.trim();
+    const question = value.trim();
 
     if (
       !ready ||
@@ -444,8 +500,16 @@ export function Chat({
 
   const followUp =
     ready && !waiting && !clearing && !text.trim()
-      ? turns.findLast((turn) => turn.answer !== undefined)?.nextPrompt
+      ? turns.at(-1)?.nextPrompt
       : undefined;
+  const [displayedContext, setDisplayedContext] = useState(context);
+  if (context && context !== displayedContext) {
+    setDisplayedContext(context);
+  }
+  const [displayedFollowUp, setDisplayedFollowUp] = useState<string>();
+  if (followUp && followUp !== displayedFollowUp) {
+    setDisplayedFollowUp(followUp);
+  }
   const disconnected = !ready && !waiting && status.startsWith("Зв’язок");
   const showError =
     Boolean(CHAT_URL) &&
@@ -471,6 +535,19 @@ export function Chat({
         }
       }}
     >
+      <div className={showError ? "chat-connection" : "sr-only"}>
+        <div className="chat-connection-body">
+          <div className="chat-connection-notice">
+            <span role="status">{disconnected ? "Зв'язок втрачено." : CHAT_URL ? status : ""}</span>
+            {disconnected && (
+              <button type="button" onClick={reconnect} className="chat-reconnect">
+                <ArrowPathIcon aria-hidden="true" /> Повторити спробу
+              </button>
+            )}
+          </div>
+        </div>
+      </div>
+
       <ClearChatHistory clear={clearHistory} disabled={!ready || clearing}>
         {renderClearHistory ??
           ((controls) => (
@@ -480,134 +557,146 @@ export function Chat({
             />
           ))}
       </ClearChatHistory>
-      <div className={showError ? "chat-connection" : "sr-only"} role="status">
-        <span>{CHAT_URL ? status : ""}</span>
-        {disconnected && (
-          <button type="button" onClick={reconnect} className="chat-reconnect">
-            <ArrowPathIcon aria-hidden="true" /> Перепідключити
-          </button>
-        )}
-      </div>
-
-      <div
-        ref={messagesRef}
-        className="chat-messages"
-        role="log"
-        aria-label="Історія розмови"
-        aria-live="polite"
-        aria-relevant="additions text"
-      >
-        {turns.length === 0 && (
-          <div className="chat-welcome">
-            <div className="chat-ai-mark">
-              <span className="chat-ai-icon">
-                <SparklesIcon aria-hidden="true" />
-              </span>
-              <span>AI-помічник Окіл</span>
-            </div>
-            <div role="heading" aria-level={3} className="chat-welcome-title">
-              Запитай про місто
-            </div>
-            <div className="text-block chat-welcome-text">
-              {context
-                ? "Запитай про оцінки й особливості прикріпленої ділянки."
-                : "Про райони, транспорт і місця поруч. Для запитання про ділянку скористайся кнопкою «Запитати про цю ділянку»."}
-            </div>
-            <div className="chat-suggestions" aria-label="Приклади запитань">
-              {(context
-                ? [
-                    "Що найбільше впливає на цю оцінку?",
-                    "Які слабкі сторони цієї ділянки?",
-                    "Наскільки збалансовані оцінки категорій?",
-                  ]
-                : [
-                    "Як обрати ділянку для життя?",
-                    "Що означають оцінки категорій?",
-                  ]
-              ).map((question) => (
-                <button
-                  key={question}
-                  type="button"
-                  disabled={waiting}
-                  onClick={() => {
-                    setText(question);
-                    inputRef.current?.focus();
-                  }}
-                >
-                  {question}
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
-        {turns.map((turn) => (
-          <div
-            key={turn.requestId}
-            className="chat-turn"
-            data-next-prompt={turn.nextPrompt}
-          >
-            <div className="chat-message chat-message-user">
-              <span className="chat-author">Ти</span>
-              <div className="text-block chat-message-text">
-                {turn.question}
+      <div className="chat-message-viewport">
+        <div
+          ref={messagesRef}
+          className="chat-messages"
+          role="log"
+          aria-label="Історія розмови"
+          aria-live="polite"
+          aria-relevant="additions text"
+        >
+          {turns.length === 0 && (
+            <div className="chat-welcome">
+              <div className="chat-ai-mark">
+                <span className="chat-ai-icon">
+                  <SparklesIcon aria-hidden="true" />
+                </span>
+                <span>AI-помічник Окіл</span>
+              </div>
+              <div role="heading" aria-level={3} className="chat-welcome-title">
+                Запитай про місто
+              </div>
+              <div className="text-block chat-welcome-text">
+                {context
+                  ? "Запитай про оцінки й особливості прикріпленої ділянки."
+                  : "Про райони, транспорт і місця поруч. Для запитання про ділянку скористайся кнопкою «Запитати про цю ділянку»."}
+              </div>
+              <div className="chat-suggestions" aria-label="Приклади запитань">
+                {(context
+                  ? [
+                      "Що найбільше впливає на цю оцінку?",
+                      "Які слабкі сторони цієї ділянки?",
+                      "Наскільки збалансовані оцінки категорій?",
+                    ]
+                  : [
+                      "Як обрати ділянку для життя?",
+                      "Що означають оцінки категорій?",
+                    ]
+                ).map((question) => (
+                  <button
+                    key={question}
+                    type="button"
+                    disabled={!ready || waiting || clearing}
+                    onClick={() => {
+                      submitQuestion(question);
+                      inputRef.current?.focus();
+                    }}
+                  >
+                    {question}
+                  </button>
+                ))}
               </div>
             </div>
-            {(turn.answer !== undefined || turn.partial !== undefined) && (
-              <div className="chat-message chat-message-assistant">
-                <span className="chat-author">Помічник Окіл</span>
+          )}
+          {turns.map((turn) => (
+            <div
+              key={turn.requestId}
+              className={turn.live ? "chat-turn is-live" : "chat-turn"}
+              data-next-prompt={turn.nextPrompt}
+            >
+              <div className="chat-message chat-message-user">
+                <span className="chat-author">Ти</span>
                 <div className="text-block chat-message-text">
-            {turn.answer !== undefined ? (
-              <ChatAnswer content={turn.answer} />
-            ) : (
-              <LiveAnswer
-                text={turn.partial ?? ""}
-                onReveal={() => {
-                  const messages = messagesRef.current;
-                  if (messages && open) messages.scrollTop = messages.scrollHeight;
-                }}
-              />
-            )}
+                  {turn.question}
+                </div>
+              </div>
+              {turn.error && (
+                <p className="chat-turn-error text-block" role="status">
+                  {turn.error}
+                </p>
+              )}
+              {(turn.answer !== undefined || turn.partial !== undefined) && (
+                <div className="chat-message chat-message-assistant">
+                  <span className="chat-author">Помічник Окіл</span>
+                  <div className="text-block chat-message-text">
+              {turn.answer !== undefined ? (
+                <ChatAnswer content={turn.answer} />
+              ) : (
+                <LiveAnswer
+                  text={turn.partial ?? ""}
+                  onReveal={() => {
+                    const messages = messagesRef.current;
+                    if (messages && open) messages.scrollTop = messages.scrollHeight;
+                  }}
+                />
+              )}
+                  </div>
+                </div>
+              )}
+            </div>
+          ))}
+          {waiting && !turns.at(-1)?.partial && (
+            <div className="chat-typing">
+              <span />
+              <span />
+              <span />
+              <span className="chat-typing-label">Звіряємо дані проєкту…</span>
+            </div>
+          )}
+        </div>
+      </div>
+
+      <form onSubmit={sendQuestion} className="chat-composer" data-has-context={Boolean(context)}>
+        <div
+          className={context ? "chat-composer-reveal is-visible" : "chat-composer-reveal"}
+          inert={!context}
+          aria-hidden={!context || undefined}
+          onTransitionEnd={(event) => {
+            if (event.target === event.currentTarget && event.propertyName === "grid-template-rows" && !context) {
+              setDisplayedContext(null);
+            }
+          }}
+        >
+          <div className="chat-composer-clip">
+            {displayedContext && (
+              <div className="chat-context">
+                <div>
+                  <span className="chat-context-title">
+                    Про цей гексагон: {displayedContext.score}/100
+                  </span>
+                  <span className="chat-context-id">{displayedContext.id}</span>
+                </div>
+                <button
+                  type="button"
+                  disabled={!context}
+                  aria-label="Прибрати ділянку з контексту"
+                  onClick={() => onContextChange(null)}
+                >
+                  ✕
+                </button>
+                {displayedContext.id !== selectedContext?.id && (
+                  <span className="chat-context-note">
+                    Контекст цього запитання збережено
+                  </span>
+                )}
+                <div className="text-block chat-context-hint">
+                  Дані цієї ділянки буде додано до запитання.
                 </div>
               </div>
             )}
           </div>
-        ))}
-        {waiting && !turns.at(-1)?.partial && (
-          <div className="chat-typing">
-            <span />
-            <span />
-            <span />
-            <span className="chat-typing-label">Звіряємо дані проєкту…</span>
-          </div>
-        )}
-      </div>
-
-      <form onSubmit={sendQuestion} className="chat-composer">
-        {context && (
-          <div className="chat-context">
-            <div>
-              <span className="chat-context-title" title={context.id}>
-                Про цей гексагон: {context.score}/100
-              </span>
-              <span className="chat-context-id">{context.id}</span>
-            </div>
-            <button
-              type="button"
-              aria-label="Прибрати ділянку з контексту"
-              onClick={() => onContextChange(null)}
-            >
-              ✕
-            </button>
-            {context.id !== selectedContext?.id && (
-              <span className="chat-context-note">
-                Контекст цього запитання збережено
-              </span>
-            )}
-            <div className="text-block chat-context-hint">
-              Дані цієї ділянки буде додано до запитання.
-            </div>
-          </div>
-        )}
+        </div>
         <div className="chat-input-row">
           <textarea
             id="chat-question"
@@ -641,21 +730,36 @@ export function Chat({
             <PaperAirplaneIcon aria-hidden="true" />
           </button>
         </div>
-        {followUp && (
-          <div className="chat-suggestions chat-follow-up">
-            <button
-              type="button"
-              aria-label={`Підставити запитання: ${followUp}`}
-              onClick={() => {
-                setText(followUp);
-                inputRef.current?.focus();
-              }}
-            >
-              <SparklesIcon aria-hidden="true" />
-              <span>{followUp}</span>
-            </button>
+        <div
+          className={followUp ? "chat-composer-reveal is-visible" : "chat-composer-reveal"}
+          inert={!followUp}
+          aria-hidden={!followUp || undefined}
+          onTransitionEnd={(event) => {
+            if (event.target === event.currentTarget && event.propertyName === "opacity" && !followUp) {
+              setDisplayedFollowUp(undefined);
+            }
+          }}
+        >
+          <div className="chat-composer-clip">
+            {displayedFollowUp && (
+              <div className="chat-suggestions chat-follow-up">
+                <button
+                  type="button"
+                  disabled={!followUp}
+                  aria-label={`Надіслати підказку: ${displayedFollowUp}`}
+                  onClick={() => {
+                    if (!followUp) return;
+                    submitQuestion(followUp);
+                    inputRef.current?.focus();
+                  }}
+                >
+                  <WandSparklesIcon aria-hidden="true" />
+                  <span>{displayedFollowUp}</span>
+                </button>
+              </div>
+            )}
           </div>
-        )}
+        </div>
       </form>
     </div>
   );

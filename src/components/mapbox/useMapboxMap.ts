@@ -11,11 +11,16 @@ import {
   type HexStopProperties,
 } from "../../lib/useStopsByHex";
 import type { Hexagon } from "../../lib/hexagonRating";
+import { cityMovementBounds } from "./cityCamera";
 import { handleMapClick } from "./mapClick";
+import { createHexSelection } from "./hexSelection";
 import { installCityLayers } from "./mapLayers";
 import { comparisonLabelAppearance, mountComparison } from "./syncComparison";
 import { clipRoutesAroundOrigin } from "./clipRoutesAroundOrigin";
+import { createRatingsSkeleton } from "./ratingsSkeleton";
 import { mountMobilityAnchors } from "./syncMobilityAnchors";
+import { mountRouteBoardingPins } from "./routeBoardingPins";
+import { revealRoutes } from "./revealRoutes";
 import { whenMapSourceReady } from "./whenMapSourceReady";
 import {
   cityBounds,
@@ -34,18 +39,57 @@ export const mapboxToken = import.meta.env.VITE_MAPBOX_TOKEN;
 
 const overviewPadding = { top: 76, bottom: 44, left: 40, right: 40 };
 
+const routeLayers = [["routes-casing", 0.24], ["routes-line", 0.95]] as const;
+const assessmentRouteLayers = [
+  ["assessment-routes-solid-casing", 0.9],
+  ["assessment-routes-dashed-casing", 0.9],
+  ["assessment-routes-solid-line", 0.95],
+  ["assessment-routes-dashed-line", 0.95],
+] as const;
+
+function replaceRouteDrawing(
+  map: mapboxgl.Map,
+  layers: readonly (readonly [string, number])[],
+  hasVisibleRoutes: boolean,
+  draw: () => void,
+) {
+  const setOpacity = (visible: boolean, duration: number) => {
+    for (const [layer, opacity] of layers) {
+      map.setPaintProperty(layer, "line-opacity-transition", { duration, delay: 0 });
+      map.setPaintProperty(layer, "line-opacity", visible ? opacity : 0);
+    }
+  };
+  if (!hasVisibleRoutes || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    draw();
+    setOpacity(true, 0);
+    return;
+  }
+  setOpacity(false, 180);
+  const timer = window.setTimeout(() => {
+    draw();
+    setOpacity(true, 140);
+  }, 200);
+  return () => window.clearTimeout(timer);
+}
+const overviewZoomMargin = 0.12;
+
 interface UseMapboxMapArgs {
   hexagons: Hexagon[];
+  ratingsLoading: boolean;
+  ratingsFailed: boolean;
   comparisonIds: readonly string[];
   comparisonRouteOriginId?: string | null;
   onAddToComparison?: () => void;
   comparisonActionLabel?: string;
+  heroMapArrival?: Promise<void> | null;
   searchedLocation?: { lat: number; lng: number } | null;
   selectedHexId: string | null;
   onHexSelect?: (hexId: string | null) => void;
   clearSelectionKey?: number;
   routesEnabled: boolean;
   assessmentRoutes: HexagonRoutes | null;
+  focusedRouteIndex?: number;
+  onRouteFocusChange?: (index: number | null) => void;
   anchorPoints?: readonly MobilityAnchorMarker[];
   onAnchorPick?: ((location: { lat: number; lng: number }) => void) | null;
   onStopInPanel?: (stop: HexStopProperties) => boolean;
@@ -54,24 +98,41 @@ interface UseMapboxMapArgs {
 
 export function useMapboxMap({
   hexagons,
+  ratingsLoading,
+  ratingsFailed,
   comparisonIds,
   comparisonRouteOriginId,
   onAddToComparison,
   comparisonActionLabel,
   searchedLocation,
+  heroMapArrival,
   selectedHexId,
   onHexSelect,
   clearSelectionKey,
   routesEnabled,
   assessmentRoutes,
+  focusedRouteIndex,
+  onRouteFocusChange,
   anchorPoints,
   onAnchorPick,
   onStopInPanel,
   onStopPanelDismiss,
 }: UseMapboxMapArgs) {
   const containerRef = useRef<HTMLDivElement>(null);
+  const cityOverviewRef = useRef<mapboxgl.CameraOptions | null>(null);
   const mapRef = useRef<mapboxgl.Map | null>(null);
+  const comparisonOverlayRef = useRef<ReturnType<typeof mountComparison> | null>(null);
+  const hasVisibleRoutes = useRef(false);
+  const hasVisibleAssessmentRoutes = useRef(false);
+  const ratingsSkeletonRef = useRef<ReturnType<typeof createRatingsSkeleton> | null>(null);
+  const hexSelectionRef = useRef<ReturnType<typeof createHexSelection> | null>(
+    null,
+  );
   const onHexSelectRef = useRef(onHexSelect);
+  const routeFocusRef = useRef(onRouteFocusChange);
+  useEffect(() => {
+    routeFocusRef.current = onRouteFocusChange;
+  }, [onRouteFocusChange]);
   const anchorPickRef = useRef(onAnchorPick);
   useEffect(() => {
     anchorPickRef.current = onAnchorPick;
@@ -107,21 +168,17 @@ export function useMapboxMap({
   // Use the same selection and camera behavior for addresses and map clicks.
   const selectHex = useCallback((lat: number, lng: number) => {
     const map = mapRef.current;
-    if (!map) return;
-
-    const source = map.getSource("h3-selected") as
-      mapboxgl.GeoJSONSource | undefined;
-    if (!source) return;
+    const selection = hexSelectionRef.current;
+    if (!map || !selection) return;
 
     const hexId = coordsToH3(lat, lng);
     // Only cells present in the city layer can be selected.
     if (!hexScoresRef.current.has(hexId)) return;
     const [centerLat, centerLng] = cellToLatLng(hexId);
-    const score = hexScoresRef.current.get(hexId);
 
-    source.setData({
+    selection.set({
       type: "Feature",
-      properties: { id: hexId, ...(score !== undefined ? { score } : {}) },
+      properties: { id: hexId },
       geometry: {
         type: "Polygon",
         coordinates: [cellToBoundary(hexId, true)],
@@ -152,6 +209,7 @@ export function useMapboxMap({
       center: [LVIV_LNG, LVIV_LAT],
       zoom: 12,
       minZoom: 7,
+      trackResize: false,
       bearing: GRID_BEARING,
       // Preserve the small grid rotation when zoom gestures finish.
       bearingSnap: 0,
@@ -162,17 +220,32 @@ export function useMapboxMap({
     });
 
     mapRef.current = map;
-    const limitOverview = () => {
+    let overviewZoom: number | undefined;
+    const resize = new ResizeObserver(updateCityOverview);
+    function updateCityOverview() {
+      const atOverview = overviewZoom === undefined || map.getZoom() <= overviewZoom + 0.02;
+      map.resize();
+      const { clientWidth, clientHeight } = map.getContainer();
+      if (!clientWidth || !clientHeight) return;
+
       const camera = map.cameraForBounds(cityBounds, {
         padding: overviewPadding,
         bearing: GRID_BEARING,
       });
-      if (camera?.zoom !== undefined) map.setMinZoom(camera.zoom);
-    };
-    const resize = new ResizeObserver(() => {
-      map.resize();
-      limitOverview();
-    });
+      if (!camera?.center || camera.zoom === undefined) return;
+
+      const overview = {
+        center: camera.center,
+        zoom: camera.zoom - overviewZoomMargin,
+        bearing: GRID_BEARING,
+      };
+      map.setMaxBounds(cityMovementBounds(overview, clientWidth, clientHeight));
+      map.setMinZoom(overview.zoom);
+      overviewZoom = overview.zoom;
+      cityOverviewRef.current = overview;
+      if (atOverview) map.jumpTo(overview);
+    }
+    updateCityOverview();
     resize.observe(containerRef.current);
 
     map.touchZoomRotate.disableRotation();
@@ -215,19 +288,27 @@ export function useMapboxMap({
     map.on("load", () => {
       installCityLayers(map, {
         hexes: hexesRef.current ?? lvivHexes([]),
-        padding: overviewPadding,
-        limitOverview,
         hexScoresRef,
         stopsByIdRef,
         stopPopupRef,
         stopNameTagRef,
         canvas,
       });
+      hexSelectionRef.current = createHexSelection(map);
+      ratingsSkeletonRef.current = createRatingsSkeleton(map);
     });
+    const comparisonOverlay = mountComparison(map);
+    comparisonOverlayRef.current = comparisonOverlay;
 
     return () => {
       window.removeEventListener("mouseup", onMouseUp);
       resize.disconnect();
+      ratingsSkeletonRef.current?.dispose();
+      ratingsSkeletonRef.current = null;
+      hexSelectionRef.current?.dispose();
+      hexSelectionRef.current = null;
+      comparisonOverlay.dispose();
+      comparisonOverlayRef.current = null;
       map.remove();
       mapRef.current = null;
     };
@@ -236,8 +317,12 @@ export function useMapboxMap({
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
-    return mountComparison(map, comparisonIds);
-  }, [comparisonIds]);
+    comparisonOverlayRef.current?.set(comparisonIds);
+    const clearReady = whenMapSourceReady(map, "h3-selected", () => {
+      hexSelectionRef.current?.setComparisonIds(comparisonIds);
+    });
+    return clearReady;
+  }, [comparisonIds, selectHex]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -246,7 +331,7 @@ export function useMapboxMap({
 
     const button = document.createElement("button");
     button.type = "button";
-    button.className = "map-comparison-add assessment-ask assessment-ask-inline";
+    button.className = "map-comparison-add";
     button.setAttribute("aria-label", comparisonActionLabel ?? "Додати до порівняння");
     button.textContent = comparisonActionLabel ?? "Додати";
     button.addEventListener("click", (event) => {
@@ -279,24 +364,40 @@ export function useMapboxMap({
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
-    return mountMobilityAnchors(map, anchorPoints ?? []);
-  }, [anchorPoints]);
+    return mountMobilityAnchors(map, anchorPoints ?? [], focusedRouteIndex, (index) => routeFocusRef.current?.(index));
+  }, [anchorPoints, focusedRouteIndex]);
 
   // Push the routes of the selected hexagon into the map (empty when nothing is selected).
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
 
-    const data = (routesEnabled ? routes : undefined) ?? {
-      type: "FeatureCollection" as const,
-      features: [],
-    };
-    return whenMapSourceReady(map, "routes", () => {
-      const source = map.getSource("routes") as
-        mapboxgl.GeoJSONSource | undefined;
-      source?.setData(data);
+    let cancelReveal: (() => void) | undefined;
+    let cancelReplacement: (() => void) | undefined;
+    const cancelReady = whenMapSourceReady(map, "routes", () => {
+      const source = map.getSource<mapboxgl.GeoJSONSource>("routes");
+      if (!source) return;
+
+      cancelReplacement = replaceRouteDrawing(map, routeLayers, hasVisibleRoutes.current, () => {
+        if (routesEnabled && selectedHexId && routes) {
+          cancelReveal = revealRoutes({
+            setData: (data) => {
+              hasVisibleRoutes.current = data.features.length > 0;
+              source.setData(data);
+            },
+          }, routes, cellToLatLng(selectedHexId));
+        } else {
+          hasVisibleRoutes.current = false;
+          source.setData({ type: "FeatureCollection", features: [] });
+        }
+      });
     });
-  }, [routes, routesEnabled]);
+    return () => {
+      cancelReady?.();
+      cancelReplacement?.();
+      cancelReveal?.();
+    };
+  }, [routes, routesEnabled, selectedHexId]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -307,35 +408,92 @@ export function useMapboxMap({
       features: [],
     };
     let frame: number | undefined;
-    let previousRadius: number | undefined;
+    let cancelReveal: (() => void) | undefined;
+    let cancelReplacement: (() => void) | undefined;
+    let drawing = false;
+    let visibleRoutes = data;
     const updateRoutes = () => {
-      frame = undefined;
       const source = map.getSource<mapboxgl.GeoJSONSource>("assessment-routes");
       if (!source) return;
+      hasVisibleAssessmentRoutes.current = visibleRoutes.features.length > 0;
 
       const { size, visibility } = comparisonLabelAppearance(map.getZoom());
       const radius = comparisonRouteOriginId ? (size * 17 * visibility) / 18 : 0;
-      if (!radius && previousRadius === 0) return;
-
       source.setData(
         comparisonRouteOriginId && radius > 0
-          ? clipRoutesAroundOrigin(map, data, comparisonRouteOriginId, radius)
-          : data,
+          ? clipRoutesAroundOrigin(map, visibleRoutes, comparisonRouteOriginId, radius)
+          : visibleRoutes,
       );
-      previousRadius = radius;
     };
     const scheduleRouteUpdate = () => {
-      if (frame === undefined) frame = requestAnimationFrame(updateRoutes);
+      if (!drawing || frame !== undefined) return;
+      frame = requestAnimationFrame(() => {
+        frame = undefined;
+        updateRoutes();
+      });
     };
-    const cancel = whenMapSourceReady(map, "assessment-routes", updateRoutes);
+    const cancel = whenMapSourceReady(map, "assessment-routes", () => {
+      cancelReplacement = replaceRouteDrawing(map, assessmentRouteLayers, hasVisibleAssessmentRoutes.current, () => {
+        drawing = true;
+        const origin = comparisonRouteOriginId ?? selectedHexId;
+        if (!origin || !isValidCell(origin)) {
+          updateRoutes();
+          return;
+        }
+        cancelReveal = revealRoutes({
+          setData: (routes) => {
+            visibleRoutes = routes;
+            updateRoutes();
+          },
+        }, data, cellToLatLng(origin));
+      });
+    });
 
     if (comparisonRouteOriginId) map.on("zoom", scheduleRouteUpdate);
     return () => {
       cancel?.();
+      cancelReplacement?.();
+      cancelReveal?.();
       if (frame !== undefined) cancelAnimationFrame(frame);
       if (comparisonRouteOriginId) map.off("zoom", scheduleRouteUpdate);
     };
-  }, [assessmentRoutes, comparisonRouteOriginId]);
+  }, [assessmentRoutes, comparisonRouteOriginId, selectedHexId]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || focusedRouteIndex === undefined || !assessmentRoutes?.features.length) return;
+
+    const bounds = new mapboxgl.LngLatBounds();
+    for (const { geometry } of assessmentRoutes.features) {
+      for (const coordinates of geometry.coordinates) bounds.extend(coordinates);
+    }
+    if (bounds.isEmpty()) return;
+
+    const container = map.getContainer();
+    const { clientWidth, clientHeight } = container;
+    const margin = Math.min(96, Math.floor(Math.min(clientWidth, clientHeight) * 0.18));
+    const priorities = container.closest(".map-workspace")?.querySelector("#weights-panel");
+    const panelBounds = priorities?.getBoundingClientRect();
+    const mapBounds = container.getBoundingClientRect();
+    const panelInset = panelBounds && panelBounds.width < clientWidth / 3 &&
+      panelBounds.left < mapBounds.left + margin
+      ? Math.max(0, panelBounds.right - mapBounds.left)
+      : 0;
+    map.fitBounds(bounds, {
+      pitch: map.getPitch(),
+      bearing: map.getBearing(),
+      padding: { top: margin, right: margin, bottom: margin, left: margin + panelInset },
+      maxZoom: map.getZoom(),
+      retainPadding: false,
+      duration: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 650,
+    });
+  }, [assessmentRoutes, focusedRouteIndex]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !assessmentRoutes?.features.length) return;
+    return mountRouteBoardingPins(map, assessmentRoutes, (index) => routeFocusRef.current?.(index));
+  }, [assessmentRoutes]);
 
   useEffect(() => {
     const next = new Map<number, HexStopProperties>();
@@ -381,30 +539,48 @@ export function useMapboxMap({
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
+    return whenMapSourceReady(map, "h3-hexes", () => {
+      ratingsSkeletonRef.current?.setStatus(ratingsLoading, ratingsFailed);
+    });
+  }, [ratingsLoading, ratingsFailed]);
 
+  useEffect(() => {
+    if (selectedHexId === null) hexSelectionRef.current?.set(null);
+  }, [selectedHexId]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+
+    let cancelled = false;
+    const flyToAddress = () => {
+      if (!cancelled && searchedLocation) {
+        selectHex(searchedLocation.lat, searchedLocation.lng);
+      }
+    };
     const applySelection = () => {
       if (searchedLocation) {
-        selectHex(searchedLocation.lat, searchedLocation.lng);
+        if (heroMapArrival) void heroMapArrival.then(flyToAddress);
+        else flyToAddress();
       } else {
-        const source = map.getSource("h3-selected") as
-          mapboxgl.GeoJSONSource | undefined;
-        source?.setData({ type: "FeatureCollection", features: [] });
+        hexSelectionRef.current?.set(null);
         // Stop an unfinished selection flight without moving the camera.
         map.stop();
         onHexSelectRef.current?.(null);
       }
     };
 
-    if (map.getSource("h3-selected")) {
-      applySelection();
-    } else {
-      // Remove stale callbacks when the address changes before the style loads.
-      map.once("load", applySelection);
-      return () => {
-        map.off("load", applySelection);
-      };
+    if (searchedLocation && heroMapArrival && cityOverviewRef.current) {
+      map.jumpTo(cityOverviewRef.current);
     }
-  }, [searchedLocation, selectHex, clearSelectionKey]);
+    if (hexSelectionRef.current) applySelection();
+    else map.once("load", applySelection);
+
+    return () => {
+      cancelled = true;
+      map.off("load", applySelection);
+    };
+  }, [searchedLocation, heroMapArrival, selectHex, clearSelectionKey]);
 
   return {
     refs: { containerRef },

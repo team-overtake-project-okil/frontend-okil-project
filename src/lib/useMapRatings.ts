@@ -20,9 +20,11 @@ import {
   validAnchors,
   type MobilityAnchor,
 } from "./mobilityAnchors";
-import { withIntegerRating } from "./hexagonRating";
 import { mobilityPresets, presetAnchors } from "./mobilityPresets";
 import { useMobilityPlaces } from "./useMobilityPlaces";
+import { withIntegerRating, type Hexagon } from "./hexagonRating";
+
+const emptyHexagons: Hexagon[] = [];
 
 export function useMapRatings(selectedHexId: string | null) {
   const {
@@ -55,8 +57,7 @@ export function useMapRatings(selectedHexId: string | null) {
     [appliedTogglers, appliedRoutesEnabled],
   );
   const {
-    data: hexagonsData = [],
-    isLoading: isHexagonsLoading,
+    data: hexagonsData = emptyHexagons,
     isError: isHexagonsError,
     isFetching,
     refetch,
@@ -80,20 +81,21 @@ export function useMapRatings(selectedHexId: string | null) {
     );
   const updateToggler = (id: string, patch: Partial<TogglerState>) =>
     setTogglers((prev) => ({ ...prev, [id]: { ...prev[id], ...patch } }));
-  const handleApply = () => {
-    if (personalRoutesEnabled && !validAnchors(anchors)) return;
-    persistPlaces();
-    setAppliedAnchors(anchors.map((point) => ({ ...point })));
-    setAppliedRoutesEnabled(personalRoutesEnabled);
+  const applyPriorities = (nextAnchors: MobilityAnchor[], routesEnabled: boolean) => {
+    if (routesEnabled && !validAnchors(nextAnchors)) return;
+    const routesUnchanged = routesEnabled === appliedRoutesEnabled &&
+      (!routesEnabled || sameAnchors(nextAnchors, appliedAnchors));
+    setAppliedAnchors(nextAnchors.map((point) => ({ ...point })));
+    setAppliedRoutesEnabled(routesEnabled);
     const nextAppliedTogglers = { ...togglers };
     const nextWeights = {
       ...buildAssessmentWeights(nextAppliedTogglers),
-      ...(!personalRoutesEnabled ? { weight_mobility: 0 } : {}),
+      ...(!routesEnabled ? { weight_mobility: 0 } : {}),
     };
     const weightsUnchanged = sameWeights(assessmentWeights, nextWeights);
 
     setAppliedTogglers(nextAppliedTogglers);
-    if (weightsUnchanged && !anchorsDirty) {
+    if (weightsUnchanged && routesUnchanged) {
       void refetch();
       if (selectedHexId) void assessment.refetch();
     }
@@ -101,7 +103,6 @@ export function useMapRatings(selectedHexId: string | null) {
 
   return {
     hexagonsData,
-    showSkeleton: isHexagonsLoading || (isHexagonsError && isFetching),
     isHexagonsError,
     isFetching,
     refetch,
@@ -109,7 +110,7 @@ export function useMapRatings(selectedHexId: string | null) {
     showAssessmentSkeleton:
       assessment.isLoading || (assessment.isError && assessment.isFetching),
     isAssessmentError: assessment.isError,
-    assessmentError: assessment.error,
+    isAssessmentFetching: assessment.isFetching,
     refetchAssessment: assessment.refetch,
     assessmentWeights,
     anchors,
@@ -133,11 +134,14 @@ export function useMapRatings(selectedHexId: string | null) {
       }
       const preset = mobilityPresets.find((item) => item.id === id);
       if (!preset) return;
-      updatePlaces((places) => ({
-        ...places,
+      const nextPlaces = {
         anchors: presetAnchors(preset),
         selectedPresetId: id,
-      }));
+        personalRoutesEnabled: true,
+      };
+      updatePlaces(() => nextPlaces);
+      persistPlaces(nextPlaces);
+      applyPriorities(nextPlaces.anchors, true);
     },
     canApply: !personalRoutesEnabled || validAnchors(anchors),
     saveAnchor: (point: MobilityAnchor) =>
@@ -162,7 +166,11 @@ export function useMapRatings(selectedHexId: string | null) {
     togglers,
     dirty,
     updateToggler,
-    handleApply,
+    handleApply: () => {
+      if (personalRoutesEnabled && !validAnchors(anchors)) return;
+      persistPlaces();
+      applyPriorities(anchors, personalRoutesEnabled);
+    },
     handleReset: () => {
       setTogglers(defaultTogglers());
       updatePlaces((places) =>

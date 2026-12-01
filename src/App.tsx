@@ -1,6 +1,7 @@
 import "./App.css";
 import "./components/map/MapPanels.scss";
 import { useState } from "react";
+import { scrollToSection } from "./lib/scroll";
 import type { AddressSuggestion } from "./services/geocoding";
 
 import { Hero } from "./components/hero";
@@ -12,11 +13,19 @@ import { Header } from "./components/header";
 function App() {
   const [selectedAddress, setSelectedAddress] =
     useState<AddressSuggestion | null>(null);
+  const [heroMapArrival, setHeroMapArrival] = useState<Promise<void> | null>(null);
   const [clearSelectionKey, setClearSelectionKey] = useState(0);
   const handleAddressChange = (address: AddressSuggestion | null) => {
     setSelectedAddress(address);
+    setHeroMapArrival(null);
     // Clearing must also work when a hexagon was selected without an address.
     if (!address) setClearSelectionKey((key) => key + 1);
+  };
+  const handleHeroAddressChange = (address: AddressSuggestion | null) => {
+    handleAddressChange(address);
+    if (address) {
+      setHeroMapArrival(new Promise<void>((resolve) => scrollToSection("map", resolve)));
+    }
   };
   return (
     <>
@@ -25,12 +34,13 @@ function App() {
         <div className="mx-auto flex w-full max-w-none flex-col">
           <Hero
             selectedAddress={selectedAddress}
-            onAddressChange={handleAddressChange}
+            onAddressChange={handleHeroAddressChange}
           />
           <Info />
           <Map
             clearSelectionKey={clearSelectionKey}
             searchedLocation={selectedAddress}
+            heroMapArrival={heroMapArrival}
             onAddressChange={handleAddressChange}
           />
         </div>

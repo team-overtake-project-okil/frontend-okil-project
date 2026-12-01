@@ -23,13 +23,45 @@ const overlaps = (a: LabelRect, b: LabelRect) =>
 export function mountMobilityAnchors(
   map: mapboxgl.Map,
   anchors: readonly MobilityAnchorMarker[],
+  focusedRouteIndex: number | undefined,
+  onRouteFocus: (index: number | null) => void,
 ) {
+  const focused = anchors.find(({ routeIndex }) => routeIndex !== undefined && routeIndex === focusedRouteIndex);
+  const focusLabel = focused ? document.createElement("div") : null;
+  let focusMarker: mapboxgl.Marker | undefined;
+  let focusEntrance: Animation | undefined;
+  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+  if (focused && focusLabel) {
+    focusLabel.className = "mobility-route-focus-label";
+    const pin = document.createElement("span");
+    pin.className = "mobility-route-focus-pin";
+    pin.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M16 9V4l1-1H7l1 1v5l-3 4v2h14v-2l-3-4ZM12 15v6"/></svg>';
+    const name = document.createElement("span");
+    name.textContent = focused.label;
+    const close = document.createElement("button");
+    close.type = "button";
+    close.setAttribute("aria-label", "Показати всі маршрути");
+    close.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></svg>';
+    close.addEventListener("click", (event) => {
+      event.stopPropagation();
+      onRouteFocus(null);
+    });
+    focusLabel.append(pin, name, close);
+    focusMarker = new mapboxgl.Marker({ element: focusLabel, anchor: "bottom", offset: [0, -18] })
+      .setLngLat([focused.lng, focused.lat])
+      .addTo(map);
+    if (!reducedMotion.matches) {
+      focusEntrance = focusLabel.animate?.(
+        [{ opacity: 0, translate: "0 5px" }, { opacity: 1, translate: "0 0" }],
+        { duration: 190, easing: "ease-out", fill: "backwards" },
+      );
+    }
+  }
   const routeColors = new Map(
     anchors.map(({ id, routeColor }) => [id, routeColor]),
   );
   const markers = new Map<string, AnchorMarker>();
   const retiring = new Set<AnchorMarker>();
-  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
   let activeKey: string | null = null;
 
   const remove = (item: AnchorMarker) => {
@@ -66,7 +98,9 @@ export function mountMobilityAnchors(
       anchor,
       ...map.project([anchor.lng, anchor.lat]),
     }));
-    const groups = groupAnchorPositions(projected);
+    const focusedPoint = projected.find(({ anchor }) => anchor === focused);
+    const groups = groupAnchorPositions(projected.filter((point) => point !== focusedPoint));
+    if (focusedPoint) groups.push([focusedPoint]);
     const previousMarkers = [...markers.values()];
     const entering: AnchorMarker[] = [];
     const visibleKeys = new Set<string>();
@@ -156,6 +190,8 @@ export function mountMobilityAnchors(
             } else {
               map.fitBounds(area, { padding: 100, maxZoom: 17, duration: 700 });
             }
+          } else if (group[0].anchor.routeIndex !== undefined) {
+            onRouteFocus(group[0].anchor.routeIndex);
           } else {
             map.easeTo({
               center: [lng, lat],
@@ -239,7 +275,8 @@ export function mountMobilityAnchors(
     if (activeKey && !visibleKeys.has(activeKey)) activeKey = null;
     const visibleLabels = new Set<string>();
     for (const [key, item] of markers) {
-      if (activeKey) {
+      if (item.points[0] === focused) continue;
+      if (activeKey || focused) {
         if (key === activeKey) visibleLabels.add(key);
         continue;
       }
@@ -284,6 +321,20 @@ export function mountMobilityAnchors(
   return () => {
     map.off("move", update);
     map.off("resize", update);
+    if (focusMarker && focusLabel) {
+      const marker = focusMarker;
+      const opacity = getComputedStyle(focusLabel).opacity;
+      focusEntrance?.cancel();
+      if (reducedMotion.matches || !focusLabel.isConnected || !focusLabel.animate) {
+        marker.remove();
+      } else {
+        focusLabel.inert = true;
+        void focusLabel.animate(
+          [{ opacity }, { opacity: 0, translate: "0 5px" }],
+          { duration: 160, easing: "ease-in", fill: "forwards" },
+        ).finished.then(() => marker.remove(), () => marker.remove());
+      }
+    }
     reducedMotion.removeEventListener("change", onMotionPreferenceChange);
     markers.forEach(remove);
     [...retiring].forEach(remove);

@@ -45,12 +45,13 @@ export function useExpandedMapFocus({
       if (event.key !== "Tab") return;
       const elements = [
         ...sectionRef.current!.querySelectorAll<HTMLElement>(
-          'button,input,a[href],[tabindex="0"]',
+          'button,input,textarea,select,a[href],[tabindex]',
         ),
       ].filter(
         (element) =>
           element.getClientRects().length &&
-          !element.hasAttribute("disabled") &&
+          element.tabIndex >= 0 &&
+          !element.matches(":disabled") &&
           !element.closest("[inert]"),
       );
       const first = elements[0];

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { within, cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
@@ -15,11 +15,13 @@ vi.mock("../components/MapboxMap", () => ({
     onAddToComparison,
     comparisonActionLabel,
     assessmentRoutes,
+    onRouteFocusChange,
   }: {
     onHexSelect: (id: string | null) => void;
     onAddToComparison?: () => void;
     comparisonActionLabel?: string;
     assessmentRoutes?: HexagonRoutes | null;
+    onRouteFocusChange?: (index: number | null) => void;
     onStopInPanel: (stop: HexStopProperties) => boolean;
   }) => (
     <div>
@@ -36,9 +38,16 @@ vi.mock("../components/MapboxMap", () => ({
       <button onClick={() => onHexSelect("selected-hex-d")}>Вибрати четверту ділянку</button>
       <button onClick={() => onHexSelect(null)}>Зняти тестовий вибір</button>
       {assessmentRoutes?.features.length ? (
-        <div data-testid="map-route-coordinates">
-          {assessmentRoutes.features.map((feature) => feature.geometry.coordinates[0].join(",")).join(";")}
-        </div>
+        <>
+          <div
+            data-testid="map-route-coordinates"
+            data-colors={assessmentRoutes.features.map(({ properties }) => properties.color).join(",")}
+          >
+            {assessmentRoutes.features.map((feature) => feature.geometry.coordinates[0].join(",")).join(";")}
+          </div>
+          <button onClick={() => onRouteFocusChange?.(1)}>Вибрати маршрут до другої точки</button>
+          <button onClick={() => onRouteFocusChange?.(null)}>Показати всі маршрути</button>
+        </>
       ) : null}
       {onAddToComparison && (
         <button onClick={onAddToComparison}>{comparisonActionLabel ?? "Додати до порівняння"}</button>
@@ -55,10 +64,12 @@ beforeEach(() => {
     vi.fn(async (url: string) =>
       Response.json(
         new URL(url).pathname === "/hexagons/compare"
-          ? [
-              { h3_id: "selected-hex", overall_rating: 94, categories: [], routes: { type: "FeatureCollection", features: [] } },
-              { h3_id: "selected-hex-b", overall_rating: 72, categories: [], routes: { type: "FeatureCollection", features: [] } },
-            ]
+          ? new URL(url).searchParams.getAll("h3_id").map((id) => ({
+              h3_id: id,
+              overall_rating: id === "selected-hex-b" ? 72 : 94,
+              categories: [],
+              routes: { type: "FeatureCollection", features: [] },
+            }))
           : url.includes("/hexagons/")
           ? {
               h3_id: url.includes("selected-hex-b")
@@ -107,10 +118,12 @@ function setup() {
 it("opens assessments without opening the assistant", async () =>
 {
   const user = setup();
+  expect(screen.queryByRole("button", { name: "Помічник Okil" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "Порівняти" })).toBeNull();
   await user.click(screen.getByRole("button", { name: "Вибрати тестову ділянку" }));
   await screen.findByText("94", { selector: ".score-value" });
   expect(screen.queryByRole("textbox", { name: "Твоє запитання" })).toBeNull();
-  expect(screen.getByRole("button", { name: "Запитати за цей гексагон" })).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "Додати в чат" })).toBeNull();
   await user.click(screen.getByRole("button", { name: "Категорії" }));
   expect(screen.queryByRole("textbox", { name: "Твоє запитання" })).toBeNull();
 });
@@ -118,19 +131,20 @@ it("opens assessments without opening the assistant", async () =>
 it("preserves the draft between independent panel modes and after closing chat", async () =>
 {
   const user = setup();
+  await user.click(screen.getByRole("button", { name: "Розгорнути" }));
   await user.click(screen.getByRole("button", { name: "Вибрати тестову ділянку" }));
   await screen.findByText("94", { selector: ".score-value" });
-  await user.click(screen.getByRole("button", { name: "Запитати за цей гексагон" }));
+  await user.click(screen.getByRole("button", { name: "Додати в чат" }));
   await user.type(screen.getByLabelText("Твоє запитання"), "Моя чернетка");
   await user.click(screen.getByRole("button", { name: "Вибрати тестову ділянку" }));
   expect((screen.getByLabelText("Твоє запитання") as HTMLTextAreaElement).value).toBe("Моя чернетка");
   await user.click(screen.getByRole("button", { name: "Закрити чат" }));
   expect(screen.queryByRole("textbox", { name: "Твоє запитання" })).toBeNull();
-  await user.click(screen.getByRole("button", { name: "Запитати за цей гексагон" }));
+  await user.click(screen.getByRole("button", { name: "Додати в чат" }));
   expect((screen.getByLabelText("Твоє запитання") as HTMLTextAreaElement).value).toBe("Моя чернетка");
   await user.click(screen.getByRole("button", { name: "Закрити чат" }));
   expect(screen.queryByRole("region", { name: "Чат із помічником" })).toBeNull();
-  await user.click(screen.getByRole("button", { name: "Помічник Окіл" }));
+  await user.click(screen.getByRole("button", { name: "Помічник Okil" }));
   expect((screen.getByLabelText("Твоє запитання") as HTMLTextAreaElement).value).toBe("Моя чернетка");
   expect(screen.queryByRole("button", { name: "Оцінки ділянки" })).toBeNull();
 });
@@ -138,77 +152,110 @@ it("preserves the draft between independent panel modes and after closing chat",
 it("attaches an area only through the explicit assessment action", async () =>
 {
   const user = setup();
+  await user.click(screen.getByRole("button", { name: "Розгорнути" }));
   await user.click(screen.getByRole("button", { name: "Вибрати тестову ділянку" }));
   await screen.findByText("94", { selector: ".score-value" });
-  await user.click(screen.getByRole("button", { name: "Запитати за цей гексагон" }));
-  const question = "Які слабкі сторони цієї ділянки?";
-  await user.click(screen.getByRole("button", { name: question }));
-  expect((screen.getByLabelText("Твоє запитання") as HTMLTextAreaElement).value).toBe(question);
-  expect(screen.queryByText(question, { selector: ".chat-message .chat-message-text" })).toBeNull();
+  await user.click(screen.getByRole("button", { name: "Додати в чат" }));
+  expect(screen.getByRole("button", { name: "Які слабкі сторони цієї ділянки?" })).toBeTruthy();
   await user.click(screen.getByRole("button", { name: "Вибрати іншу ділянку" }));
   await screen.findByText("72", { selector: ".score-value" });
-  await user.click(screen.getByRole("button", { name: "Помічник Окіл" }));
-  await user.click(screen.getByRole("button", { name: "Помічник Окіл" }));
+  await user.click(screen.getByRole("button", { name: "Помічник Okil" }));
+  await user.click(screen.getByRole("button", { name: "Помічник Okil" }));
   expect(screen.getByText("72", { selector: ".score-value" }).closest("[hidden]")).toBeNull();
-  expect(screen.queryByText("Про цей гексагон: 94/100")).toBeNull();
+  expect(screen.queryByRole("button", { name: "Прибрати ділянку з контексту" })).toBeNull();
   expect(screen.getByRole("button", { name: "Як обрати ділянку для життя?" })).toBeTruthy();
   await user.click(screen.getByRole("button", { name: "Закрити чат" }));
-  await user.click(screen.getByRole("button", { name: "Запитати за цей гексагон" }));
+  await user.click(screen.getByRole("button", { name: "Додати в чат" }));
   expect(screen.getByText("Про цей гексагон: 72/100")).toBeTruthy();
   await user.click(screen.getByRole("button", { name: "Прибрати ділянку з контексту" }));
-  expect(screen.queryByText("Про цей гексагон: 72/100")).toBeNull();
+  expect(screen.queryByRole("button", { name: "Прибрати ділянку з контексту" })).toBeNull();
+});
+
+it("shows only the selected assessment after collapsing an open chat", async () => {
+  const user = setup();
+  await user.click(screen.getByRole("button", { name: "Розгорнути" }));
+  await user.click(screen.getByRole("button", { name: "Вибрати тестову ділянку" }));
+  await screen.findByText("94", { selector: ".score-value" });
+  await user.click(screen.getByRole("button", { name: "Додати в чат" }));
+  expect(screen.getByRole("region", { name: "Чат із помічником" })).toBeTruthy();
+
+  await user.click(screen.getByRole("button", { name: "Повернутися до сторінки" }));
+
+  await screen.findByRole("button", { name: "Розгорнути" });
+  expect(screen.queryByRole("region", { name: "Чат із помічником" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "Додати в чат" })).toBeNull();
+  expect(screen.getByRole("button", { name: "Категорії" })).toBeTruthy();
 });
 
 it("offers general questions when no area is attached", async () =>
 {
   const user = setup();
-  await user.click(screen.getByRole("button", { name: "Помічник Окіл" }));
-  await user.click(screen.getByRole("button", { name: "Що означають оцінки категорій?" }));
-  expect((screen.getByLabelText("Твоє запитання") as HTMLTextAreaElement).value).toBe("Що означають оцінки категорій?");
+  await user.click(screen.getByRole("button", { name: "Розгорнути" }));
+  await user.click(screen.getByRole("button", { name: "Помічник Okil" }));
+  expect(screen.getByRole("button", { name: "Що означають оцінки категорій?" })).toBeTruthy();
+  await user.type(screen.getByLabelText("Твоє запитання"), "Що означають оцінки категорій?");
   await user.click(screen.getByRole("button", { name: "Вибрати тестову ділянку" }));
   await screen.findByText("94", { selector: ".score-value" });
   expect((screen.getByLabelText("Твоє запитання") as HTMLTextAreaElement).value).toBe("Що означають оцінки категорій?");
   await user.click(screen.getByRole("button", { name: "Вибрати іншу ділянку" }));
   await screen.findByText("72", { selector: ".score-value" });
   expect((screen.getByLabelText("Твоє запитання") as HTMLTextAreaElement).value).toBe("Що означають оцінки категорій?");
-  expect(screen.queryByText("Про цей гексагон: 72/100")).toBeNull();
+  expect(screen.queryByRole("button", { name: "Прибрати ділянку з контексту" })).toBeNull();
   await user.click(screen.getByRole("button", { name: "Зняти тестовий вибір" }));
   expect(screen.getByLabelText("Твоє запитання")).toBeTruthy();
-  expect(screen.queryByText("Про цей гексагон: 94/100")).toBeNull();
+  expect(screen.queryByRole("button", { name: "Прибрати ділянку з контексту" })).toBeNull();
+});
+
+it("allows Tab to reach the empty chat input after the last suggestion", async () => {
+  const user = setup();
+  await user.click(screen.getByRole("button", { name: "Розгорнути" }));
+  await user.click(screen.getByRole("button", { name: "Помічник Okil" }));
+
+  const suggestions = screen.getByLabelText("Приклади запитань");
+  const lastSuggestion = within(suggestions).getAllByRole("button").at(-1)!;
+  const input = screen.getByRole("textbox", { name: "Твоє запитання" });
+  for (const element of [lastSuggestion, input]) {
+    vi.spyOn(element, "getClientRects").mockReturnValue([new DOMRect()] as unknown as DOMRectList);
+  }
+
+  lastSuggestion.focus();
+  await user.tab();
+  expect(document.activeElement).toBe(input);
 });
 
 it("attaches the selected hexagon from the toolbar assistant without losing the draft", async () =>
 {
   const user = setup();
+  await user.click(screen.getByRole("button", { name: "Розгорнути" }));
   await user.click(screen.getByRole("button", { name: "Вибрати тестову ділянку" }));
   await screen.findByText("94", { selector: ".score-value" });
-  await user.click(screen.getByRole("button", { name: "Помічник Окіл" }));
+  await user.click(screen.getByRole("button", { name: "Помічник Okil" }));
   await user.type(screen.getByLabelText("Твоє запитання"), "Моя чернетка");
-  expect(screen.queryByText("Про цей гексагон: 94/100")).toBeNull();
-  await user.click(screen.getByRole("button", { name: "Запитати за цей гексагон" }));
+  expect(screen.queryByRole("button", { name: "Прибрати ділянку з контексту" })).toBeNull();
+  await user.click(screen.getByRole("button", { name: "Додати в чат" }));
   expect(screen.getByText("Про цей гексагон: 94/100")).toBeTruthy();
   expect((screen.getByRole("button", { name: "Гексагон додано" }) as HTMLButtonElement).disabled).toBe(true);
   expect((screen.getByLabelText("Твоє запитання") as HTMLTextAreaElement).value).toBe("Моя чернетка");
   expect(screen.queryByText("Моя чернетка", { selector: ".chat-message .chat-message-text" })).toBeNull();
   await user.click(screen.getByRole("button", { name: "Вибрати іншу ділянку" }));
   await screen.findByText("72", { selector: ".score-value" });
-  await user.click(screen.getByRole("button", { name: "Запитати за цей гексагон" }));
+  await user.click(screen.getByRole("button", { name: "Додати в чат" }));
   expect(screen.getByText("Про цей гексагон: 72/100")).toBeTruthy();
-  expect(screen.queryByText("Про цей гексагон: 94/100")).toBeNull();
+  expect(screen.queryByText("Про цей гексагон: 94/100", { selector: ".is-visible .chat-context-title" })).toBeNull();
   expect((screen.getByRole("button", { name: "Гексагон додано" }) as HTMLButtonElement).disabled).toBe(true);
   await user.click(screen.getByRole("button", { name: "Прибрати ділянку з контексту" }));
-  expect((screen.getByRole("button", { name: "Запитати за цей гексагон" }) as HTMLButtonElement).disabled).toBe(false);
+  expect((screen.getByRole("button", { name: "Додати в чат" }) as HTMLButtonElement).disabled).toBe(false);
 });
 
 it("adds selected hexagons from the map while comparison is active", async () => {
   const user = setup();
+  await user.click(screen.getByRole("button", { name: "Розгорнути" }));
   await user.click(
     screen.getByRole("button", { name: "Вибрати тестову ділянку" }),
   );
   await screen.findByText("94", { selector: ".score-value" });
-  await user.click(screen.getByRole("button", { name: "Пріоритети" }));
   expect(screen.queryByRole("button", { name: "Додати до порівняння" })).toBeNull();
-  await user.click(screen.getByRole("button", { name: "Порівняти ділянки" }));
+  await user.click(screen.getByRole("button", { name: "Порівняти", expanded: false }));
   await user.click(screen.getByRole("button", { name: "Додати до порівняння" }));
   expect(document.getElementById("weights-panel")).toBeTruthy();
   expect(screen.getByText("1/3")).toBeTruthy();
@@ -229,7 +276,7 @@ it("adds selected hexagons from the map while comparison is active", async () =>
     await comparisonGate;
     return fetchImplementation!(...args);
   });
-  await user.click(screen.getByRole("button", { name: "Порівняти" }));
+  await user.click(within(document.querySelector<HTMLElement>(".hex-comparison")!).getByRole("button", { name: "Порівняти" }));
   const table = screen.getByRole("table");
   expect(screen.queryByText("2/3")).toBeNull();
   expect(table.querySelectorAll(".comparison-score-skeleton")).toHaveLength(
@@ -246,7 +293,7 @@ it("adds selected hexagons from the map while comparison is active", async () =>
   expect(requests[0][1]?.body).toBeUndefined();
   const params = new URL(String(requests[0][0])).searchParams;
   expect(params.getAll("h3_id")).toEqual(["selected-hex", "selected-hex-b"]);
-  expect(params.getAll("color")).toEqual(["#b26782", "#827eae"]);
+  expect(params.getAll("color")).toEqual(["#8696CA", "#C69681"]);
   expect(params.has("weight_mobility")).toBe(true);
   await user.click(screen.getByRole("button", { name: "Очистити" }));
   expect(screen.queryByText("0/3")).toBeNull();
@@ -257,13 +304,14 @@ it("adds selected hexagons from the map while comparison is active", async () =>
 it("restores the selected assessment after toggling the assistant twice", async () =>
 {
   const user = setup();
+  await user.click(screen.getByRole("button", { name: "Розгорнути" }));
   await user.click(screen.getByRole("button", { name: "Вибрати тестову ділянку" }));
   await screen.findByText("94", { selector: ".score-value" });
-  await user.click(screen.getByRole("button", { name: "Помічник Окіл" }));
+  await user.click(screen.getByRole("button", { name: "Помічник Okil" }));
   expect(screen.getByLabelText("Твоє запитання")).toBeTruthy();
-  expect(screen.queryByText("Про цей гексагон: 94/100")).toBeNull();
+  expect(screen.queryByRole("button", { name: "Прибрати ділянку з контексту" })).toBeNull();
   expect(screen.getByText("94", { selector: ".score-value" }).closest("[hidden]")).toBeNull();
-  await user.click(screen.getByRole("button", { name: "Помічник Окіл" }));
+  await user.click(screen.getByRole("button", { name: "Помічник Okil" }));
   expect(screen.queryByRole("textbox", { name: "Твоє запитання" })).toBeNull();
   expect(screen.getByText("94", { selector: ".score-value" }).closest("[hidden]")).toBeNull();
 });
@@ -271,7 +319,8 @@ it("restores the selected assessment after toggling the assistant twice", async 
 it("grows the composer with text and shrinks it after clearing", async () =>
 {
   const user = setup();
-  await user.click(screen.getByRole("button", { name: "Помічник Окіл" }));
+  await user.click(screen.getByRole("button", { name: "Розгорнути" }));
+  await user.click(screen.getByRole("button", { name: "Помічник Okil" }));
   const input = screen.getByLabelText("Твоє запитання") as HTMLTextAreaElement;
   let height = 78;
   Object.defineProperty(input, "scrollHeight", { configurable: true, get: () => height });
@@ -290,51 +339,58 @@ it("grows the composer with text and shrinks it after clearing", async () =>
 it.each(["Пріоритети", "Відкрити маршрути зупинки"])("keeps the left panel open when opening the assistant from %s", async (name) =>
 {
   const user = setup();
-  await user.click(screen.getByRole("button", { name }));
+  await user.click(screen.getByRole("button", { name: "Розгорнути" }));
+  if (name !== "Пріоритети") await user.click(screen.getByRole("button", { name }));
   const panel = document.getElementById("weights-panel");
   expect(panel).not.toBeNull();
   const routesOpen = panel?.classList.contains("is-stop");
-  await user.click(screen.getByRole("button", { name: "Помічник Окіл" }));
+  await user.click(screen.getByRole("button", { name: "Помічник Okil" }));
   expect(document.getElementById("weights-panel")).toBe(panel);
   expect(panel?.classList.contains("is-stop")).toBe(routesOpen);
   expect(screen.getByLabelText("Твоє запитання")).toBeTruthy();
 });
 
-it("hides the legend and zoom controls only while categories or chat are open", async () =>
-{
-  const user = setup();
+it("hides each map control only while the assessment overlaps its resting position", async () => {
+  setup();
   const map = document.getElementById("map")!;
+  const card = map.querySelector<HTMLElement>(".assessment-card")!;
   const legend = map.querySelector<HTMLElement>(".map-legend")!;
-  const check = (hidden: boolean) =>
-  {
-    expect(legend.hidden).toBe(hidden);
-    expect(map.classList.contains("map-details-open")).toBe(hidden);
+  const zoom = document.createElement("div");
+  zoom.className = "mapboxgl-ctrl-group";
+  zoom.innerHTML = '<button class="mapboxgl-ctrl-zoom-in"></button>';
+  map.querySelector(".map-workspace")!.append(zoom);
+
+  let cardBottom = 150;
+  vi.spyOn(card, "getBoundingClientRect").mockImplementation(() =>
+    new DOMRect(200, 20, 160, cardBottom - 20),
+  );
+  vi.spyOn(legend, "getBoundingClientRect").mockReturnValue(new DOMRect(210, 200, 90, 45));
+  vi.spyOn(zoom, "getBoundingClientRect").mockReturnValue(new DOMRect(340, 250, 25, 50));
+
+  const check = async (legendHidden: boolean, zoomHidden: boolean) => {
+    window.dispatchEvent(new Event("resize"));
+    await waitFor(() => {
+      expect(legend.hasAttribute("data-map-obscured")).toBe(legendHidden);
+      expect(zoom.hasAttribute("inert")).toBe(zoomHidden);
+    });
   };
-  check(false);
-  await user.click(screen.getByRole("button", { name: "Вибрати тестову ділянку" }));
-  await screen.findByText("94", { selector: ".score-value" });
-  check(false);
-  await user.click(screen.getByRole("button", { name: "Категорії" }));
-  check(true);
-  await user.click(screen.getByRole("button", { name: "Категорії" }));
-  check(false);
-  await user.click(screen.getByRole("button", { name: "Помічник Окіл" }));
-  check(true);
-  await user.click(screen.getByRole("button", { name: "Помічник Окіл" }));
-  check(false);
-  await user.click(screen.getByRole("button", { name: "Категорії" }));
-  check(true);
-  await user.click(screen.getByRole("button", { name: "Закрити оцінки" }));
-  check(false);
+  await check(false, false);
+  cardBottom = 225;
+  await check(true, false);
+  cardBottom = 275;
+  await check(true, true);
+  cardBottom = 150;
+  await check(false, false);
 });
 
 it("switches between assessment, comparison, and chat without stacking panels", async () => {
   const user = setup();
+  await user.click(screen.getByRole("button", { name: "Розгорнути" }));
   await user.click(screen.getByRole("button", { name: "Вибрати тестову ділянку" }));
   expect(screen.getByRole("heading", { name: "Оцінка гексагону" })).toBeTruthy();
 
-  const compare = screen.getByRole("button", { name: "Порівняти ділянки" });
-  const chat = screen.getByRole("button", { name: "Помічник Окіл" });
+  const compare = screen.getByRole("button", { name: "Порівняти", expanded: false });
+  const chat = screen.getByRole("button", { name: "Помічник Okil" });
   await user.click(compare);
   expect(screen.queryByRole("heading", { name: "Оцінка гексагону" })).toBeNull();
   expect(screen.getByRole("heading", { name: "Порівняти гексагони" })).toBeTruthy();
@@ -352,7 +408,8 @@ it("switches between assessment, comparison, and chat without stacking panels", 
 
 it("replaces only В when the map action is clicked after choosing a fourth hexagon", async () => {
   const user = setup();
-  await user.click(screen.getByRole("button", { name: "Порівняти ділянки" }));
+  await user.click(screen.getByRole("button", { name: "Розгорнути" }));
+  await user.click(screen.getByRole("button", { name: "Порівняти", expanded: false }));
   for (const name of ["Вибрати тестову ділянку", "Вибрати іншу ділянку", "Вибрати третю ділянку"]) {
     await user.click(screen.getByRole("button", { name }));
     await user.click(screen.getByRole("button", { name: "Додати до порівняння" }));
@@ -365,13 +422,21 @@ it("replaces only В when the map action is clicked after choosing a fourth hexa
   expect(screen.getByText("3/3")).toBeTruthy();
   expect(screen.queryByRole("button", { name: "Додати замість В" })).toBeNull();
 
-  await user.click(screen.getByRole("button", { name: "Порівняти" }));
+  await user.click(within(document.querySelector<HTMLElement>(".hex-comparison")!).getByRole("button", { name: "Порівняти" }));
   const request = vi.mocked(fetch).mock.calls.find(([url]) =>
     new URL(String(url)).pathname === "/hexagons/compare",
   );
   expect(new URL(String(request?.[0])).searchParams.getAll("h3_id")).toEqual([
     "selected-hex", "selected-hex-b", "selected-hex-d",
   ]);
+  await screen.findAllByText("94", { selector: ".comparison-score .inline-text" });
+  await user.click(screen.getByRole("button", { name: "Прибрати ділянку А" }));
+  const table = screen.getByRole("table");
+  expect(within(table).getAllByRole("columnheader")).toHaveLength(3);
+  expect(table.querySelector(".comparison-score-skeleton")).toBeNull();
+  expect(vi.mocked(fetch).mock.calls.filter(([url]) =>
+    new URL(String(url)).pathname === "/hexagons/compare",
+  )).toHaveLength(1);
 });
 it("switches the route origin and shows every applied destination from that hexagon", async ({ onTestFinished }) => {
   vi.stubGlobal("matchMedia", vi.fn(() => ({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() })));
@@ -397,6 +462,21 @@ it("switches the route origin and shows every applied destination from that hexa
   vi.mocked(fetch).mockImplementation(async (...args) => {
     const url = new URL(String(args[0]));
     const isDetail = /^\/hexagons\/selected-hex(?:-[bc])?$/.test(url.pathname);
+    if (url.pathname === "/hexagons/compare") {
+      const response = await fetchImplementation(...args);
+      const rows = await response.json();
+      return Response.json(rows.map((row: { h3_id: string }) => ({
+        ...row,
+        routes: {
+          type: "FeatureCollection",
+          features: [0, 1].map((index) => ({
+            type: "Feature",
+            properties: { anchor_index: index },
+            geometry: { type: "LineString", coordinates: [[99, index], [24, 49]] },
+          })),
+        },
+      })));
+    }
     if (!isDetail || url.searchParams.getAll("anchor_lat").length !== 2) {
       return fetchImplementation(...args);
     }
@@ -419,14 +499,13 @@ it("switches the route origin and shows every applied destination from that hexa
   });
 
   const user = setup();
-  await user.click(screen.getByRole("button", { name: "Пріоритети" }));
+  await user.click(screen.getByRole("button", { name: "Розгорнути" }));
   await user.click(screen.getByRole("button", { name: "Обрати" }));
   await user.click(screen.getByRole("button", { name: /Студент НУ/ }));
   await user.click(screen.getByRole("button", { name: "Використати набір" }));
-  await user.click(screen.getByRole("button", { name: "Застосувати" }));
   await user.click(screen.getByRole("button", { name: "Вибрати тестову ділянку" }));
   await screen.findByTestId("map-route-coordinates");
-  await user.click(screen.getByRole("button", { name: "Порівняти ділянки" }));
+  await user.click(screen.getByRole("button", { name: "Порівняти", expanded: false }));
   expect(screen.queryByTestId("map-route-coordinates")).toBeNull();
   for (const name of ["Вибрати тестову ділянку", "Вибрати іншу ділянку", "Вибрати третю ділянку"]) {
     await user.click(screen.getByRole("button", { name }));
@@ -434,13 +513,21 @@ it("switches the route origin and shows every applied destination from that hexa
   }
 
   expect(screen.queryByTestId("map-route-coordinates")).toBeNull();
-  await user.click(screen.getByRole("button", { name: "Порівняти" }));
+  await user.click(within(document.querySelector<HTMLElement>(".hex-comparison")!).getByRole("button", { name: "Порівняти" }));
   const firstOrigin = screen.getByRole("button", { name: "Маршрути з гексагону А" });
   expect(firstOrigin.getAttribute("aria-pressed")).toBe("false");
   expect(screen.queryByTestId("map-route-coordinates")).toBeNull();
   await waitFor(() => expect((firstOrigin as HTMLButtonElement).disabled).toBe(false));
   await user.click(firstOrigin);
   expect((await screen.findByTestId("map-route-coordinates")).textContent).toBe("24,0;24,1");
+  await user.click(screen.getByRole("button", { name: "Вибрати маршрут до другої точки" }));
+  expect(screen.getByTestId("map-route-coordinates").textContent).toBe("24,1");
+  expect(screen.getByTestId("map-route-coordinates").getAttribute("data-colors")).toBe("#B87859");
+  await user.click(screen.getByRole("button", { name: "Вибрати маршрут до другої точки" }));
+  expect(screen.getByTestId("map-route-coordinates").textContent).toBe("24,0;24,1");
+  await user.click(screen.getByRole("button", { name: "Вибрати маршрут до другої точки" }));
+  await user.click(screen.getByRole("button", { name: "Показати всі маршрути" }));
+  expect(screen.getByTestId("map-route-coordinates").textContent).toBe("24,0;24,1");
   const secondOrigin = screen.getByRole("button", { name: "Маршрути з гексагону Б" });
   await user.click(secondOrigin);
   expect(secondOrigin.getAttribute("aria-pressed")).toBe("true");

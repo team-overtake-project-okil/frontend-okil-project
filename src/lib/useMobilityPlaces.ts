@@ -126,14 +126,14 @@ export function useMobilityPlaces() {
     setPlaces(change);
   };
 
-  const persistPlaces = () => {
+  const persistPlaces = (nextPlaces = places) => {
     const previous = current.current;
-    if (!previous && samePlaces(places, emptyPlaces)) return;
+    if (!previous && samePlaces(nextPlaces, emptyPlaces)) return;
     if (
       previous?.snapshot &&
       !previous.pending &&
       !isExpired(previous.snapshot) &&
-      samePlaces(places, previous.snapshot)
+      samePlaces(nextPlaces, previous.snapshot)
     )
       return;
     const revision = Math.max(
@@ -142,7 +142,7 @@ export function useMobilityPlaces() {
     );
     const pending = {
       token: previous?.token ?? crypto.randomUUID(),
-      snapshot: { ...places, revision },
+      snapshot: { ...nextPlaces, revision },
       pending: true,
     };
     current.current = pending;

@@ -1,6 +1,7 @@
 import { queryOptions } from "@tanstack/react-query";
 import { type AssessmentWeights } from "./assessmentWeights";
 import { assessmentSearch, type MobilityAnchor } from "./mobilityAnchors";
+import { stripeSharedWalkingRoutes } from "./stripeSharedWalkingRoutes";
 import { fetcher } from "./fetcher";
 
 export type CategoryRating = {
@@ -105,7 +106,61 @@ export function hexagonAssessmentOptions(
 
 export const comparisonLabels = ["А", "Б", "В"] as const;
 
-export const comparisonColors = ["#b26782", "#827eae", "#ad8053"] as const;
+export const comparisonColors = ["#8696CA", "#C69681", "#AB91B7"] as const;
+const fallbackWalkingColor = "#7E759D";
+
+const originalDestinationColors = ["#7798EE", "#DFBE58", "#E981A2", "#85B85F", "#AA8ADD"];
+const destinationColors = ["#778BC5", "#B87859", "#9C7EB0", "#548C85", "#9B884B"];
+
+function mixRouteColor(base: string, target: readonly number[], amount: number) {
+  const channels = [1, 3, 5].map((offset, index) => {
+    const value = parseInt(base.slice(offset, offset + 2), 16);
+    return Math.round(value * (1 - amount) + target[index] * amount).toString(16).padStart(2, "0");
+  });
+  return `#${channels.join("").toUpperCase()}`;
+}
+
+function walkingRouteColor(color: string) {
+  return mixRouteColor(color, [75, 83, 81], 0.32);
+}
+
+const walkingColors = destinationColors.map(walkingRouteColor);
+const walkingColorsByOriginal = new Map(
+  originalDestinationColors.map((color, index) => [color, walkingColors[index]]),
+);
+
+function transitLegColor(base: string, transfers: number) {
+  if (transfers === 0) return base;
+  if (transfers === 1) return mixRouteColor(base, [42, 51, 59], 0.23);
+  if (transfers === 2) return mixRouteColor(base, [255, 255, 255], 0.27);
+  return mixRouteColor(base, [255, 255, 255], 0.65 * (1 - 0.55 ** transfers));
+}
+
+// Map provider shades directly so shared segments retain the colors of both destinations.
+const destinationShades = new Map<string, string>();
+originalDestinationColors.forEach((original, index) => {
+  for (let transfer = 0; transfer <= 16; transfer++) {
+    const originalShade = mixRouteColor(original, [255, 255, 255], 0.65 * (1 - 0.55 ** transfer));
+    if (destinationShades.has(originalShade)) continue;
+    destinationShades.set(originalShade, transitLegColor(destinationColors[index], transfer));
+  }
+});
+
+export function styleDestinationRoutes(routes: HexagonRoutes | null): HexagonRoutes | null {
+  if (!routes) return null;
+  return {
+    ...routes,
+    features: stripeSharedWalkingRoutes(routes.features.map((feature) => {
+      const properties = feature.properties;
+      const color = properties.line_style === "dashed"
+        ? walkingColorsByOriginal.get(properties.color?.toUpperCase()) ??
+          walkingColors[properties.anchor_index ?? -1] ?? fallbackWalkingColor
+        : destinationShades.get(properties.color?.toUpperCase()) ??
+          destinationColors[properties.anchor_index ?? -1] ?? properties.color;
+      return { ...feature, properties: { ...properties, color } };
+    })),
+  };
+}
 
 export function hexagonComparisonOptions(
   ids: readonly string[],
@@ -116,6 +171,7 @@ export function hexagonComparisonOptions(
   return queryOptions({
     queryKey: ["hexagon-comparison", ids, weights, anchors] as const,
     enabled: enabled && ids.length >= 2,
+    staleTime: 5 * 60 * 1000,
     retry: false,
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,

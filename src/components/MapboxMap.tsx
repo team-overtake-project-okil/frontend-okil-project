@@ -1,5 +1,5 @@
 import type { Hexagon } from "../lib/hexagonRating";
-import { RouteStatus } from "./mapbox/RouteStatus";
+import { RouteStatus, type DestinationRouteStatus } from "./mapbox/RouteStatus";
 import { mapboxToken, useMapboxMap } from "./mapbox/useMapboxMap";
 import type { HexStopProperties } from "../lib/useStopsByHex";
 import type { MobilityAnchorMarker } from "../lib/mobilityAnchors";
@@ -7,16 +7,22 @@ import type { HexagonRoutes } from "../lib/hexagonAssessment";
 
 interface MapboxMapProps {
   hexagons: Hexagon[];
+  ratingsLoading: boolean;
+  ratingsFailed: boolean;
   comparisonIds: readonly string[];
   comparisonRouteOriginId?: string | null;
   onAddToComparison?: () => void;
   comparisonActionLabel?: string;
+  heroMapArrival?: Promise<void> | null;
   searchedLocation?: { lat: number; lng: number } | null;
   selectedHexId: string | null;
   onHexSelect?: (hexId: string | null) => void;
   clearSelectionKey?: number;
   routesEnabled?: boolean;
   assessmentRoutes: HexagonRoutes | null;
+  destinationStatus?: DestinationRouteStatus;
+  focusedRouteIndex?: number;
+  onRouteFocusChange?: (index: number | null) => void;
   anchorPoints?: readonly MobilityAnchorMarker[];
   onAnchorPick?: ((location: { lat: number; lng: number }) => void) | null;
   // Returns true when the open priorities panel takes the stop, so the map
@@ -27,11 +33,14 @@ interface MapboxMapProps {
 
 export function MapboxMap({
   hexagons,
+  ratingsLoading,
+  ratingsFailed,
   comparisonIds,
   comparisonRouteOriginId,
   onAddToComparison,
   comparisonActionLabel,
   searchedLocation,
+  heroMapArrival,
   selectedHexId,
   onHexSelect,
   clearSelectionKey,
@@ -39,16 +48,22 @@ export function MapboxMap({
   onStopInPanel,
   onStopPanelDismiss,
   assessmentRoutes,
+  destinationStatus,
+  focusedRouteIndex,
+  onRouteFocusChange,
   anchorPoints,
   onAnchorPick,
 }: MapboxMapProps) {
   const map = useMapboxMap({
     hexagons,
+    ratingsLoading,
+    ratingsFailed,
     comparisonIds,
     comparisonRouteOriginId,
     onAddToComparison,
     comparisonActionLabel,
     searchedLocation,
+    heroMapArrival,
     selectedHexId,
     onHexSelect,
     clearSelectionKey,
@@ -56,6 +71,8 @@ export function MapboxMap({
     onStopInPanel,
     onStopPanelDismiss,
     assessmentRoutes,
+    focusedRouteIndex,
+    onRouteFocusChange,
     anchorPoints,
     onAnchorPick,
   });
@@ -77,6 +94,7 @@ export function MapboxMap({
         className="h-full w-full overflow-hidden rounded-2xl"
       />
       <RouteStatus
+        destinationStatus={destinationStatus}
         routesEnabled={routesEnabled}
         selectedHexId={selectedHexId}
         routesCount={map.routesCount}

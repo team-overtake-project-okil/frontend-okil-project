@@ -185,33 +185,31 @@ export default function DebugSearch({
           {modes.find((item) => item[0] === mode)?.[1]}
           <ChevronDownIcon />
         </button>
-        {menuOpen && (
-          <div className="debug-mode-menu" role="menu" aria-label="Пошук за">
-            {modes.map(([key, title, description]) => (
-              <button
-                key={key}
-                type="button"
-                role="menuitemradio"
-                aria-checked={mode === key}
-                onClick={() => {
-                  request.current?.abort();
-                  setMode(key);
-                  setValue("");
-                  setError("");
-                  setMatches([]);
-                  setBusy(false);
-                  setMenuOpen(false);
-                }}
-              >
-                <span>
-                  <strong>{title}</strong>
-                  <small>{description}</small>
-                </span>
-                {mode === key && <CheckIcon />}
-              </button>
-            ))}
-          </div>
-        )}
+        <div className="debug-mode-menu" role="menu" aria-label="Пошук за" hidden={!menuOpen} inert={!menuOpen}>
+          {modes.map(([key, title, description]) => (
+            <button
+              key={key}
+              type="button"
+              role="menuitemradio"
+              aria-checked={mode === key}
+              onClick={() => {
+                request.current?.abort();
+                setMode(key);
+                setValue("");
+                setError("");
+                setMatches([]);
+                setBusy(false);
+                setMenuOpen(false);
+              }}
+            >
+              <span>
+                <strong>{title}</strong>
+                <small>{description}</small>
+              </span>
+              {mode === key && <CheckIcon />}
+            </button>
+          ))}
+        </div>
       </div>
     </div>
   );

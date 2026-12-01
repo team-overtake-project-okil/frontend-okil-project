@@ -288,7 +288,7 @@ describe("rating weights & hexagon details API integration", () => {
     await user.click(screen.getByRole("button", { name: "Select primary hex" }));
     expect(await screen.findByText("70")).toBeTruthy();
 
-    await user.click(screen.getByRole("button", { name: "Пріоритети" }));
+    await user.click(screen.getByRole("button", { name: "Розгорнути" }));
     expect(screen.getByText("Пріоритети застосовано")).toBeTruthy();
 
     // Adjust sliders for Здоров'я (80 -> weight 4) and Освіта (60 -> weight 3), disable Спорт (weight 0).
@@ -394,7 +394,7 @@ describe("rating weights & hexagon details API integration", () => {
     const mapLayer = screen.getByTestId("map-layer");
     expect(mapLayer.getAttribute("data-routes")).toBe("null");
 
-    await user.click(screen.getByRole("button", { name: "Пріоритети" }));
+    await user.click(screen.getByRole("button", { name: "Розгорнути" }));
     await user.click(screen.getByRole("button", { name: "Обрати" }));
     const picker = within(
       screen.getByRole("dialog", { name: "Куди ви найчастіше їздите?" }),
@@ -402,12 +402,6 @@ describe("rating weights & hexagon details API integration", () => {
     await user.click(picker.getByRole("button", { name: /Часто в центрі/ }));
     await user.click(picker.getByRole("button", { name: "Використати набір" }));
 
-    expect(mapLayer.getAttribute("data-routes")).toBe("null");
-    expect(
-      getRequestsByPath(fetchMock, `/hexagons/${PRIMARY_HEX_ID}`),
-    ).toHaveLength(1);
-
-    await user.click(screen.getByRole("button", { name: "Застосувати" }));
     await waitFor(() =>
       expect(mapLayer.getAttribute("data-routes")).toBe(
         JSON.stringify(SAMPLE_ROUTES),
@@ -502,12 +496,11 @@ describe("rating weights & hexagon details API integration", () => {
     renderMap();
 
     // 1. Initial GET /hexagons loading state + no hexagon selected
-    expect(screen.getByRole("status").textContent).toContain(
-      "Завантажуємо оцінки…",
-    );
+    const canvas = screen.getByTestId("map-layer").closest(".map-canvas");
+    expect(canvas?.getAttribute("aria-busy")).toBe("true");
     expect(screen.queryByRole("button", { name: "Категорії" })).toBeNull();
     expect(
-      screen.queryByRole("button", { name: "Запитати за цей гексагон" }),
+      screen.queryByRole("button", { name: "Додати в чат" }),
     ).toBeNull();
     expect(
       getRequestsByPath(fetchMock, `/hexagons/${PRIMARY_HEX_ID}`),
@@ -526,7 +519,7 @@ describe("rating weights & hexagon details API integration", () => {
     });
 
     await waitFor(() =>
-      expect(screen.queryByText("Завантажуємо оцінки…")).toBeNull(),
+      expect(canvas?.getAttribute("aria-busy")).toBe("false"),
     );
     expect(screen.getByTestId("map-layer").getAttribute("data-ratings")).toBe(
       JSON.stringify([{ h3_id: PRIMARY_HEX_ID, overall_rating: 76 }]),
@@ -539,13 +532,9 @@ describe("rating weights & hexagon details API integration", () => {
     expect(
       screen.getByRole("status", { name: "Завантаження оцінки" }),
     ).toBeTruthy();
-    expect(
-      (
-        screen.getByRole("button", {
-          name: "Запитати за цей гексагон",
-        }) as HTMLButtonElement
-      ).disabled,
-    ).toBe(true);
+    expect(screen.queryByRole("button", { name: "Додати в чат" })).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Розгорнути" }));
+    expect((screen.getByRole("button", { name: "Додати в чат" }) as HTMLButtonElement).disabled).toBe(true);
 
     await user.click(screen.getByRole("button", { name: "Категорії" }));
     expect(
@@ -575,11 +564,10 @@ describe("rating weights & hexagon details API integration", () => {
     );
 
     // 4. Updating state while new weights are fetching retains previous map data
-    await user.click(screen.getByRole("button", { name: "Пріоритети" }));
     fireEvent.change(getCategorySlider("Здоров'я"), { target: { value: "100" } });
     await user.click(screen.getByRole("button", { name: "Застосувати" }));
 
-    expect(await screen.findByText("Оновлюємо оцінки…")).toBeTruthy();
+    await waitFor(() => expect(canvas?.getAttribute("aria-busy")).toBe("true"));
     expect(screen.getByTestId("map-layer").getAttribute("data-ratings")).toBe(
       JSON.stringify([{ h3_id: PRIMARY_HEX_ID, overall_rating: 76 }]),
     );
@@ -591,7 +579,7 @@ describe("rating weights & hexagon details API integration", () => {
     });
 
     await waitFor(() =>
-      expect(screen.queryByText("Оновлюємо оцінки…")).toBeNull(),
+      expect(canvas?.getAttribute("aria-busy")).toBe("false"),
     );
     expect(screen.getByTestId("map-layer").getAttribute("data-ratings")).toBe(
       JSON.stringify([{ h3_id: PRIMARY_HEX_ID, overall_rating: 91 }]),

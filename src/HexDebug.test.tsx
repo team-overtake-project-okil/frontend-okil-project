@@ -7,6 +7,7 @@ import { fetcher } from "./lib/fetcher";
 import type { Dot } from "./DebugMap";
 vi.stubGlobal("PointerEvent", MouseEvent);
 vi.spyOn(window, "scrollTo").mockImplementation(() => {});
+Object.defineProperty(HTMLElement.prototype, "scrollTo", { configurable: true, value: vi.fn() });
 vi.mock("./lib/fetcher", () => ({ fetcher: vi.fn() }));
 vi.mock("./DebugMap", () => ({
   default: ({
@@ -108,7 +109,7 @@ it("shows contributing POIs from every page and filters the map and list togethe
   expect(screen.queryByText("Маркер POI 1")).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "Пріоритети" }));
   expect(
-    screen.getByRole("complementary", { name: "Персональна оцінка" }),
+    screen.getByRole("complementary", { name: "Пріоритети" }),
   ).toBeDefined();
   expect(
     screen.getByRole("complementary", { name: "Оцінка гексагону" }),
@@ -120,6 +121,7 @@ it("shows contributing POIs from every page and filters the map and list togethe
   fireEvent.click(screen.getByRole("button", { name: "Застосувати" }));
   expect(await screen.findByRole("button", { name: "POI 2" })).toBeDefined();
   fireEvent.click(screen.getByRole("button", { name: "Вигляд" }));
+  expect(screen.queryByRole("button", { name: "Вигляд" })).toBeNull();
   fireEvent.click(screen.getByRole("switch", { name: "Усі POI на карті" }));
   expect(await screen.findByText("Маркер POI 5")).toBeDefined();
   expect(screen.getByText("Маркер POI 4")).toBeDefined();

@@ -4,6 +4,7 @@ import { cellToBoundary, cellToLatLng, polygonToCells } from "h3-js";
 import cityBoundary from "../../data/lviv-city.json";
 import { H3_RES, coordsToH3 } from "../../lib/h3";
 import type { Hexagon } from "../../lib/hexagonRating";
+import { SKELETON_PHASE_COUNT } from "./ratingsSkeleton";
 
 export const LVIV_LAT = 49.8429;
 export const LVIV_LNG = 24.0316;
@@ -36,8 +37,21 @@ for (const [lng, lat] of cityBoundary.coordinates[0]) {
   cityBounds.extend([lng, lat]);
 }
 
+export function ratingsSkeletonPhase(lat: number, lng: number) {
+  const x = (lng - LVIV_LNG) * 38;
+  const y = (lat - LVIV_LAT) * 58;
+  // Bend the phase across the grid so cells change in soft, irregular patches.
+  const phase = 0.5 + 0.27 * Math.sin(x + 0.9 * Math.cos(y)) +
+    0.2 * Math.cos(y - 0.8 * Math.sin(x));
+  return Math.floor(phase * SKELETON_PHASE_COUNT);
+}
+
 // Administrative boundary of the city of Lviv (OSM relation 2032280).
-const lvivCellIds = polygonToCells(cityBoundary.coordinates, H3_RES, true);
+const lvivCells = polygonToCells(cityBoundary.coordinates, H3_RES, true).map((id) => {
+  const [lat, lng] = cellToLatLng(id);
+  const skeletonPhase = ratingsSkeletonPhase(lat, lng);
+  return { id, skeletonPhase, boundary: cellToBoundary(id, true) };
+});
 
 function overallScore(hex: Hexagon) {
   return hex.overall_rating;
@@ -47,18 +61,17 @@ export function lvivHexes(hexagons: Hexagon[]) {
   const scoreById = new Map(
     hexagons.map((hex) => [hex.h3_id, overallScore(hex)] as const),
   );
-  const ids = new Set<string>(lvivCellIds);
 
   return {
     type: "FeatureCollection" as const,
-    features: [...ids].map((id) => {
+    features: lvivCells.map(({ id, skeletonPhase, boundary }) => {
       const score = scoreById.get(id);
       return {
         type: "Feature" as const,
-        properties: score === undefined ? { id } : { id, score },
+        properties: { id, skeletonPhase, ...(score === undefined ? {} : { score }) },
         geometry: {
           type: "Polygon" as const,
-          coordinates: [cellToBoundary(id, true)],
+        coordinates: [boundary],
         },
       };
     }),

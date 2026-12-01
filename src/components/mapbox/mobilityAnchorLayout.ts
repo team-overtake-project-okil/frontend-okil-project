@@ -1,6 +1,6 @@
-import type { MobilityAnchor } from "../../lib/mobilityAnchors";
+import type { MobilityAnchorMarker } from "../../lib/mobilityAnchors";
 
-export type ProjectedAnchor = { anchor: MobilityAnchor; x: number; y: number };
+export type ProjectedAnchor = { anchor: MobilityAnchorMarker; x: number; y: number };
 
 // Group by screen distance so nearby buildings separate naturally as the map zooms in.
 export function groupAnchorPositions(

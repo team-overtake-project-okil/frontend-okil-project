@@ -93,7 +93,7 @@ it("keeps a contextual next prompt from the completed answer and from restored h
   expect(screen.getByText("Жива відповідь AI").closest(".chat-turn")?.getAttribute("data-next-prompt")).toBe(
     "Які категорії оцінює OKIL?",
   );
-  expect(screen.getByRole("button", { name: "Підставити запитання: Які категорії оцінює OKIL?" })).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Надіслати підказку: Які категорії оцінює OKIL?" })).toBeTruthy();
 
   socket.event({
     type: "answer.completed",
@@ -102,7 +102,7 @@ it("keeps a contextual next prompt from the completed answer and from restored h
     nextPrompt: { text: "не рядок" },
   });
   expect(screen.getByText("Жива відповідь AI").closest(".chat-turn")?.hasAttribute("data-next-prompt")).toBe(false);
-  expect(screen.queryByRole("button", { name: /Підставити запитання/ })).toBeNull();
+  expect(screen.queryByRole("button", { name: /Надіслати підказку/ })).toBeNull();
 
   socket.event({
     type: "session.ready",
@@ -121,10 +121,23 @@ it("keeps a contextual next prompt from the completed answer and from restored h
     "Які місця є в цій ділянці?",
   );
   expect(screen.getByText("Звичайна відповідь").closest(".chat-turn")?.hasAttribute("data-next-prompt")).toBe(false);
-  expect(screen.queryByRole("button", { name: /Підставити запитання/ })).toBeNull();
+  expect(screen.queryByRole("button", { name: /Надіслати підказку/ })).toBeNull();
 });
 
-it("fills the composer from the latest follow-up and hides it while a draft or request is in progress", () => {
+it("sends a welcome suggestion immediately and leaves the composer empty", () => {
+  const socket = mount();
+  const question = "Що означають оцінки категорій?";
+
+  fireEvent.click(screen.getByRole("button", { name: question }));
+
+  expect(JSON.parse(socket.send.mock.calls[1][0])).toMatchObject({
+    type: "message.send",
+    text: question,
+  });
+  expect((screen.getByLabelText("Твоє запитання") as HTMLTextAreaElement).value).toBe("");
+});
+
+it("sends the latest follow-up immediately and hides it while a draft or request is in progress", () => {
   const socket = mount();
   const ask = (question: string) => {
     fireEvent.change(screen.getByLabelText("Твоє запитання"), { target: { value: question } });
@@ -138,24 +151,27 @@ it("fills the composer from the latest follow-up and hides it while a draft or r
     text: "Перша відповідь",
     nextPrompt: "Стара підказка",
   });
-  expect(screen.getByRole("button", { name: "Підставити запитання: Стара підказка" })).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Надіслати підказку: Стара підказка" })).toBeTruthy();
   const second = ask("Друге");
-  expect(screen.queryByRole("button", { name: /Підставити запитання/ })).toBeNull();
+  expect(screen.queryByRole("button", { name: /Надіслати підказку/ })).toBeNull();
   socket.event({
     type: "answer.completed",
     requestId: second,
     text: "Друга відповідь",
     nextPrompt: "Нова підказка",
   });
-  expect(screen.queryByRole("button", { name: "Підставити запитання: Стара підказка" })).toBeNull();
-  fireEvent.click(screen.getByRole("button", { name: "Підставити запитання: Нова підказка" }));
+  expect(screen.queryByRole("button", { name: "Надіслати підказку: Стара підказка" })).toBeNull();
   const input = screen.getByLabelText("Твоє запитання") as HTMLTextAreaElement;
-  expect(input.value).toBe("Нова підказка");
-  expect(screen.queryByRole("button", { name: /Підставити запитання/ })).toBeNull();
-  fireEvent.change(input, { target: { value: "" } });
-  expect(screen.getByRole("button", { name: "Підставити запитання: Нова підказка" })).toBeTruthy();
   fireEvent.change(input, { target: { value: "Своє" } });
-  expect(screen.queryByRole("button", { name: /Підставити запитання/ })).toBeNull();
+  expect(screen.queryByRole("button", { name: /Надіслати підказку/ })).toBeNull();
+  fireEvent.change(input, { target: { value: "" } });
+  fireEvent.click(screen.getByRole("button", { name: "Надіслати підказку: Нова підказка" }));
+  expect(JSON.parse(socket.send.mock.calls.at(-1)![0])).toMatchObject({
+    type: "message.send",
+    text: "Нова підказка",
+  });
+  expect(input.value).toBe("");
+  expect(screen.queryByRole("button", { name: /Надіслати підказку/ })).toBeNull();
 });
 
 it("includes the attached hex in the message for the server's DB context", () => {
@@ -179,9 +195,29 @@ it("shows a client-readable failure and allows another request", () => {
   fireEvent.click(screen.getByRole("button", { name: "Надіслати запитання" }));
   const sent = JSON.parse(socket.send.mock.calls[1][0]);
   socket.event({ type: "error", requestId: sent.requestId, code: "ai_failed", message: "AI тимчасово недоступний" });
-  expect(screen.getByText("AI тимчасово недоступний")).toBeTruthy();
+  const failedTurn = screen.getByText("OKIL").closest(".chat-turn");
+  expect(failedTurn).not.toBeNull();
+  expect(within(failedTurn as HTMLElement).getByRole("status").textContent).toBe("AI тимчасово недоступний");
+  expect(screen.queryByText("Запитай про місто")).toBeNull();
   fireEvent.change(screen.getByLabelText("Твоє запитання"), { target: { value: "Спроба знову" } });
   expect((screen.getByRole("button", { name: "Надіслати запитання" }) as HTMLButtonElement).disabled).toBe(false);
+});
+
+it("does not restore a follow-up after the next request fails", () => {
+  const socket = mount();
+  const input = screen.getByLabelText("Твоє запитання");
+  const send = screen.getByRole("button", { name: "Надіслати запитання" });
+  fireEvent.change(input, { target: { value: "Перше запитання" } });
+  fireEvent.click(send);
+  const first = JSON.parse(socket.send.mock.calls[1][0]);
+  const prompt = "А що з транспортом?";
+  socket.event({ type: "answer.completed", requestId: first.requestId, text: "Перша відповідь", nextPrompt: prompt });
+  const followUp = { name: `Надіслати підказку: ${prompt}` };
+  fireEvent.click(screen.getByRole("button", followUp));
+  const second = JSON.parse(socket.send.mock.calls[2][0]);
+  socket.event({ type: "error", requestId: second.requestId, code: "ai_failed", message: "Помилка відповіді" });
+  expect(within(screen.getByRole("log")).getByText(prompt)).toBeTruthy();
+  expect(screen.queryByRole("button", followUp)).toBeNull();
 });
 
 it("restores a session and opens a new one when it expired", () => {
@@ -207,19 +243,19 @@ function beginClear(socket: Socket) {
 
 it("shows the clear button after the first AI answer, including restored history", () => {
   const socket = mount();
-  expect(screen.queryByRole("button", { name: "Очистити чат" })).toBeNull();
-  expect(document.querySelector(".chat-history-toolbar")).toBeNull();
+  expect(screen.queryByRole("button", { name: "Видалити чат" })).toBeNull();
+  expect(document.querySelector(".chat-history-anchor")).toBeNull();
   fireEvent.change(screen.getByLabelText("Твоє запитання"), { target: { value: "Що таке OKIL?" } });
   fireEvent.click(screen.getByRole("button", { name: "Надіслати запитання" }));
   const sent = JSON.parse(socket.send.mock.calls.at(-1)![0]);
-  expect(screen.queryByRole("button", { name: "Очистити чат" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "Видалити чат" })).toBeNull();
   socket.event({ type: "answer.completed", requestId: sent.requestId, text: "Відповідь AI" });
-  const button = screen.getByRole("button", { name: "Очистити чат" }) as HTMLButtonElement;
+  const button = screen.getByRole("button", { name: "Видалити чат" }) as HTMLButtonElement;
   expect(button.disabled).toBe(false);
   socket.event({ type: "session.ready", sessionToken: "empty-session", history: [] });
-  expect(screen.queryByRole("button", { name: "Очистити чат" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "Видалити чат" })).toBeNull();
   restoreHistory(socket);
-  const restoredButton = screen.getByRole("button", { name: "Очистити чат" }) as HTMLButtonElement;
+  const restoredButton = screen.getByRole("button", { name: "Видалити чат" }) as HTMLButtonElement;
   expect(restoredButton.disabled).toBe(false);
   act(() => socket.onclose?.());
   expect(restoredButton.disabled).toBe(true);
@@ -229,9 +265,9 @@ it("lets the user cancel with Escape without clearing history or closing the cha
   const user = userEvent.setup();
   const socket = mount();
   restoreHistory(socket);
-  await user.click(screen.getByRole("button", { name: "Очистити чат" }));
-  const dialog = screen.getByRole("alertdialog", { name: "Очистити історію чату?" });
-  await waitFor(() => expect(document.activeElement).toBe(within(dialog).getByRole("button", { name: "Залишити чат" })));
+  await user.click(screen.getByRole("button", { name: "Видалити чат" }));
+  const dialog = screen.getByRole("alertdialog", { name: "Видалити історію чату?" });
+  await waitFor(() => expect(document.activeElement).toBe(within(dialog).getByRole("button", { name: "Скасувати" })));
   await user.keyboard("{Escape}");
   await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
   expect(socket.send).toHaveBeenCalledTimes(1);
@@ -243,22 +279,28 @@ it("confirms from the default UI, preserves history on error, and clears after r
   const user = userEvent.setup();
   const socket = mount();
   restoreHistory(socket);
-  await user.click(screen.getByRole("button", { name: "Очистити чат" }));
+  await user.click(screen.getByRole("button", { name: "Видалити чат" }));
   expect(socket.send).toHaveBeenCalledTimes(1);
-  await user.click(screen.getByRole("button", { name: "Очистити" }));
+  await user.click(screen.getByRole("button", { name: "Видалити" }));
   const sent = JSON.parse(socket.send.mock.calls.at(-1)![0]);
   expect(sent.type).toBe("session.clear");
-  expect((screen.getByRole("button", { name: "Очищуємо…" }) as HTMLButtonElement).disabled).toBe(true);
+  expect((screen.getByRole("button", { name: "Видаляємо…" }) as HTMLButtonElement).disabled).toBe(true);
   await act(async () => socket.event({ type: "error", requestId: sent.requestId, code: "storage_unavailable", message: "Не вдалося видалити історію" }));
-  expect(within(screen.getByRole("alertdialog")).getByRole("alert").textContent).toContain("Не вдалося видалити історію");
+  expect(screen.queryByRole("alertdialog")).toBeNull();
+  expect(screen.getByText("Зв'язок втрачено.")).toBeTruthy();
   expect(screen.getByText("Стара відповідь")).toBeTruthy();
-  await user.click(screen.getByRole("button", { name: "Очистити" }));
-  const retry = JSON.parse(socket.send.mock.calls.at(-1)![0]);
-  await act(async () => socket.event({ type: "session.cleared", requestId: retry.requestId, deleted: true }));
+  await user.click(screen.getByRole("button", { name: "Повторити спробу" }));
+  const reconnected = Socket.instances.at(-1)!;
+  act(() => reconnected.onopen?.());
+  restoreHistory(reconnected);
+  await user.click(screen.getByRole("button", { name: "Видалити чат" }));
+  await user.click(screen.getByRole("button", { name: "Видалити" }));
+  const retry = JSON.parse(reconnected.send.mock.calls.at(-1)![0]);
+  await act(async () => reconnected.event({ type: "session.cleared", requestId: retry.requestId, deleted: true }));
   await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
   expect(screen.queryByText("Стара відповідь")).toBeNull();
-  expect(screen.queryByRole("button", { name: "Очистити чат" })).toBeNull();
-  expect(document.querySelector(".chat-history-toolbar")).toBeNull();
+  expect(screen.queryByRole("button", { name: "Видалити чат" })).toBeNull();
+  expect(document.querySelector(".chat-history-anchor")).toBeNull();
   expect(screen.getByText("Запитай про місто")).toBeTruthy();
   expect(sessionStorage.getItem("okil.chat.token")).toBeNull();
 });
@@ -314,11 +356,7 @@ it("preserves history and token on deletion failure and exposes an error for ret
   expect(controls.clearing).toBe(false);
   expect(screen.getByText("Стара відповідь")).toBeTruthy();
   expect(sessionStorage.getItem("okil.chat.token")).toBe("old-token");
-  act(() => { void controls.confirm(); });
-  const retry = JSON.parse(socket.send.mock.calls.at(-1)![0]);
-  expect(retry.requestId).not.toBe(sent.requestId);
-  await act(async () => socket.event({ type: "session.cleared", requestId: retry.requestId, deleted: false }));
-  expect(screen.queryByText("Стара відповідь")).toBeNull();
+  expect(controls.confirmationRequired).toBe(false);
 });
 
 it("rejects a pending clear on disconnect without losing local history", async () => {

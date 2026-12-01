@@ -9,6 +9,9 @@ import SlidersHorizontal from "../../icons/adjustments-horizontal";
 import { AddressSearch } from "../address/AddressSearch";
 import type { AddressSuggestion } from "../../services/geocoding";
 
+// Re-enable once hexagon and destination routes use matching segment geometry.
+const showHexagonRoutesToggle = false;
+
 interface MapToolbarProps {
   chatOpen: boolean;
   onToggleChat: () => void;
@@ -46,76 +49,76 @@ export function MapToolbar({
 }: MapToolbarProps) {
   return (
     <div className="map-toolbar">
-      {!expanded && (
-        <div className="inline-map-info">
-          <div className="inline-map-title">Індекс комфорту, Львів</div>
-          <div className="inline-text">
-            Оберіть комірку, щоб побачити деталі
-          </div>
-        </div>
-      )}
       <AddressSearch
         selectedAddress={searchedLocation}
         onLocationChange={onAddressChange}
       />
-      <button
-        ref={toggleRef}
-        className="secondary-button"
-        aria-expanded={panelOpen}
-        aria-controls="weights-panel"
-        onClick={onTogglePanel}
-      >
-        <SlidersHorizontal aria-hidden="true" />
-        <span className="priorities-label">
-          Пріоритети
-          <span
-            className={`priorities-mark ${dirty ? "is-on" : ""}`}
-            aria-hidden={dirty ? undefined : true}
-            aria-label={dirty ? "Є незастосовані зміни" : undefined}
-          >
-            <span>
-              <span className="priorities-mark-dot">•</span>
+      {!panelOpen && (
+        <button
+          ref={toggleRef}
+          className="secondary-button"
+          aria-expanded={false}
+          aria-controls="weights-panel"
+          onClick={onTogglePanel}
+        >
+          <SlidersHorizontal aria-hidden="true" />
+          <span className="priorities-label">
+            Пріоритети
+            <span
+              className={`priorities-mark ${dirty ? "is-on" : ""}`}
+              aria-hidden={dirty ? undefined : true}
+              aria-label={dirty ? "Є незастосовані зміни" : undefined}
+            >
+              <span>
+                <span className="priorities-mark-dot">•</span>
+              </span>
             </span>
           </span>
-        </span>
-      </button>
-      <button
-        type="button"
-        className="map-chat-toggle"
-        aria-pressed={chatOpen}
-        aria-controls="okil-chat"
-        onClick={onToggleChat}
-      >
-        <ChatBubbleLeftRightIcon aria-hidden="true" />
-        <span>Помічник Окіл</span>
-      </button>
-      <button
-        type="button"
-        className="map-compare-toggle"
-        aria-expanded={comparisonActive}
-        onClick={onToggleComparisonPanel}
-      >
-        <CompareHexagonsIcon aria-hidden="true" />
-        <span>Порівняти ділянки</span>
-      </button>
-      <label className="route-toggle">
-        <input
-          type="checkbox"
-          checked={routesEnabled}
-          onChange={(event) => onRoutesChange(event.target.checked)}
-        />{" "}
-        <BusIcon aria-hidden="true" /> Маршрути транспорту
-      </label>
+        </button>
+      )}
+      {expanded && (
+        <>
+          <button
+            type="button"
+            className="map-chat-toggle"
+            aria-pressed={chatOpen}
+            aria-controls="okil-chat"
+            onClick={onToggleChat}
+          >
+            <ChatBubbleLeftRightIcon aria-hidden="true" />
+            <span>Помічник Okil</span>
+          </button>
+          <button
+            type="button"
+            className="map-compare-toggle"
+            aria-expanded={comparisonActive}
+            onClick={onToggleComparisonPanel}
+          >
+            <CompareHexagonsIcon aria-hidden="true" />
+            <span>Порівняти</span>
+          </button>
+        </>
+      )}
+      {showHexagonRoutesToggle && (
+        <label className="route-toggle">
+          <input
+            type="checkbox"
+            checked={routesEnabled}
+            onChange={(event) => onRoutesChange(event.target.checked)}
+          />{" "}
+          <BusIcon aria-hidden="true" /> Маршрути
+        </label>
+      )}
       <button
         ref={expandRef}
         className={`expand-map-button ${expanded ? "map-exit" : ""}`}
-        aria-label={expanded ? "Повернутися до сторінки" : "Розгорнути карту"}
-        title={expanded ? "Повернутися до сторінки" : "Розгорнути карту"}
+        aria-label={expanded ? "Повернутися до сторінки" : "Розгорнути"}
+        title={expanded ? "Повернутися до сторінки" : "Розгорнути"}
         aria-expanded={expanded}
         onClick={onToggleExpanded}
       >
         {expanded ? <Minimize2 /> : <Expand />}{" "}
-        {!expanded && "Розгорнути карту"}
+        {!expanded && "Розгорнути"}
       </button>
     </div>
   );

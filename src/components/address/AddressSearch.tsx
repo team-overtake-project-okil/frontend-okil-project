@@ -1,5 +1,6 @@
 import { addressHintStart, useAddressHint } from "../../lib/useAddressHint";
-import { useId } from "react";
+import { useId, type ReactNode } from "react";
+import { AnimatePresence, motion, useIsPresent, useReducedMotion } from "motion/react";
 import ArrowRight from "../../icons/arrow-right";
 import SearchIcon from "../../icons/search";
 import ClearInput from "../../icons/clear-input";
@@ -12,6 +13,24 @@ interface AddressSearchProps {
   variant?: "map" | "hero";
   formId?: string;
   onEmptySubmit?: () => void;
+}
+
+function AddressResults({ children }: { children: ReactNode }) {
+  const present = useIsPresent();
+  const reducedMotion = useReducedMotion();
+  return (
+    <motion.div
+      className="address-results absolute top-full left-0 z-50 w-full overflow-hidden"
+      inert={!present}
+      aria-hidden={!present}
+      initial={{ opacity: 0, y: -5, clipPath: "inset(0 0 100% 0 round 0 0 24px 24px)" }}
+      animate={{ opacity: 1, y: 0, clipPath: "inset(0 0 0% 0 round 0 0 24px 24px)" }}
+      exit={{ opacity: 0, y: -4, clipPath: "inset(0 0 100% 0 round 0 0 24px 24px)" }}
+      transition={{ duration: reducedMotion ? 0 : present ? 0.23 : 0.16, ease: [0.22, 0.8, 0.25, 1] }}
+    >
+      {children}
+    </motion.div>
+  );
 }
 
 export function AddressSearch({
@@ -40,7 +59,11 @@ export function AddressSearch({
     onFocus,
     onBlur,
     clear,
-  } = useAddressSearch({ onLocationChange, selectedAddress });
+  } = useAddressSearch({
+    onLocationChange,
+    selectedAddress,
+    confirmFirstOnSubmit: variant === "hero",
+  });
 
   useAddressHint(inputRef, variant === "hero" && !value);
 
@@ -76,6 +99,7 @@ export function AddressSearch({
   return (
     <form
       id={formId}
+      aria-busy={isLoading}
       onSubmit={(event) => submit(event, onEmptySubmit)}
       data-search-small
       data-search-variant={variant}
@@ -89,12 +113,20 @@ export function AddressSearch({
         Повна назва вулиці та номер будинку
       </label>
       <div
-        className={`address-search-panel relative w-full ${variant === "map" ? "max-w-100" : ""} ${isOpen ? "is-open" : ""}`}
+        className={`address-search-panel relative w-full ${variant === "map" ? "max-w-100" : ""}`}
       >
         <div
           className="address-search-field flex w-full items-center gap-2 px-3 py-2"
         >
-          <SearchIcon className="size-4 shrink-0 text-zinc-500" />
+          <span
+            key={selectedAddress?.id ?? "search"}
+            className="address-search-icon size-4 shrink-0"
+            data-searching={isLoading}
+            data-selected={Boolean(selectedAddress)}
+            aria-hidden="true"
+          >
+            <SearchIcon className="size-4" />
+          </span>
           <input
             ref={inputRef}
             id={inputId}
@@ -126,7 +158,7 @@ export function AddressSearch({
               type="button"
               onClick={clear}
               aria-label="Очистити адресу"
-              className="shrink-0 text-[#8E8E93] transition-opacity hover:opacity-70"
+              className="address-clear shrink-0 text-[#8E8E93] hover:opacity-70"
             >
               <ClearInput className="size-4" />
             </button>
@@ -137,76 +169,78 @@ export function AddressSearch({
             </button>
           )}
         </div>
-        {isOpen && (
-          <div className="address-results absolute top-full left-0 z-50 w-full overflow-hidden">
-            <div
-              id={`${inputId}-list`}
-              role="listbox"
-              aria-label="Знайдені адреси"
-            >
-              {!isLoading &&
-                !error &&
-                suggestions.map((item, index) => (
-                  <div
-                    key={item.id}
-                    id={`${inputId}-option-${index}`}
-                    role="option"
-                    aria-selected={activeIndex === index}
-                    onMouseDown={(event) => event.preventDefault()}
-                    onClick={() => void selectSuggestion(item)}
-                    className={`cursor-pointer border-b border-gray-50 px-4 py-2.5 text-left text-sm hover:bg-gray-50 ${activeIndex === index ? "bg-blue-50 text-blue-700" : "text-black"}`}
-                  >
-                    {item.address}
-                    {!item.isComplete && (
-                      <div className="inline-text block text-xs text-zinc-500">
-                        Додайте номер будинку
-                      </div>
-                    )}
-                  </div>
-                ))}
-            </div>
-            {isLoading ? (
+        <AnimatePresence>
+          {isOpen && (
+            <AddressResults key="results">
               <div
-                role="status"
-                className="text-block px-4 py-2.5 text-sm text-zinc-500"
+                id={`${inputId}-list`}
+                role="listbox"
+                aria-label="Знайдені адреси"
               >
-                Пошук адрес…
+                {!isLoading &&
+                  !error &&
+                  suggestions.map((item, index) => (
+                    <div
+                      key={item.id}
+                      id={`${inputId}-option-${index}`}
+                      role="option"
+                      aria-selected={activeIndex === index}
+                      onMouseDown={(event) => event.preventDefault()}
+                      onClick={() => void selectSuggestion(item)}
+                      className={`cursor-pointer border-b border-gray-50 px-4 py-2.5 text-left text-sm hover:bg-gray-50 ${activeIndex === index ? "bg-blue-50 text-blue-700" : "text-black"}`}
+                    >
+                      {item.address}
+                      {!item.isComplete && (
+                        <div className="inline-text block text-xs text-zinc-500">
+                          Додайте номер будинку
+                        </div>
+                      )}
+                    </div>
+                  ))}
               </div>
-            ) : error ? (
-              <div
-                role="alert"
-                className="text-block px-4 py-2.5 text-sm text-red-600"
-              >
-                {error}
-              </div>
-            ) : (
-              suggestions.length === 0 && (
+              {isLoading ? (
                 <div
                   role="status"
                   className="text-block px-4 py-2.5 text-sm text-zinc-500"
                 >
-                  {hasHouse
-                    ? "Адресу не знайдено. Уточніть назву вулиці та номер."
-                    : "Введіть повну назву вулиці та номер будинку"}
+                  Пошук адрес…
                 </div>
-              )
-            )}
-            {variant === "hero" &&
-              !isLoading &&
-              !error &&
-              suggestions.length > 0 && (
-                <div className="border-t border-gray-100 px-4 py-2">
-                  {attribution}
+              ) : error ? (
+                <div
+                  role="alert"
+                  className="text-block px-4 py-2.5 text-sm text-red-600"
+                >
+                  {error}
                 </div>
+              ) : (
+                suggestions.length === 0 && (
+                  <div
+                    role="status"
+                    className="text-block px-4 py-2.5 text-sm text-zinc-500"
+                  >
+                    {hasHouse
+                      ? "Адресу не знайдено. Уточніть назву вулиці та номер."
+                      : "Введіть повну назву вулиці та номер будинку"}
+                  </div>
+                )
               )}
-          </div>
-        )}
+              {variant === "hero" &&
+                !isLoading &&
+                !error &&
+                suggestions.length > 0 && (
+                  <div className="border-t border-gray-100 px-4 py-2">
+                    {attribution}
+                  </div>
+                )}
+            </AddressResults>
+          )}
+        </AnimatePresence>
       </div>
       {validation && (
         <div
           id={`${inputId}-error`}
           role="alert"
-          className="text-block text-xs text-red-600"
+          className="address-validation text-block text-xs text-red-600"
         >
           {validation}
         </div>

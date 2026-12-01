@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { coordsToH3 } from "./lib/h3";
 import { isValidCell } from "h3-js";
@@ -19,6 +19,7 @@ import {
 } from "@heroicons/react/24/outline";
 import { Skeleton } from "./components/ui/skeleton";
 import { TogglerCard } from "./components/map/TogglerCard";
+import { RouteStatus } from "./components/mapbox/RouteStatus";
 import {
   defaultTogglers,
   togglerIds,
@@ -283,6 +284,7 @@ function Inspector({ auth, config }: { auth: string; config: Config }) {
   const [id, setId] = useState(isValidCell(initial) ? initial : "");
   const [viewOpen, setViewOpen] = useState(false);
   const [weightsOpen, setWeightsOpen] = useState(false);
+  const [applyReminder, setApplyReminder] = useState(0);
   const [draft, setDraft] = useState(defaultTogglers);
   const [applied, setApplied] = useState(defaultTogglers);
   const weights = useMemo(() => buildAssessmentWeights(applied), [applied]);
@@ -300,6 +302,9 @@ function Inspector({ auth, config }: { auth: string; config: Config }) {
   const [showAll, setShowAll] = useState(false);
   const [used, setUsed] = useState("true");
   const [tab, setTab] = useState("Точки");
+  const resultsViewport = useRef<HTMLDivElement>(null);
+  const resultsState = useRef<{ loading: boolean; height: number } | null>(null);
+  const resultsAnimation = useRef<Animation | null>(null);
   const [expandedCategory, setExpandedCategory] = useState<{
     hex: string;
     category: string;
@@ -425,6 +430,33 @@ function Inspector({ auth, config }: { auth: string; config: Config }) {
       ),
     [cells.data, category, weightedScoreIndex],
   );
+  const resultsLoading = tab === "Точки" ? points.isFetching : details.isFetching;
+  useLayoutEffect(() => {
+    const viewport = resultsViewport.current;
+    if (!viewport) {
+      resultsAnimation.current?.cancel();
+      resultsAnimation.current = null;
+      resultsState.current = null;
+      return;
+    }
+    const height = viewport.firstElementChild?.getBoundingClientRect().height ?? 0;
+    const previous = resultsState.current;
+    resultsState.current = { loading: resultsLoading, height };
+    if (!previous || previous.loading === resultsLoading || previous.height === height ||
+        typeof viewport.animate !== "function" ||
+        window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+
+    const from = resultsAnimation.current ? viewport.getBoundingClientRect().height : previous.height;
+    resultsAnimation.current?.cancel();
+    const animation = viewport.animate(
+      [{ height: `${from}px` }, { height: `${height}px` }],
+      { duration: 220, easing: "cubic-bezier(0.22, 0.8, 0.25, 1)" },
+    );
+    resultsAnimation.current = animation;
+    animation.onfinish = () => { resultsAnimation.current = null; };
+  });
+  useEffect(() => () => resultsAnimation.current?.cancel(), []);
+
   const mapPoints = useMemo(
     () =>
       (points.data || [])
@@ -452,22 +484,40 @@ function Inspector({ auth, config }: { auth: string; config: Config }) {
     [focus, details.data],
   );
   const d = details.data;
+  const ratingsLoading = cells.isFetching || (!category && weightedRatings.isFetching);
+  const ratingsFailed = cells.isError || (!category && weightedRatings.isError);
   return (
     <main
       className={`hex-debug ${viewOpen || weightsOpen ? "debug-view-open" : ""}`}
     >
       <header className="debug-header">
-        <button
-          className="debug-toolbar-button"
-          aria-expanded={viewOpen}
-          onClick={() => {
-            setViewOpen(!viewOpen);
-            setWeightsOpen(false);
-          }}
-        >
-          <Squares2X2Icon />
-          Вигляд
-        </button>
+        {!viewOpen && (
+          <button
+            className="debug-toolbar-button"
+            type="button"
+            aria-expanded={false}
+            onClick={() => {
+              setViewOpen(true);
+              setWeightsOpen(false);
+            }}
+          >
+            <Squares2X2Icon aria-hidden="true" />
+            Вигляд
+          </button>
+        )}
+        {!weightsOpen && (
+          <button
+            className="debug-priorities debug-toolbar-button"
+            aria-expanded={false}
+            onClick={() => {
+              setWeightsOpen(true);
+              setViewOpen(false);
+            }}
+          >
+            <SlidersHorizontal aria-hidden="true" />
+            Пріоритети
+          </button>
+        )}
         <DebugSearch
           onSelect={select}
           auth={auth}
@@ -478,172 +528,191 @@ function Inspector({ auth, config }: { auth: string; config: Config }) {
             selectPoint(point);
           }}
         />
-        <button
-          className="debug-priorities debug-toolbar-button"
-          aria-expanded={weightsOpen}
-          onClick={() => {
-            setWeightsOpen(!weightsOpen);
-            setViewOpen(false);
-          }}
-        >
-          <SlidersHorizontal aria-hidden="true" />
-          Пріоритети
-        </button>
       </header>
       <section className="debug-workspace">
         <div className="debug-map-area">
           <DebugMap
             cells={cells.data || noCells}
             scores={scores}
+            ratingsLoading={ratingsLoading}
             difference={false}
             selected={id}
             dots={showAll ? globalDots : mapPoints}
             focus={focusedPoint}
             onPointSelect={showAll ? selectPoint : setFocus}
-            onSelect={select}
+            onSelect={(hexId) => {
+              if (dirty) {
+                setViewOpen(false);
+                setWeightsOpen(true);
+                setApplyReminder((current) => current + 1);
+              }
+              select(hexId);
+            }}
             onView={view}
           />
-        </div>
-        {viewOpen && (
-          <DebugView
-            categories={config.categories.map((name) => [
-              name,
-              categoryLabels[name] || name,
-            ])}
-            types={config.types.filter(
-              (type) =>
-                !category ||
-                config.point_types?.some(
-                  (point) => point.type === type && point.category === category,
-                ),
-            )}
-            category={category}
-            pointType={pointType}
-            showAll={showAll}
-            loading={allPoints.isFetching}
-            count={globalDots.length}
-            error={allPoints.error ? message(allPoints.error) : ""}
-            onCategory={(value) => {
-              setCategory(value);
-              setPointType("");
-              setFocus(null);
-            }}
-            onType={(value) => {
-              setPointType(value);
-              setFocus(null);
-            }}
-            onAll={(value) => {
-              setShowAll(value);
-              setFocus(null);
-            }}
-            onClose={() => setViewOpen(false)}
+          <RouteStatus
+            destinationStatus={ratingsLoading || ratingsFailed ? {
+              state: ratingsLoading ? "loading" : "error",
+              message: ratingsLoading
+                ? "Завантажуємо оцінки гексагонів…"
+                : "Не вдалося завантажити оцінки.",
+              onRetry: () => {
+                if (cells.isError) void cells.refetch();
+                if (!category && weightedRatings.isError) void weightedRatings.refetch();
+              },
+            } : undefined}
           />
-        )}
+        </div>
+        <DebugView
+          open={viewOpen}
+          categories={config.categories.map((name) => [
+            name,
+            categoryLabels[name] || name,
+          ])}
+          types={config.types.filter(
+            (type) =>
+              !category ||
+              config.point_types?.some(
+                (point) => point.type === type && point.category === category,
+              ),
+          )}
+          category={category}
+          pointType={pointType}
+          showAll={showAll}
+          loading={allPoints.isFetching}
+          count={globalDots.length}
+          error={allPoints.error ? message(allPoints.error) : ""}
+          onCategory={(value) => {
+            setCategory(value);
+            setPointType("");
+            setFocus(null);
+          }}
+          onType={(value) => {
+            setPointType(value);
+            setFocus(null);
+          }}
+          onAll={(value) => {
+            setShowAll(value);
+            setFocus(null);
+          }}
+          onClose={() => setViewOpen(false)}
+        />
 
-        {weightsOpen && (
-          <aside
-            className="debug-inspector showing-weights weights-panel"
-            aria-label="Персональна оцінка"
-          >
-            <div className="panel-deck">
-              <div className="panel-face weights-face">
-                <div className="panel-heading">
-                  <div>
-                    <p className="debug-eyebrow">Персональна оцінка</p>
-                    <h1>Що для вас важливо</h1>
-                  </div>
+        <aside
+          className="debug-inspector showing-weights weights-panel debug-left-panel"
+          hidden={!weightsOpen}
+          inert={!weightsOpen}
+          aria-label="Пріоритети"
+        >
+          <div className="panel-deck">
+            <div className="panel-face weights-face">
+              <header className="assistant-panel-heading">
+                <SlidersHorizontal aria-hidden="true" />
+                <h2 className="priorities-label">
+                  Пріоритети
+                  <span className={`priorities-mark ${dirty ? "is-on" : ""}`} aria-hidden="true">
+                    <span><span className="priorities-mark-dot">•</span></span>
+                  </span>
+                </h2>
+                <button
+                  type="button"
+                  className="weights-close"
+                  aria-label="Закрити налаштування"
+                  onClick={() => setWeightsOpen(false)}
+                >
+                  <XMarkIcon aria-hidden="true" />
+                </button>
+              </header>
+              <div className="weights-list">
+                {weightLabels.map(([, title], index) => {
+                  const key = togglerIds[index];
+                  return (
+                    <TogglerCard
+                      key={key}
+                      id={key}
+                      title={title}
+                      description={
+                        [
+                          "Зупинки та транспорт",
+                          "Повсякденні послуги",
+                          "Медична інфраструктура",
+                          "Навчальні заклади",
+                          "Місця для відпочинку",
+                          "Спортивна інфраструктура",
+                          "Заклади харчування",
+                          "Завжди враховується",
+                        ][index]
+                      }
+                      locked={lockedTogglerIds.has(key)}
+                      {...draft[key]}
+                      onValueChange={(value) =>
+                        setDraft((current) => ({
+                          ...current,
+                          [key]: { ...current[key], value },
+                        }))
+                      }
+                      onOnChange={(on) =>
+                        setDraft((current) => ({
+                          ...current,
+                          [key]: { ...current[key], on },
+                        }))
+                      }
+                    />
+                  );
+                })}
+              </div>
+              <div className="panel-actions">
+                <div className="text-block" role="status">
+                  {dirty ? "Є незастосовані зміни" : "Пріоритети застосовано"}
+                </div>
+                <div>
                   <button
-                    aria-label="Закрити налаштування"
-                    onClick={() => setWeightsOpen(false)}
+                    className="secondary-button"
+                    onClick={() => {
+                      setDraft(defaultTogglers());
+                      setApplied(defaultTogglers());
+                    }}
                   >
-                    <XMarkIcon />
+                    Скинути
                   </button>
-                </div>
-                <p className="panel-intro">
-                  Змініть важливість категорій. Карта оновиться після
-                  застосування.
-                </p>
-                <div className="weights-list">
-                  {weightLabels.map(([, title], index) => {
-                    const key = togglerIds[index];
-                    return (
-                      <TogglerCard
-                        key={key}
-                        id={key}
-                        title={title}
-                        description={
-                          [
-                            "Зупинки та транспорт",
-                            "Повсякденні послуги",
-                            "Медична інфраструктура",
-                            "Навчальні заклади",
-                            "Місця для відпочинку",
-                            "Спортивна інфраструктура",
-                            "Заклади харчування",
-                            "Завжди враховується",
-                          ][index]
-                        }
-                        locked={lockedTogglerIds.has(key)}
-                        {...draft[key]}
-                        onValueChange={(value) =>
-                          setDraft((current) => ({
-                            ...current,
-                            [key]: { ...current[key], value },
-                          }))
-                        }
-                        onOnChange={(on) =>
-                          setDraft((current) => ({
-                            ...current,
-                            [key]: { ...current[key], on },
-                          }))
-                        }
-                      />
-                    );
-                  })}
-                </div>
-                <div className="panel-actions">
-                  <p role="status">
-                    {dirty ? "Є незастосовані зміни" : "Пріоритети застосовано"}
-                  </p>
-                  <div>
-                    <button
-                      onClick={() => {
-                        setDraft(defaultTogglers());
-                        setApplied(defaultTogglers());
-                      }}
-                    >
-                      Скинути
-                    </button>
-                    <button
-                      className="primary-button"
-                      onClick={() => {
-                        setApplied(draft);
-                        setWeightsOpen(false);
-                      }}
-                    >
-                      Застосувати
-                    </button>
-                  </div>
+                  <button
+                    className="primary-button weights-apply"
+                    data-dirty={dirty}
+                    onClick={() => {
+                      setApplyReminder(0);
+                      setApplied(draft);
+                      setWeightsOpen(false);
+                    }}
+                    data-apply-reminder={dirty && applyReminder > 0}
+                    onAnimationEnd={() => setApplyReminder(0)}
+                  >
+                    Застосувати
+                  </button>
                 </div>
               </div>
             </div>
-          </aside>
-        )}
-        <aside className="debug-inspector" aria-label="Оцінка гексагону">
+          </div>
+        </aside>
+        <aside className="debug-inspector debug-assessment" aria-label="Оцінка гексагону">
           <>
             {!id ? (
               <div className="debug-empty">
-                <h1>Що впливає на оцінку?</h1>
+                <header className="debug-assessment-heading assistant-panel-heading panel-corner-heading">
+                  <SparklesIcon aria-hidden="true" />
+                  <h2>Оцінка гексагону</h2>
+                </header>
                 <p>
-                  Натисніть на гексагон або знайдіть адресу, щоб побачити
-                  враховані POI та їхній внесок.
+                  Оберіть гексагон на карті, щоб побачити його індекс комфорту.
                 </p>
               </div>
             ) : (
               <>
-                <header className="debug-assessment-heading">
+                <header className="debug-assessment-heading assistant-panel-heading panel-corner-heading">
                   <SparklesIcon aria-hidden="true" />
-                  <h1>Оцінка гексагону</h1>
+                  <h2>Оцінка гексагону</h2>
+                  <button type="button" aria-label="Закрити оцінки" onClick={() => select("")}>
+                    <XMarkIcon aria-hidden="true" />
+                  </button>
                 </header>
                 <div className="debug-selection" title={id}>
                   <span>H3</span>
@@ -660,30 +729,26 @@ function Inspector({ auth, config }: { auth: string; config: Config }) {
                 <div className="debug-score-toolbar">
                   {details.isPending || details.isFetching ? (
                     <div
-                      className="debug-score-skeleton"
+                      key={id}
+                      className="debug-score-skeleton assessment-score-result"
                       role="status"
                       aria-label="Завантаження оцінки"
                     >
-                      <Skeleton className="debug-skeleton-number" />
-                      <div>
-                        <Skeleton className="debug-skeleton-caption" />
-                        <Skeleton className="debug-skeleton-caption short" />
+                      <Skeleton className="assessment-placeholder assessment-placeholder-number" />
+                      <div className="assessment-placeholder-caption" aria-hidden="true">
+                        <Skeleton className="assessment-placeholder" />
+                        <Skeleton className="assessment-placeholder" />
+                        <Skeleton className="assessment-placeholder" />
                       </div>
                     </div>
-                  ) : d ? (
-                    <div className="debug-score" aria-label="Індекс комфорту">
-                      <strong>{d.fresh}</strong>
-                      <span>
-                        Індекс
-                        <br />
-                        комфорту
-                        <br />
-                        зі 100
-                      </span>
-                    </div>
                   ) : (
-                    <div className="debug-score">
-                      <strong>—</strong>
+                    <div
+                      key={`${id}:${d?.fresh ?? "--"}`}
+                      className="debug-score assessment-score-result"
+                      aria-label="Індекс комфорту"
+                    >
+                      <strong>{d?.fresh ?? "--"}</strong>
+                      <span>Індекс комфорту<br />зі 100</span>
                     </div>
                   )}
                   <div className="debug-score-controls">
@@ -747,163 +812,169 @@ function Inspector({ auth, config }: { auth: string; config: Config }) {
                     )}
                   </div>
                 </div>
-                {(tab === "Точки" ? points.isFetching : details.isFetching) ? (
-                  <div
-                    className="debug-list-skeleton"
-                    role="status"
-                    aria-label={
-                      tab === "Точки"
-                        ? "Завантаження POI"
-                        : "Завантаження розрахунку"
-                    }
-                  >
-                    {[0, 1, 2].map((index) => (
-                      <div key={index}>
-                        <Skeleton className="debug-skeleton-title" />
-                        <Skeleton className="debug-skeleton-line" />
-                        <Skeleton className="debug-skeleton-line short" />
+                <div ref={resultsViewport} className="debug-assessment-results-viewport">
+                  <div key={tab} className="debug-assessment-results">
+                    {resultsLoading ? (
+                      <div
+                        className="debug-list-skeleton"
+                        role="status"
+                        aria-label={
+                          tab === "Точки"
+                            ? "Завантаження POI"
+                            : "Завантаження розрахунку"
+                        }
+                      >
+                        {[0, 1, 2].map((index) => (
+                          <div key={index} className="assessment-category-skeleton" aria-hidden="true">
+                            <div className="assessment-category-skeleton-heading">
+                              <Skeleton className="assessment-placeholder assessment-placeholder-title" />
+                              <Skeleton className="assessment-placeholder assessment-placeholder-value" />
+                            </div>
+                            <Skeleton className="assessment-placeholder assessment-placeholder-bar" />
+                          </div>
+                        ))}
                       </div>
-                    ))}
-                  </div>
-                ) : (
-                  tab === "Точки" && (
-                    <>
-                      {Array.from(
-                        new Set(mapPoints.map((point) => point.category)),
-                      ).map((name) => (
-                        <DebugAccordion
-                          key={name || "unknown"}
-                          className="debug-point-group"
-                          title={categoryLabels[name] || "Без категорії"}
-                          value={
-                            mapPoints.filter((point) => point.category === name)
-                              .length
-                          }
-                          open={
-                            expandedCategory?.hex === id &&
-                            expandedCategory.category === name
-                          }
-                          onToggle={() => toggleCategory(name)}
-                        >
-                          {mapPoints
-                            .filter((point) => point.category === name)
-                            .map((point) => (
-                              <article
-                                key={point.kind + point.id}
-                                className={
-                                  focus?.kind === point.kind &&
-                                  focus.id === point.id
-                                    ? "is-focused"
-                                    : ""
-                                }
-                              >
-                                <button onClick={() => setFocus(point)}>
-                                  {point.name || point.type}
-                                </button>
-                                <p>
-                                  {point.distance.toFixed(0)} м від центра ·{" "}
-                                  {point.inside
-                                    ? "у гексагоні"
-                                    : "поруч із гексагоном"}
-                                </p>
-                                <p className="debug-point-influence">
-                                  {point.influence}
-                                </p>
-                                <details>
-                                  <summary>Дані POI</summary>
-                                  <p>
-                                    ID {point.id} · {point.type} ·{" "}
-                                    {point.source} #{point.external_id}
-                                  </p>
-                                  <p>
-                                    {point.lat}, {point.lon}
-                                  </p>
-                                  <p>
-                                    {point.h3_id}
-                                    {point.mismatch &&
-                                      " · H3 не збігається з координатами"}
-                                  </p>
-                                </details>
-                              </article>
-                            ))}
-                        </DebugAccordion>
-                      ))}
-                      {points.data && !mapPoints.length && (
-                        <p>За цими фільтрами POI немає.</p>
-                      )}
-                    </>
-                  )
-                )}
-                {tab === "Розрахунок" && d && !details.isFetching && (
-                  <>
-                    {d.categories.fresh
-                      .filter((c) => !category || c.category === category)
-                      .map((c) => (
-                        <DebugAccordion
-                          key={c.category}
-                          className="debug-score-group"
-                          title={categoryLabels[c.category] || c.category}
-                          value={Number(c.score.toFixed(2))}
-                          score={c.score}
-                          open={
-                            expandedCategory?.hex === id &&
-                            expandedCategory.category === c.category
-                          }
-                          onToggle={() => toggleCategory(c.category)}
-                        >
-                          {d.steps
-                            .filter((step) => step.category === c.category)
-                            .map((step) => (
-                              <article key={step.type}>
-                                <b>{step.type}</b>
-                                <p className="debug-point-influence">
-                                  Внесок у категорію —{" "}
-                                  {step.contribution.toFixed(2)} бала.
-                                </p>
-                                <dl className="debug-step-values">
-                                  <div>
-                                    <dt>Бал типу</dt>
-                                    <dd>{step.score.toFixed(2)}</dd>
-                                  </div>
-                                  <div>
-                                    <dt>Вага типу</dt>
-                                    <dd>{step.weight.toFixed(3)}</dd>
-                                  </div>
-                                  <div>
-                                    <dt>Радіуси, м</dt>
-                                    <dd>{step.radii.join(" / ")}</dd>
-                                  </div>
-                                </dl>
-                                {step.used.map((point) => (
-                                  <p key={point.id}>
-                                    POI #{point.id} ·{" "}
-                                    {point.distance.toFixed(0)} м
-                                    {point.routes &&
-                                      " · маршрути " + point.routes.join(", ")}
-                                  </p>
-                                ))}
-                                {step.destinations && (
-                                  <details>
-                                    <summary>Транспортна мережа</summary>
+                    ) : (
+                      tab === "Точки" && (
+                        <>
+                          {Array.from(
+                            new Set(mapPoints.map((point) => point.category)),
+                          ).map((name) => (
+                            <DebugAccordion
+                              key={name || "unknown"}
+                              className="debug-point-group"
+                              title={categoryLabels[name] || "Без категорії"}
+                              value={
+                                mapPoints.filter((point) => point.category === name)
+                                  .length
+                              }
+                              open={
+                                expandedCategory?.hex === id &&
+                                expandedCategory.category === name
+                              }
+                              onToggle={() => toggleCategory(name)}
+                            >
+                              {mapPoints
+                                .filter((point) => point.category === name)
+                                .map((point) => (
+                                  <article
+                                    key={point.kind + point.id}
+                                    className={
+                                      focus?.kind === point.kind &&
+                                      focus.id === point.id
+                                        ? "is-focused"
+                                        : ""
+                                    }
+                                  >
+                                    <button onClick={() => setFocus(point)}>
+                                      {point.name || point.type}
+                                    </button>
                                     <p>
-                                      Коефіцієнт {step.penalty} · бал мережі{" "}
-                                      {step.network_score?.toFixed(2)}
+                                      {point.distance.toFixed(0)} м від центра ·{" "}
+                                      {point.inside
+                                        ? "у гексагоні"
+                                        : "поруч із гексагоном"}
                                     </p>
-                                    {Object.entries(step.destinations).map(
-                                      ([key, weight]) => (
-                                        <p key={key}>
-                                          Зупинка #{key} · {weight.toFixed(3)}
+                                    <p className="debug-point-influence">
+                                      {point.influence}
+                                    </p>
+                                    <details>
+                                      <summary>Дані POI</summary>
+                                      <p>
+                                        ID {point.id} · {point.type} ·{" "}
+                                        {point.source} #{point.external_id}
+                                      </p>
+                                      <p>
+                                        {point.lat}, {point.lon}
+                                      </p>
+                                      <p>
+                                        {point.h3_id}
+                                        {point.mismatch &&
+                                          " · H3 не збігається з координатами"}
+                                      </p>
+                                    </details>
+                                  </article>
+                                ))}
+                            </DebugAccordion>
+                          ))}
+                          {points.data && !mapPoints.length && (
+                            <p>За цими фільтрами POI немає.</p>
+                          )}
+                        </>
+                      )
+                    )}
+                    {tab === "Розрахунок" && d && !details.isFetching && (
+                      <>
+                        {d.categories.fresh
+                          .filter((c) => !category || c.category === category)
+                          .map((c) => (
+                            <DebugAccordion
+                              key={c.category}
+                              className="debug-score-group"
+                              title={categoryLabels[c.category] || c.category}
+                              value={Number(c.score.toFixed(2))}
+                              score={c.score}
+                              open={
+                                expandedCategory?.hex === id &&
+                                expandedCategory.category === c.category
+                              }
+                              onToggle={() => toggleCategory(c.category)}
+                            >
+                              {d.steps
+                                .filter((step) => step.category === c.category)
+                                .map((step) => (
+                                  <article key={step.type}>
+                                    <b>{step.type}</b>
+                                    <p className="debug-point-influence">
+                                      Внесок у категорію —{" "}
+                                      {step.contribution.toFixed(2)} бала.
+                                    </p>
+                                    <dl className="debug-step-values">
+                                      <div>
+                                        <dt>Бал типу</dt>
+                                        <dd>{step.score.toFixed(2)}</dd>
+                                      </div>
+                                      <div>
+                                        <dt>Вага типу</dt>
+                                        <dd>{step.weight.toFixed(3)}</dd>
+                                      </div>
+                                      <div>
+                                        <dt>Радіуси, м</dt>
+                                        <dd>{step.radii.join(" / ")}</dd>
+                                      </div>
+                                    </dl>
+                                    {step.used.map((point) => (
+                                      <p key={point.id}>
+                                        POI #{point.id} ·{" "}
+                                        {point.distance.toFixed(0)} м
+                                        {point.routes &&
+                                          " · маршрути " + point.routes.join(", ")}
+                                      </p>
+                                    ))}
+                                    {step.destinations && (
+                                      <details>
+                                        <summary>Транспортна мережа</summary>
+                                        <p>
+                                          Коефіцієнт {step.penalty} · бал мережі{" "}
+                                          {step.network_score?.toFixed(2)}
                                         </p>
-                                      ),
+                                        {Object.entries(step.destinations).map(
+                                          ([key, weight]) => (
+                                            <p key={key}>
+                                              Зупинка #{key} · {weight.toFixed(3)}
+                                            </p>
+                                          ),
+                                        )}
+                                      </details>
                                     )}
-                                  </details>
-                                )}
-                              </article>
-                            ))}
-                        </DebugAccordion>
-                      ))}
-                  </>
-                )}
+                                  </article>
+                                ))}
+                            </DebugAccordion>
+                          ))}
+                      </>
+                    )}
+                  </div>
+                </div>
               </>
             )}
             {(cells.error ||

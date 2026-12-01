@@ -1,3 +1,4 @@
+import { createHexSelection, installHexSelectionLayers } from "./components/mapbox/hexSelection";
 import { useEffect, useRef, useState } from "react";
 import mapboxgl from "mapbox-gl";
 import "mapbox-gl/dist/mapbox-gl.css";
@@ -5,6 +6,8 @@ import { cellToBoundary, cellToLatLng } from "h3-js";
 import cityBoundary from "./data/lviv-city.json";
 import { coordsToH3 } from "./lib/h3";
 import { comfortPalette } from "./lib/palette";
+import { lvivHexes, ratingsSkeletonPhase } from "./components/mapbox/lvivGrid";
+import { createRatingsSkeleton, installRatingsSkeleton, RATINGS_FILL_LAYER } from "./components/mapbox/ratingsSkeleton";
 import { categoryMarker } from "./categoryMarker";
 
 // Match the main map orientation using the northmost vertex of its central cell.
@@ -46,6 +49,7 @@ export type Dot = {
 export type Camera = [number, number, number];
 type Props = {
   cells: Cell[];
+  ratingsLoading: boolean;
   scores: Record<string, number>;
   difference: boolean;
   selected: string;
@@ -59,6 +63,8 @@ type Props = {
 export default function DebugMap(props: Props) {
   const host = useRef<HTMLDivElement>(null),
     instance = useRef<mapboxgl.Map | null>(null);
+  const selection = useRef<ReturnType<typeof createHexSelection> | null>(null);
+  const skeleton = useRef<ReturnType<typeof createRatingsSkeleton> | null>(null);
   const latest = useRef(props);
   useEffect(() => {
     latest.current = props;
@@ -123,7 +129,7 @@ export default function DebugMap(props: Props) {
         );
     };
     map.on("load", () => {
-      map.addSource("cells", {
+      map.addSource("h3-hexes", {
         type: "geojson",
         data: { type: "FeatureCollection", features: [] },
       });
@@ -142,9 +148,9 @@ export default function DebugMap(props: Props) {
       }
       map.addLayer(
         {
-          id: "cells",
+          id: RATINGS_FILL_LAYER,
           type: "fill",
-          source: "cells",
+          source: "h3-hexes",
           paint: {
             "fill-opacity": ["case", ["has", "score"], 0.48, 0.14],
             "fill-color": [
@@ -174,7 +180,7 @@ export default function DebugMap(props: Props) {
       map.addLayer({
         id: "edges",
         type: "line",
-        source: "cells",
+        source: "h3-hexes",
         paint: {
           "line-width": 0.6,
           "line-color": "#8e9690",
@@ -182,36 +188,17 @@ export default function DebugMap(props: Props) {
         },
       });
       map.moveLayer("edges", roadAnchor);
-      map.addLayer({
-        id: "selection-glow",
-        type: "line",
-        source: "cells",
-        filter: ["==", ["get", "selected"], true],
-        paint: {
-          "line-color": "#405c4a",
-          "line-width": 6,
-          "line-blur": 1.5,
-          "line-opacity": 0.28,
-        },
-      });
-      map.addLayer({
-        id: "selection",
-        type: "line",
-        source: "cells",
-        filter: ["==", ["get", "selected"], true],
-        paint: {
-          "line-color": "#405c4a",
-          "line-width": 2,
-          "line-opacity": 0.85,
-        },
-      });
-      map.on("mouseenter", "cells", () => {
+      installRatingsSkeleton(map, "edges");
+      skeleton.current = createRatingsSkeleton(map);
+      installHexSelectionLayers(map);
+      selection.current = createHexSelection(map);
+      map.on("mouseenter", RATINGS_FILL_LAYER, () => {
         map.getCanvas().style.cursor = "pointer";
       });
-      map.on("mouseleave", "cells", () => {
+      map.on("mouseleave", RATINGS_FILL_LAYER, () => {
         map.getCanvas().style.cursor = "";
       });
-      map.on("click", "cells", (e) => {
+      map.on("click", RATINGS_FILL_LAYER, (e) => {
         const id = (
           e.features?.[0] as { properties?: { id?: string } } | undefined
         )?.properties?.id;
@@ -225,6 +212,10 @@ export default function DebugMap(props: Props) {
     map.on("error", (e) => setError(e.error.message));
     return () => {
       observer.disconnect();
+      selection.current?.dispose();
+      selection.current = null;
+      skeleton.current?.dispose();
+      skeleton.current = null;
       instance.current = null;
       map.remove();
     };
@@ -237,24 +228,27 @@ export default function DebugMap(props: Props) {
     if (!ready || !map) return;
     const data = {
       type: "FeatureCollection" as const,
-      features: props.cells.map((c) => {
+      features: props.cells.length ? props.cells.map((c) => {
         const score = props.scores[c.h3_id];
         return {
           type: "Feature" as const,
           properties: {
             id: c.h3_id,
+            skeletonPhase: ratingsSkeletonPhase(...cellToLatLng(c.h3_id)),
             ...(score === undefined ? {} : { score }),
-            selected: c.h3_id === props.selected,
           },
           geometry: {
             type: "Polygon" as const,
             coordinates: [cellToBoundary(c.h3_id, true)],
           },
         };
-      }),
+      }) : lvivHexes([]).features,
     };
-    (map.getSource("cells") as mapboxgl.GeoJSONSource)?.setData(data);
-  }, [ready, props.cells, props.scores, props.selected, props.difference]);
+    (map.getSource("h3-hexes") as mapboxgl.GeoJSONSource)?.setData(data);
+  }, [ready, props.cells, props.scores, props.difference]);
+  useEffect(() => {
+    if (ready) skeleton.current?.setStatus(props.ratingsLoading, false);
+  }, [ready, props.ratingsLoading]);
   useEffect(() => {
     if (!ready || !instance.current) return;
     const markers = props.dots.map((p) => {
@@ -302,30 +296,60 @@ export default function DebugMap(props: Props) {
     const influence = document.createElement("p");
     influence.className = "debug-point-influence";
     influence.textContent = p.influence || "Завантаження впливу…";
-    content.append(title, category, influence);
+    const close = document.createElement("button");
+    close.type = "button";
+    close.className = "debug-point-popup-close";
+    close.setAttribute("aria-label", "Закрити POI");
+    content.append(title, category, influence, close);
+    const map = instance.current;
     const popup = new mapboxgl.Popup({
       offset: 22,
+      closeButton: false,
+      closeOnClick: false,
       maxWidth: "300px",
       className: "debug-popup",
     })
       .setLngLat([p.lon, p.lat])
       .setDOMContent(content)
       .addTo(instance.current);
-    popup
-      .getElement()
-      ?.querySelector(".mapboxgl-popup-close-button")
-      ?.setAttribute("aria-label", "Закрити POI");
     const marker = new mapboxgl.Marker({
       element: categoryMarker(p.category, true),
     })
       .setLngLat([p.lon, p.lat])
       .addTo(instance.current);
     marker.getElement().style.pointerEvents = "none";
-    return () => {
+    let closing = false;
+    function dismiss() {
+      if (closing) return;
+      closing = true;
+      map.off("preclick", dismiss);
       marker.remove();
-      popup.remove();
-    };
+      const element = popup.getElement();
+      if (!element?.isConnected || !element.animate ||
+          window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        popup.remove();
+        return;
+      }
+      element.inert = true;
+      const opacity = getComputedStyle(element).opacity;
+      const animation = element.animate([{ opacity }, { opacity: 0 }], {
+        duration: 150, easing: "ease-out", fill: "forwards",
+      });
+      animation.finished.then(() => popup.remove(), () => popup.remove());
+    }
+    close.addEventListener("click", dismiss);
+    map.on("preclick", dismiss);
+    return dismiss;
   }, [props.focus, ready]);
+  useEffect(() => {
+    if (!ready) return;
+    const id = props.selected;
+    selection.current?.set(id ? {
+      type: "Feature",
+      properties: { id },
+      geometry: { type: "Polygon", coordinates: [cellToBoundary(id, true)] },
+    } : null);
+  }, [ready, props.selected]);
   useEffect(() => {
     if (!props.selected || !instance.current) return;
     const [lat, lng] = cellToLatLng(props.selected);

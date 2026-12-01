@@ -178,7 +178,7 @@
   border: 1px solid tokens.$assistant-border;
   border-radius: 24px;
   background: tokens.$assistant-surface;
-  color: tokens.$assistant-ink;
+  color: var(--ink);
   white-space: nowrap;
 }
 .map-compare-toggle > svg,
@@ -205,6 +205,13 @@
   min-width: 0;
   overflow: hidden;
 }
+.with-chat .assessment-chat-host {
+  animation: assistant-content-enter 260ms ease-out 65ms both;
+}
+@keyframes assistant-content-enter {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
 .assessment-chat-host .chat-panel {
   height: 100%;
 }
@@ -230,17 +237,35 @@
 .chat-header {
   display: none;
 }
+.chat-turn-error {
+  margin: 0;
+  padding: 6px 12px;
+  color: #8b3b33;
+}
 .chat-connection {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-rows: 1fr;
   flex: none;
-  gap: 7px;
+  animation: chat-connection-enter 300ms cubic-bezier(0.22, 0.8, 0.25, 1) both;
+}
+.chat-connection-body {
+  min-height: 0;
+  overflow: hidden;
+}
+.chat-connection-notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
   padding: 10px 16px;
-  border-block: 1px solid var(--border);
-  font-size: 13px;
-  line-height: 1.4;
-  color: var(--muted-ink);
+  border-bottom: 1px solid tokens.$assistant-border;
+  background: tokens.$assistant-hover;
+  color: var(--ink);
+}
+@keyframes chat-connection-enter {
+  from { grid-template-rows: 0fr; opacity: 0; }
+  to { grid-template-rows: 1fr; opacity: 1; }
 }
 .chat-dot {
   width: 7px;
@@ -255,14 +280,35 @@
 .chat-reconnect {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  min-height: 32px;
-  color: var(--focus);
-  text-decoration: underline;
+  gap: 6px;
+  min-height: 36px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: tokens.$assistant-ink;
+  color: white;
+}
+.chat-reconnect:hover {
+  background: tokens.$assistant-ink-strong;
+}
+.chat-reconnect:focus-visible {
+  outline: 2px solid tokens.$assistant-ink;
+  outline-offset: 2px;
 }
 .chat-reconnect svg {
   width: 16px;
   height: 16px;
+}
+.chat-message-viewport {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+.chat-messages.chat-messages-outgoing {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: tokens.$assistant-surface;
 }
 .chat-messages {
   flex: 1;
@@ -457,7 +503,7 @@
   align-items: center;
   flex-wrap: wrap;
   gap: 2px 8px;
-  padding: 0 2px 6px;
+  padding: 0 2px calc(var(--chat-context-gap) + var(--chat-input-focus-outset));
   margin: 0;
   border: 0;
   border-radius: 0;
@@ -492,9 +538,6 @@
   }
 }
 @media (max-height: 600px) {
-  .chat-composer {
-    padding: 6px 12px;
-  }
   .chat-input-label,
   .chat-composer-hint {
     display: none;
@@ -507,6 +550,7 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
+  .chat-connection,
   .chat-typing > span:not(.chat-typing-label) {
     animation: none;
   }
@@ -538,7 +582,7 @@
   background: tokens.$assistant-ink-strong;
 }
 .map-toolbar > .map-chat-toggle[aria-pressed="true"] {
-  background: #e5eee6;
+  background: tokens.$assistant-soft;
   color: tokens.$assistant-ink-strong;
   border-color: #b8cbbc;
 }
@@ -678,10 +722,6 @@
 .chat-panel-heading {
   grid-column: 1 / -1;
 }
-.chat-connection {
-  padding: 6px 12px;
-  font-size: 11px;
-}
 @include media.mobile {
   .chat-input-row textarea {
     font-size: 16px;
@@ -757,15 +797,66 @@
   }
 }
 
-.map-section .assessment-card {
-  width: min(280px, calc(100vw - 24px));
+.map-section:not(.map-expanded) .assessment-card:not(.with-chat) {
+  container: inline-assessment / inline-size;
+  width: 280px;
+  padding: 0;
 }
 .assessment-content {
+  min-height: 0;
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition: grid-template-rows 260ms ease, opacity 180ms ease;
+}
+.assessment-content[data-expanded="true"] {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+.assessment-score-result,
+.assessment-content[data-expanded="true"] .assessment-details {
+  animation: assessment-result-enter 280ms ease-out both;
+}
+.assessment-score-skeleton,
+.assessment-content[data-expanded="true"] .assessment-categories-skeleton {
+  animation: assessment-result-enter 180ms ease-out both;
+}
+@keyframes assessment-result-enter {
+  from { opacity: 0; translate: 0 4px; }
+  to { opacity: 1; translate: 0 0; }
+}
+.category-meter {
+  display: block;
+  height: 7px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: tokens.$assistant-soft;
+}
+.category-meter > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--score-color);
+  transform: scaleX(var(--score-fill));
+  transform-origin: left center;
+  transition: transform 500ms cubic-bezier(0.22, 0.8, 0.25, 1);
+}
+.assessment-content[data-expanded="true"] .category-meter > span {
+  animation: category-meter-fill 550ms cubic-bezier(0.22, 0.8, 0.25, 1) both;
+}
+@keyframes category-meter-fill {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(var(--score-fill)); }
+}
+.assessment-category-scroll {
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;
   padding: 0 16px;
+}
+.assessment-content[data-expanded="false"] .assessment-category-scroll {
+  overflow: hidden;
 }
 .assessment-ask {
   flex: none;
@@ -784,42 +875,44 @@
 .chat-suggestions {
   display: grid;
   gap: 8px;
-  width: 100%;
+  width: min(100%, 300px);
   margin-top: 20px;
 }
 .chat-suggestions button {
+  min-height: 40px;
   padding: 10px 12px;
   border: 1px solid tokens.$assistant-border;
   border-radius: 12px;
   background: #fff;
   color: tokens.$assistant-ink;
-  text-align: left;
+  text-align: center;
   font-size: 12px;
   line-height: 1.5;
 }
 .chat-suggestions.chat-follow-up {
-  margin-top: 8px;
+  width: 100%;
+  margin-top: calc(var(--chat-composer-gap) + var(--chat-input-focus-outset));
 }
-/* Follow-up: same family as the examples, but tinted, with a spark and a one-off shine. */
 .chat-suggestions.chat-follow-up button {
   position: relative;
   display: flex;
   align-items: center;
   gap: 10px;
   overflow: hidden;
+  padding: 10px 14px;
+  text-align: start;
+  overflow-wrap: anywhere;
   border-color: #b4cbb9;
   background: linear-gradient(135deg, #f6faf7, #e3eee6);
   font-weight: 500;
   cursor: pointer;
   transition:
-    translate 150ms ease-out,
-    box-shadow 150ms ease-out,
     border-color 150ms ease-out;
 }
 .chat-suggestions.chat-follow-up button svg {
   flex: none;
-  width: 18px;
-  height: 18px;
+  width: 16px;
+  height: 16px;
   color: var(--focus);
 }
 .chat-suggestions.chat-follow-up button:hover,
@@ -827,54 +920,58 @@
   border-color: var(--focus);
   background: linear-gradient(135deg, #eef5f0, #d9e8de);
 }
+.chat-composer-reveal {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  visibility: hidden;
+}
+
+.chat-composer-reveal.is-visible {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  visibility: visible;
+}
+
+.chat-composer-clip {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.chat-follow-up button:focus-visible {
+  outline-offset: -3px;
+}
+
 @media (prefers-reduced-motion: no-preference) {
-  .chat-follow-up {
-    animation: chat-follow-in 300ms ease-out both;
+  .chat-turn.is-live .chat-message,
+  .chat-turn.is-live .chat-turn-error,
+  .chat-typing,
+  .chat-welcome {
+    animation: chat-content-enter 220ms cubic-bezier(0.22, 0.8, 0.25, 1) both;
   }
-  .chat-suggestions.chat-follow-up button::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(
-      105deg,
-      transparent 35%,
-      rgb(255 255 255 / 0.85) 50%,
-      transparent 65%
-    );
-    translate: -100% 0;
-    animation: chat-follow-shine 900ms 250ms ease-out both;
-    pointer-events: none;
+
+  .chat-composer-reveal {
+    translate: 0 4px;
+    transition:
+      grid-template-rows 220ms cubic-bezier(0.22, 0.8, 0.25, 1),
+      opacity 160ms ease,
+      translate 180ms ease-out,
+      visibility 0s 220ms;
   }
-  .chat-suggestions.chat-follow-up button:hover,
-  .chat-suggestions.chat-follow-up button:focus-visible {
-    translate: 0 -2px;
-    box-shadow: 0 6px 14px -6px rgb(40 70 50 / 0.35);
-  }
-  .chat-suggestions.chat-follow-up button:active {
+
+  .chat-composer-reveal.is-visible {
     translate: 0 0;
-    scale: 0.985;
-  }
-  .chat-suggestions.chat-follow-up button:hover svg {
-    animation: chat-follow-spark 500ms ease-out;
+    transition-delay: 0s;
   }
 }
-@keyframes chat-follow-in {
+
+@keyframes chat-content-enter {
   from {
     opacity: 0;
-    translate: 0 8px;
+    translate: 0 6px;
   }
 }
-@keyframes chat-follow-shine {
-  to {
-    translate: 100% 0;
-  }
-}
-@keyframes chat-follow-spark {
-  50% {
-    rotate: 20deg;
-    scale: 1.25;
-  }
-}
+
 .chat-suggestions button:hover,
 .assessment-ask:not(:disabled):hover {
   background: tokens.$assistant-hover;
@@ -885,9 +982,19 @@
   outline-offset: 2px;
 }
 
-.map-section .map-legend[hidden],
-.map-details-open .mapboxgl-ctrl-group:has(.mapboxgl-ctrl-zoom-in) {
-  display: none;
+.map-section .map-workspace :is(.map-legend, .mapboxgl-ctrl-group:has(.mapboxgl-ctrl-zoom-in)) {
+  border-radius: 18px !important;
+  translate: 0 0;
+  opacity: 1;
+  visibility: visible;
+  transition: translate 240ms ease, opacity 200ms ease, visibility 0s;
+}
+.map-section .map-workspace :is(.map-legend, .mapboxgl-ctrl-group:has(.mapboxgl-ctrl-zoom-in))[data-map-obscured] {
+  translate: 0 32px;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition-delay: 0s, 0s, 240ms;
 }
 
 .map-section {
@@ -927,10 +1034,31 @@
   flex: 0 1 auto;
 }
 
-.assessment-card .assistant-panel-heading,
 .hex-comparison > .assistant-panel-heading {
   gap: 8px;
   padding: 12px 16px 8px;
+}
+.assessment-card,
+.weights-face {
+  --assessment-heading-inset: 16px;
+  --assessment-heading-icon: 20px;
+  --assessment-heading-gap: 8px;
+}
+.assessment-card .assistant-panel-heading,
+.weights-face .assistant-panel-heading {
+  display: grid;
+  grid-template-columns: var(--assessment-heading-icon) minmax(0, 1fr) auto;
+  grid-auto-rows: minmax(28px, auto);
+  column-gap: var(--assessment-heading-gap);
+  padding: 12px var(--assessment-heading-inset) 8px;
+}
+.assessment-card .assistant-panel-heading > svg,
+.weights-face .assistant-panel-heading > svg {
+  width: var(--assessment-heading-icon);
+  height: var(--assessment-heading-icon);
+}
+.assessment-card .assistant-panel-heading:not(:has(button)) {
+  grid-template-columns: var(--assessment-heading-icon) minmax(0, 1fr);
 }
 .assessment-card .assistant-panel-heading h2,
 .hex-comparison > .assistant-panel-heading h2 {
@@ -938,14 +1066,20 @@
   line-height: 24px;
 }
 .assessment-card .assistant-panel-heading button,
-.hex-comparison > .assistant-panel-heading button {
+.hex-comparison > .assistant-panel-heading button,
+.weights-face .assistant-panel-heading button {
   width: 28px;
   height: 28px;
+}
+.weights-face .assistant-panel-heading .weights-close > svg {
+  width: 16px;
+  height: 16px;
 }
 .map-section .assessment-card .assessment-summary {
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  gap: 8px;
+  column-gap: 18px;
+  row-gap: 8px;
   margin: 0;
   padding: 4px 16px 8px;
   border-bottom: 1px solid tokens.$assistant-border;
@@ -1013,8 +1147,123 @@
 .map-section .assessment-card .assessment-details-toggle:hover {
   background: tokens.$assistant-hover;
 }
-.assessment-card .assessment-content {
-  padding: 0 16px;
+.assessment-card .assessment-summary[hidden] {
+  display: none;
+}
+.assessment-card .assessment-overview-copy {
+  margin: 0;
+  padding: 0 var(--assessment-heading-inset) 16px;
+  color: #565f58;
+  font-size: 14px;
+  line-height: 1.45;
+}
+.assessment-surface {
+  display: contents;
+}
+.assessment-card .assessment-surface[hidden] {
+  display: none;
+}
+.map-section .assessment-card.with-map-error {
+  gap: 8px;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+.with-map-error .assessment-surface {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid tokens.$assistant-border;
+  border-radius: 24px;
+  background: tokens.$assistant-surface;
+}
+.assessment-card .map-data-status {
+  flex: none;
+  display: grid;
+  justify-items: stretch;
+  container-type: inline-size;
+  gap: 12px;
+  padding: 15px 16px;
+  border: 1px solid tokens.$assistant-border;
+  border-radius: 24px;
+  background: tokens.$assistant-surface;
+  color: tokens.$assistant-ink-strong;
+  transform-origin: top center;
+}
+.assessment-card .map-data-status[hidden] {
+  display: none;
+  opacity: 0;
+  translate: 0 -5px;
+  pointer-events: none;
+}
+.map-data-heading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  justify-self: stretch;
+}
+.map-data-heading svg,
+.map-data-retry svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+.map-data-heading svg {
+  color: tokens.$assistant-ink;
+}
+.assessment-card .map-data-heading p {
+  margin: 0;
+  font-size: clamp(9px, 5.2cqi, 14px);
+  line-height: 1.4;
+  white-space: nowrap;
+  font-weight: 600;
+}
+.assessment-card .map-data-retry {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  min-height: 40px;
+  padding: 6px 13px;
+  border: 1px solid tokens.$assistant-border;
+  border-radius: 999px;
+  background: tokens.$assistant-soft;
+  color: tokens.$assistant-ink;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 550;
+  cursor: pointer;
+}
+.assessment-card .map-data-retry:hover {
+  background: tokens.$assistant-ink;
+  border-color: tokens.$assistant-ink;
+  color: #fff;
+}
+.assessment-card .map-data-retry:focus-visible {
+  outline: 2px solid tokens.$assistant-ink;
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .assessment-card .map-data-status {
+    transition: opacity 180ms ease, translate 220ms ease-out, display 220ms allow-discrete;
+  }
+  .assessment-card .map-data-retry {
+    transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease;
+  }
+  @starting-style {
+    .assessment-card .map-data-status:not([hidden]) {
+      opacity: 0;
+      translate: 0 -5px;
+    }
+  }
+}
+.assessment-card .assessment-details-toggle:disabled {
+  opacity: 0.6;
+  cursor: default;
 }
 .assessment-card .assessment-category-body {
   margin-bottom: 0;
@@ -1049,10 +1298,58 @@
   padding: 6px 10px;
   white-space: nowrap;
 }
-.assessment-ask-inline > svg {
+.assessment-card .assessment-ask.assessment-ask-inline {
+  padding-inline: 7px;
+}
+.assessment-ask-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.assessment-context-tooltip[data-slot="tooltip-content"] {
+  border-radius: 10px;
+  background: #28332e;
+  color: #fff;
+  font-size: 12px;
+  line-height: 1.4;
+}
+.assessment-context-tooltip [data-side] {
+  background: #28332e;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .map-section .assessment-ask.assessment-ask-inline {
+    transition: background-color 220ms ease, border-color 220ms ease, color 220ms ease, opacity 220ms ease;
+  }
+
+  .assessment-ask-state {
+    animation: chat-content-enter 200ms ease-out both;
+  }
+}
+
+.assessment-ask-inline > svg,
+.assessment-ask-state > svg {
   width: 16px;
   height: 16px;
   flex: none;
+}
+.assessment-ask-state > svg {
+  width: 14px;
+  height: 14px;
+}
+@container inline-assessment (width < 260px) {
+  .map-section .assessment-card .assessment-summary {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .map-section .assessment-card .assessment-ask.assessment-ask-inline {
+    grid-column: 1;
+    grid-row: auto;
+    justify-self: start;
+  }
+}
+.map-section .assessment-card .assessment-summary > :is(.score, .assessment-score-skeleton) {
+  min-block-size: max(45px, calc(4.5 * var(--map-type-caption, 12px)));
 }
 .assessment-card .assessment-summary > .assessment-score-skeleton {
   grid-column: 1;
@@ -1060,15 +1357,14 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  min-height: 45px;
 }
-:is(.assessment-card, .hex-comparison) .assessment-placeholder {
+:is(.assessment-card, .hex-comparison, .debug-inspector) .assessment-placeholder {
   height: 9px;
   border-radius: 5px;
   background: #e2e9e3;
   animation: assessment-skeleton-pulse 1.6s ease-in-out infinite;
 }
-.assessment-card .assessment-placeholder-number {
+:is(.assessment-card, .debug-inspector) .assessment-placeholder-number {
   width: 44px;
   height: 40px;
   flex: none;
@@ -1088,6 +1384,12 @@
 .assessment-category-skeleton + .assessment-category-skeleton {
   border-top: 1px solid #e1e7e1;
 }
+.assessment-card .assessment-category-skeleton-heading {
+  margin-bottom: 6px;
+}
+.map-section:not(.map-expanded) .assessment-card .assessment-category-skeleton {
+  padding-block: 8px;
+}
 .assessment-category-skeleton-heading {
   display: flex;
   align-items: center;
@@ -1101,7 +1403,7 @@
 .assessment-placeholder-value {
   width: 24px;
 }
-:is(.assessment-card, .hex-comparison) .assessment-placeholder-bar {
+:is(.assessment-card, .hex-comparison, .debug-inspector) .assessment-placeholder-bar {
   height: 7px;
   border-radius: 999px;
 }
@@ -1111,7 +1413,28 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  :is(.assessment-card, .hex-comparison) .assessment-placeholder {
+  :is(.assessment-card, .hex-comparison, .debug-inspector) .assessment-placeholder {
     animation: none;
   }
+}
+
+.map-section .assessment-card[hidden] {
+  display: none;
+}
+
+.assistant-panel-heading.panel-corner-heading:has(> button) {
+  padding-inline-end: 8px;
+}
+
+.assistant-panel-heading.panel-corner-heading > button {
+  align-self: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  margin-inline-start: auto;
+}
+
+.assistant-panel-heading.panel-corner-heading > button > svg {
+  width: 16px;
+  height: 16px;
 }

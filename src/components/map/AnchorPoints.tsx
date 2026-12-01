@@ -6,6 +6,7 @@ import {
 } from "../ui/tooltip";
 import { CategoryWeightSlider } from "./TogglerCard";
 import { useState } from "react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { cn } from "cn";
 import {
   ArrowRightIcon,
@@ -53,6 +54,7 @@ export function AnchorPoints({
   pickingAnchor,
   onPickAnchor,
 }: AnchorPointsProps) {
+  const reduceMotion = useReducedMotion();
   const [editing, setEditing] = useState<string | null>(null);
   const [choosingPreset, setChoosingPreset] = useState(false);
   const needsSetup = selectedPresetId === null && anchors.length === 0;
@@ -205,7 +207,14 @@ export function AnchorPoints({
               }
             >
               <span>
-                {presetTitle ?? "Обрати набір"}
+                <motion.span
+                  key={presetTitle ?? "custom"}
+                  initial={{ opacity: reduceMotion ? 1 : 0 }}
+                  animate={{ opacity: 1 }}
+                  transition={{ duration: reduceMotion ? 0 : 0.18 }}
+                >
+                  {presetTitle ?? "Обрати набір"}
+                </motion.span>
                 {presetModified && (
                   <span className="anchor-preset-modified"> (змінено)</span>
                 )}
@@ -229,9 +238,17 @@ export function AnchorPoints({
               </p>
             </div>
           )}
-          <ul className="anchor-list">
+          <motion.ul layout={!reduceMotion} className="anchor-list">
+            <AnimatePresence initial={false} mode="popLayout">
             {anchors.map((point) => (
-              <li key={point.id}>
+              <motion.li
+                key={point.id}
+                layout={reduceMotion ? false : "position"}
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: reduceMotion ? 0 : 0.18 }}
+              >
                 <span className="anchor-pin">
                   <MapPinIcon aria-hidden="true" />
                 </span>
@@ -268,9 +285,10 @@ export function AnchorPoints({
                 >
                   <TrashIcon />
                 </button>
-              </li>
+              </motion.li>
             ))}
-          </ul>
+            </AnimatePresence>
+          </motion.ul>
           {pickingAnchor !== null ? (
             <div className="anchor-picking" role="status">
               <MapPinIcon />

@@ -42,6 +42,7 @@ function useClearChatHistory({
       await clear();
       setConfirmationRequired(false);
     } catch (cause) {
+      setConfirmationRequired(false);
       setError(cause instanceof Error ? cause.message : "Не вдалося очистити історію.");
     } finally {
       pending.current = false;

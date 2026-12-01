@@ -14,11 +14,11 @@ $heading-sizes: (
   6: 1rem,
 );
 
-// Existing map assistant palette; keep the current appearance during SCSS migration.
-$assistant-ink: #425c49;
-$assistant-ink-strong: #344d3c;
-$assistant-muted: #637167;
-$assistant-surface: #fafbf9;
-$assistant-border: #dce5de;
-$assistant-soft: #e6eee7;
-$assistant-hover: #edf2ee;
+// Shared page palette used by map controls and panels.
+$assistant-ink: var(--okil-green);
+$assistant-ink-strong: var(--okil-green-hover);
+$assistant-muted: var(--muted-ink);
+$assistant-surface: var(--okil-surface);
+$assistant-border: var(--okil-border);
+$assistant-soft: var(--okil-green-soft);
+$assistant-hover: var(--okil-green-hover-soft);

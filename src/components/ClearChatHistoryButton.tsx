@@ -1,5 +1,4 @@
-import { useRef } from "react";
-import { AlertDialog } from "@base-ui/react/alert-dialog";
+import { useEffect, useId, useRef, useState } from "react";
 import { ArrowPathIcon, TrashIcon } from "@heroicons/react/24/outline";
 import type { ClearChatHistoryControls } from "./ClearChatHistory";
 import "./ClearChatHistoryButton.scss";
@@ -8,71 +7,92 @@ export function ClearChatHistoryButton({
   visible,
   ...controls
 }: ClearChatHistoryControls & { visible: boolean }) {
-  const cancelRef = useRef<HTMLButtonElement>(null);
+  const [closing, setClosing] = useState(false);
+  const root = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const cancelButton = useRef<HTMLButtonElement>(null);
+  const popupId = useId();
+  const titleId = useId();
+  const { cancel, clearing, confirmationRequired: popupOpen } = controls;
+
+  useEffect(() => {
+    if (!visible || !popupOpen) return;
+    cancelButton.current?.focus();
+  }, [visible, popupOpen]);
+
+  useEffect(() => {
+    if (!visible || !popupOpen) return;
+    function dismissOutside(event: PointerEvent) {
+      if (clearing || !(event.target instanceof Node) || root.current?.contains(event.target)) return;
+      setClosing(true);
+      cancel();
+    }
+    document.addEventListener("pointerdown", dismissOutside);
+    return () => document.removeEventListener("pointerdown", dismissOutside);
+  }, [cancel, clearing, popupOpen, visible]);
+
+  function dismiss() {
+    if (clearing) return;
+    setClosing(true);
+    cancel();
+    trigger.current?.focus();
+  }
+
+  if (!visible) return null;
 
   return (
-    <AlertDialog.Root
-      open={controls.confirmationRequired}
-      onOpenChange={(open) => {
-        if (open) controls.requestClear();
-        else controls.cancel();
-      }}
-    >
-      {visible && (
-        <div className="chat-history-toolbar">
-          <AlertDialog.Trigger
-            className="chat-history-trigger"
-            disabled={controls.disabled}
-          >
-            <TrashIcon aria-hidden="true" />
-            <span>Очистити чат</span>
-          </AlertDialog.Trigger>
+    <div className={`chat-history-anchor${popupOpen || closing ? " is-open" : ""}${closing ? " is-closing" : ""}`} ref={root} onKeyDown={(event) => {
+      if (event.key === "Escape" && popupOpen) {
+        event.stopPropagation();
+        dismiss();
+      }
+    }}>
+      <button
+        type="button"
+        ref={trigger}
+        className="chat-history-trigger"
+        aria-label="Видалити чат"
+        aria-expanded={popupOpen}
+        tabIndex={popupOpen ? -1 : undefined}
+        aria-controls={popupOpen ? popupId : undefined}
+        disabled={controls.disabled && !popupOpen}
+        onClick={() => {
+          if (popupOpen) dismiss();
+          else {
+            setClosing(false);
+            controls.requestClear();
+          }
+        }}
+      >
+        <TrashIcon aria-hidden="true" />
+      </button>
+      {(popupOpen || closing) && (
+        <div
+          className="chat-clear-reveal"
+          inert={closing}
+          aria-hidden={closing || undefined}
+          onAnimationEnd={(event) => {
+            if (event.target === event.currentTarget && closing) setClosing(false);
+          }}
+        >
+          <div id={popupId} className="chat-clear-dialog" role="alertdialog" aria-labelledby={titleId} aria-busy={clearing}>
+            <div className="chat-clear-body">
+              <p id={titleId} className="chat-clear-title">Видалити історію чату?</p>
+              <div className="chat-clear-actions">
+                <button type="button" ref={cancelButton} disabled={clearing} onClick={dismiss}>Скасувати</button>
+                <button type="button" className="chat-clear-confirm" disabled={controls.disabled} onClick={() => void controls.confirm()}>
+                  {clearing ? (
+                    <ArrowPathIcon className="chat-clear-spinner" aria-hidden="true" />
+                  ) : (
+                    <TrashIcon aria-hidden="true" />
+                  )}
+                  {clearing ? "Видаляємо…" : "Видалити"}
+                </button>
+              </div>
+            </div>
+          </div>
         </div>
       )}
-      <AlertDialog.Portal>
-        <AlertDialog.Backdrop className="chat-clear-backdrop" />
-        <AlertDialog.Popup
-          className="chat-clear-dialog"
-          initialFocus={cancelRef}
-          onKeyDown={(event) => event.stopPropagation()}
-          aria-busy={controls.clearing}
-        >
-          <span className="chat-clear-mark">
-            <TrashIcon aria-hidden="true" />
-          </span>
-          <AlertDialog.Title className="chat-clear-title">
-            Очистити історію чату?
-          </AlertDialog.Title>
-          <AlertDialog.Description className="chat-clear-description">
-            Усі повідомлення цієї розмови буде видалено. Відновити їх не
-            вдасться, але ти зможеш одразу почати нову розмову.
-          </AlertDialog.Description>
-          {controls.error && (
-            <p className="chat-clear-error" role="alert">
-              {controls.error}
-            </p>
-          )}
-          <div className="chat-clear-actions">
-            <AlertDialog.Close ref={cancelRef} disabled={controls.clearing}>
-              Залишити чат
-            </AlertDialog.Close>
-            <button
-              type="button"
-              className="chat-clear-confirm"
-              disabled={controls.disabled}
-              onClick={() => void controls.confirm()}
-            >
-              {controls.clearing && (
-                <ArrowPathIcon
-                  className="chat-clear-spinner"
-                  aria-hidden="true"
-                />
-              )}
-              {controls.clearing ? "Очищуємо…" : "Очистити"}
-            </button>
-          </div>
-        </AlertDialog.Popup>
-      </AlertDialog.Portal>
-    </AlertDialog.Root>
+    </div>
   );
 }

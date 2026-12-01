@@ -1,6 +1,7 @@
 // Бічна панель карти: ваги категорій і, замість них, маршрути вибраної зупинки
 import type { Ref } from "react";
 import { motion, MotionConfig } from "motion/react";
+import AdjustmentsHorizontal from "../../icons/adjustments-horizontal";
 import XMark from "../../icons/x-mark";
 import {
   lockedTogglerIds,
@@ -38,6 +39,8 @@ interface WeightsPanelProps extends AnchorPointsProps {
   stop: HexStopProperties | null;
   faceStop: HexStopProperties | null;
   dirty: boolean;
+  applyReminder: number;
+  onApplyReminderEnd: () => void;
   togglers: TogglerStates;
   onTogglerChange: (id: string, patch: Partial<TogglerState>) => void;
   onClose: () => void;
@@ -52,6 +55,8 @@ export function WeightsPanel({
   stop,
   faceStop,
   dirty,
+  applyReminder,
+  onApplyReminderEnd,
   togglers,
   onTogglerChange,
   onClose,
@@ -91,15 +96,14 @@ export function WeightsPanel({
             inert={Boolean(stop)}
             style={{ pointerEvents: stop ? "none" : "auto" }}
           >
-            <div className="panel-heading">
-              <div>
-                <div className="text-block eyebrow uppercase">
-                  персональна оцінка
-                </div>
-                <div role="heading" aria-level={3} className="heading-3">
-                  Що для вас важливо
-                </div>
-              </div>
+            <header className="assistant-panel-heading">
+              <AdjustmentsHorizontal aria-hidden="true" />
+              <h2 className="priorities-label">
+                Пріоритети
+                <span className={`priorities-mark ${dirty ? "is-on" : ""}`} aria-hidden="true">
+                  <span><span className="priorities-mark-dot">•</span></span>
+                </span>
+              </h2>
               <button
                 type="button"
                 className="weights-close"
@@ -108,10 +112,7 @@ export function WeightsPanel({
               >
                 <XMark aria-hidden="true" />
               </button>
-            </div>
-            <div className="text-block panel-intro">
-              Змініть важливість категорій. Карта оновиться після застосування
-            </div>
+            </header>
             <div className="weights-scroll">
               <AnchorPoints
                 mobilityValue={togglers["01"].value}
@@ -162,9 +163,15 @@ export function WeightsPanel({
                   Скинути
                 </button>
                 <button
-                  className="primary-button"
-                  onClick={onApply}
+                  className="primary-button weights-apply"
+                  data-dirty={dirty}
+                  onClick={() => {
+                    onApplyReminderEnd();
+                    onApply();
+                  }}
                   disabled={!canApply}
+                  data-apply-reminder={dirty && applyReminder > 0}
+                  onAnimationEnd={onApplyReminderEnd}
                 >
                   Застосувати
                 </button>

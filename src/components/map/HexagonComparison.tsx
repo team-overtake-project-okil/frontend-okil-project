@@ -1,5 +1,6 @@
 import { ExclamationCircleIcon, XMarkIcon } from "@heroicons/react/24/outline";
 import { useId, type CSSProperties } from "react";
+import { AnimatePresence, motion, useIsPresent, useReducedMotion } from "motion/react";
 import type { UseQueryResult } from "@tanstack/react-query";
 import {
   categoryLabels,
@@ -39,7 +40,7 @@ function ComparisonScoreSkeleton() {
 
 function ComparisonScore({ value }: { value: number }) {
   return (
-    <div className="comparison-score">
+    <div className="comparison-score comparison-score-result">
       <div className="inline-text">{value}</div>
       <meter
         min={0}
@@ -67,6 +68,12 @@ export function HexagonComparison({
   onRemove,
 }: HexagonComparisonProps) {
   const tableId = useId();
+  const reducedMotion = useReducedMotion();
+  const present = useIsPresent();
+  const layoutTransition = {
+    duration: reducedMotion ? 0 : 0.32,
+    ease: [0.22, 0.8, 0.25, 1] as const,
+  };
   const columns = ids.map((id) =>
     comparison.data?.find((item) => item.h3_id === id),
   );
@@ -93,30 +100,48 @@ export function HexagonComparison({
   );
 
   return (
-    <div
+    <motion.div
+      layout={!reducedMotion}
+      initial={{ opacity: 0, y: reducedMotion ? 0 : 6 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, y: reducedMotion ? 0 : 6 }}
+      transition={{ layout: layoutTransition, duration: reducedMotion ? 0 : 0.2 }}
+      inert={!present}
+      aria-hidden={!present}
       className="hex-comparison"
       data-open={open}
       style={{ "--comparison-count": ids.length } as CSSProperties}
       aria-label="Порівняння ділянок"
     >
-      <header className="assistant-panel-heading">
+      <header className="assistant-panel-heading panel-corner-heading">
         <CompareHexagonsIcon aria-hidden="true" />
         <h2>Порівняти гексагони</h2>
         <button type="button" aria-label="Завершити порівняння" onClick={onExit}>
-          ✕
+          <XMarkIcon aria-hidden="true" />
         </button>
       </header>
-      <p className="comparison-hint">
+      <p key={open ? "expanded" : "selection"} className="comparison-hint">
         {open
           ? "Оцінки комфорту вибраних гексагонів за категоріями."
           : "Додайте 2–3 гексагони з мапи, щоб порівняти їхні оцінки й маршрути."}
       </p>
-      {!open && ids.length > 0 && (
+      {!open && (
         <div className="hex-comparison-selection">
-          {ids.map((id, index) => (
-            <div key={id}>{selectionTag(id, index)}</div>
-          ))}
-          {selectedCount}
+          <AnimatePresence mode="popLayout">
+            {ids.map((id, index) => (
+              <motion.div
+                key={id}
+                layout={reducedMotion ? false : "position"}
+                initial={{ opacity: 0, scale: reducedMotion ? 1 : 0.88 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0, scale: reducedMotion ? 1 : 0.88, pointerEvents: "none" }}
+                transition={{ duration: reducedMotion ? 0 : 0.18 }}
+              >
+                {selectionTag(id, index)}
+              </motion.div>
+            ))}
+          </AnimatePresence>
+          {ids.length > 0 && selectedCount}
         </div>
       )}
       <div
@@ -138,9 +163,10 @@ export function HexagonComparison({
               <tr>
                 <th scope="col">Категорія</th>
                 {ids.map((id, index) => (
-                  <th scope="col" key={id}>
+                  <motion.th scope="col" key={id} layout={reducedMotion ? false : "position"}
+                    transition={{ layout: layoutTransition }}>
                     {selectionTag(id, index)}
-                  </th>
+                  </motion.th>
                 ))}
               </tr>
             </thead>
@@ -259,6 +285,6 @@ export function HexagonComparison({
           {open ? "Згорнути" : "Порівняти"}
         </button>
       </div>
-    </div>
+    </motion.div>
   );
 }

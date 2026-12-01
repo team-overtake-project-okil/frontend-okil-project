@@ -104,8 +104,8 @@ it("opts into personal trips only after a place is added, and retains places whi
   expect(result.current.canApply).toBe(true);
 });
 
-it("loads editable presets, retains their points in custom mode, and sends only the selected set", async () => {
-  const { wrapper, ratingsCalls } = setup();
+it("applies and saves presets immediately while keeping custom edits separate", async () => {
+  const { wrapper, ratingsCalls, placeMethods } = setup();
   const { result } = renderHook(() => useMapRatings(null), { wrapper });
   await waitFor(() => expect(ratingsCalls()).toHaveLength(1));
   act(() => result.current.setPersonalRoutesEnabled(true));
@@ -113,7 +113,9 @@ it("loads editable presets, retains their points in custom mode, and sends only 
   expect(result.current.selectedPresetId).toBe("polytechnic");
   expect(result.current.anchors).toHaveLength(2);
   expect(result.current.presetModified).toBe(false);
-  expect(ratingsCalls()).toHaveLength(1);
+  await waitFor(() => expect(ratingsCalls()).toHaveLength(2));
+  expect(placeMethods()).toEqual(["PUT"]);
+  expect(cachedPlaces().snapshot.selectedPresetId).toBe("polytechnic");
   const originalPoint = result.current.anchors[0];
   act(() =>
     result.current.saveAnchor({ ...originalPoint, label: "Мій корпус" }),
@@ -128,8 +130,9 @@ it("loads editable presets, retains their points in custom mode, and sends only 
       point.id.startsWith("preset:franko:"),
     ),
   ).toBe(true);
-  act(() => result.current.handleApply());
-  await waitFor(() => expect(ratingsCalls()).toHaveLength(2));
+  await waitFor(() => expect(ratingsCalls()).toHaveLength(3));
+  expect(placeMethods()).toEqual(["PUT", "PUT"]);
+  expect(cachedPlaces().snapshot.selectedPresetId).toBe("franko");
   const query = new URL(String(ratingsCalls().at(-1)![0])).searchParams;
   expect(query.getAll("anchor_lat")).toEqual(
     result.current.anchors.map((point) => String(point.lat)),
@@ -142,10 +145,12 @@ it("loads editable presets, retains their points in custom mode, and sends only 
 
 it("stores only applied places and restores them only in the same tab", async () => {
   const { wrapper, placeMethods } = setup();
+  const point = { id: "work", label: "Робота", lat: 49.845, lng: 24.025, source: "map" } as const;
   const first = renderHook(() => useMapRatings(null), { wrapper });
   act(() => {
     first.result.current.setPersonalRoutesEnabled(true);
-    first.result.current.selectPreset("ucu");
+    first.result.current.selectPreset("custom");
+    first.result.current.saveAnchor(point);
   });
   expect(placeMethods()).toEqual([]);
   expect(cachedPlaces()).toBeNull();
@@ -156,7 +161,8 @@ it("stores only applied places and restores them only in the same tab", async ()
   expect(placeMethods()).toEqual([]);
   act(() => {
     sameTab.result.current.setPersonalRoutesEnabled(true);
-    sameTab.result.current.selectPreset("ucu");
+    sameTab.result.current.selectPreset("custom");
+    sameTab.result.current.saveAnchor(point);
   });
   const edited = { ...sameTab.result.current.anchors[0], label: "New name" };
   act(() => sameTab.result.current.saveAnchor(edited));
@@ -178,7 +184,7 @@ it("stores only applied places and restores them only in the same tab", async ()
   await waitFor(() =>
     expect(reloaded.result.current.anchors[0]).toEqual(edited),
   );
-  expect(reloaded.result.current.selectedPresetId).toBe("ucu");
+  expect(reloaded.result.current.selectedPresetId).toBe("custom");
   expect(reloaded.result.current.personalRoutesEnabled).toBe(true);
   expect(reloaded.result.current.appliedAnchors).toEqual([]);
   act(() => reloaded.result.current.handleApply());
@@ -195,7 +201,6 @@ it("retains an offline Apply in the tab and only retries on Apply", async () => 
   const { wrapper, placeMethods, setOffline } = setup();
   const first = renderHook(() => useMapRatings(null), { wrapper });
   act(() => first.result.current.selectPreset("ucu"));
-  act(() => first.result.current.handleApply());
   await waitFor(() => expect(cachedPlaces()?.pending).toBe(false));
 
   const deleted = first.result.current.anchors[0];
