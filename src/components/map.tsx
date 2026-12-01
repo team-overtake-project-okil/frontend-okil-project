@@ -85,10 +85,6 @@ export const Map = ({
   const selectedComparisonRoutes = comparisonRoutes.data?.routes;
   const hasComparisonRoutes = Boolean(selectedComparisonRoutes?.features.length);
   const routePending = !hasComparisonRoutes && comparisonRoutes.isFetching;
-  const routeError =
-    !hasComparisonRoutes && !routePending && (comparisonRoutes.isError || comparisonRoutes.isSuccess)
-      ? "Не вдалося побудувати маршрут"
-      : undefined;
   const clearComparison = () => {
     setRouteOriginId(null);
     workspace.clearComparison();
@@ -206,7 +202,8 @@ export const Map = ({
   const destinationPending = routePending || Boolean(
     mobilityApplied && !comparisonActive && workspace.selectedHexId && ratings.isAssessmentFetching,
   );
-  const comparisonRouteFailed = comparing && Boolean(currentRouteOriginId && routeError);
+  const comparisonRouteFailed = comparing && Boolean(currentRouteOriginId) &&
+    !hasComparisonRoutes && !routePending && (comparisonRoutes.isError || comparisonRoutes.isSuccess);
   const destinationFailed = comparisonRouteFailed || Boolean(
     mobilityApplied && !comparisonActive && workspace.selectedHexId &&
     ratings.assessmentData && !ratings.isAssessmentFetching && !ratings.isAssessmentError &&
@@ -487,7 +484,6 @@ export const Map = ({
                 setRouteOriginId((current) => current === id ? null : id)
               }
               routePending={routePending}
-              routeError={routeError}
               open={workspace.comparisonOpen}
               onToggle={() => {
                 setRouteOriginId(null);

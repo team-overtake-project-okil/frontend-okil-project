@@ -6,6 +6,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { Map } from "../components/map";
 import type { HexagonRoutes } from "../lib/hexagonAssessment";
 import type { HexStopProperties } from "../lib/useStopsByHex";
+import { RouteStatus, type DestinationRouteStatus } from "../components/mapbox/RouteStatus";
 
 // Exercise the real panel lifecycle without requiring WebGL or a chat server.
 vi.mock("../components/MapboxMap", () => ({
@@ -16,15 +17,18 @@ vi.mock("../components/MapboxMap", () => ({
     comparisonActionLabel,
     assessmentRoutes,
     onRouteFocusChange,
+    destinationStatus,
   }: {
     onHexSelect: (id: string | null) => void;
     onAddToComparison?: () => void;
     comparisonActionLabel?: string;
     assessmentRoutes?: HexagonRoutes | null;
     onRouteFocusChange?: (index: number | null) => void;
+    destinationStatus?: DestinationRouteStatus;
     onStopInPanel: (stop: HexStopProperties) => boolean;
   }) => (
     <div>
+      <RouteStatus destinationStatus={destinationStatus} />
       <button onClick={() => onStopInPanel({ id: 1, name: "Тестова зупинка", in_hex: true, routes: [] })}>
         Відкрити маршрути зупинки
       </button>
@@ -539,14 +543,14 @@ it("switches the route origin and shows every applied destination from that hexa
   releaseSecondOrigin();
   expect((await screen.findByText("25,0;25,1")).textContent).toBe("25,0;25,1");
   await user.click(screen.getByRole("button", { name: "Маршрути з гексагону В" }));
-  expect(await screen.findByRole("button", { name: "Не вдалося побудувати маршрут" })).toBeTruthy();
+  expect(await screen.findByText("Не вдалося прокласти маршрут до місць.")).toBeTruthy();
   expect(screen.queryByTestId("map-route-coordinates")).toBeNull();
 
   const requestsBeforeReturning = vi.mocked(fetch).mock.calls.length;
   await user.click(firstOrigin);
   expect(firstOrigin.getAttribute("aria-busy")).toBe("false");
   expect(screen.getByTestId("map-route-coordinates").textContent).toBe("24,0;24,1");
-  expect(screen.queryByRole("button", { name: "Не вдалося побудувати маршрут" })).toBeNull();
+  await waitFor(() => expect(screen.queryByText("Не вдалося прокласти маршрут до місць.")).toBeNull());
   expect(vi.mocked(fetch).mock.calls).toHaveLength(requestsBeforeReturning);
   await user.click(firstOrigin);
   expect(firstOrigin.getAttribute("aria-pressed")).toBe("false");
