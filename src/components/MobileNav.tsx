@@ -1,0 +1,155 @@
+import { useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
+import ArrowUpRight from "../icons/arrow-up-right";
+import BurgerMenu from "../icons/burger-menu";
+import XMark from "../icons/x-mark";
+import { setAppLanguage, type AppLanguage } from "../i18n";
+import { scrollToSection } from "../lib/scroll";
+import { ThemeToggle } from "./ThemeToggle";
+import {
+  Dialog,
+  DialogClose,
+  DialogOverlay,
+  DialogPopup,
+  DialogPortal,
+  DialogTitle,
+  DialogTrigger,
+} from "./ui/dialog";
+
+const links = [
+  ["info", "nav.how"],
+  ["map", "nav.map"],
+  ["footer", "nav.about"],
+] as const;
+
+export function MobileNav({ activeSection }: { activeSection: string | null }) {
+  const { t, i18n } = useTranslation();
+  const [open, setOpen] = useState(false);
+  const [sectionWhileOpen, setSectionWhileOpen] = useState(activeSection);
+  const popupRef = useRef<HTMLDivElement>(null);
+  const pendingSection = useRef<string | null>(null);
+
+  useEffect(() => {
+    const desktop = window.matchMedia("(min-width: 1024px)");
+    const closeOnDesktop = () => {
+      if (desktop.matches) setOpen(false);
+    };
+    desktop.addEventListener("change", closeOnDesktop);
+    return () => desktop.removeEventListener("change", closeOnDesktop);
+  }, []);
+
+  const navigate = (sectionId: string) => {
+    pendingSection.current = sectionId;
+    setOpen(false);
+  };
+
+  return (
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        if (next) {
+          pendingSection.current = null;
+          setSectionWhileOpen(activeSection);
+        }
+        setOpen(next);
+      }}
+      onOpenChangeComplete={(next) => {
+        if (next || !pendingSection.current) return;
+        const sectionId = pendingSection.current;
+        pendingSection.current = null;
+        scrollToSection(sectionId);
+      }}
+    >
+      <DialogTrigger
+        type="button"
+        className="text-ink grid size-9 place-items-center"
+        aria-label={open ? t("nav.closeMenu") : t("nav.openMenu")}
+      >
+        {open ? <XMark /> : <BurgerMenu />}
+      </DialogTrigger>
+      <DialogPortal>
+        <DialogOverlay className="mobile-nav-backdrop bg-ink/20" />
+        <div className="mobile-nav-clip">
+          <DialogPopup
+            ref={popupRef}
+            initialFocus={popupRef}
+            className="mobile-nav-sheet text-ink h-auto w-full"
+          >
+            <div className="mobile-nav-panel bg-page flex h-auto w-full flex-col overflow-y-auto overscroll-contain rounded-b-4xl">
+              <DialogTitle className="sr-only" render={<h1 />}>
+                {t("nav.sections")}
+              </DialogTitle>
+              <DialogClose className="sr-only">
+                {t("nav.closeMenu")}
+              </DialogClose>
+              <div className="mx-auto flex w-full max-w-360 flex-col px-10 pt-2 max-[700px]:px-4">
+                <nav className="flex flex-col" aria-label={t("nav.sections")}>
+                  {links.map(([id, label], index) => {
+                    const current = sectionWhileOpen === id;
+                    return (
+                      <button
+                        key={id}
+                        type="button"
+                        className="group hover:bg-wash aria-[current=location]:bg-wash relative -mx-2 flex items-center gap-3 rounded-2xl px-2 py-2.5 text-left"
+                        aria-current={current ? "location" : undefined}
+                        onClick={() => navigate(id)}
+                      >
+                        <span
+                          aria-hidden="true"
+                          className="bg-ink absolute top-1/2 left-0 h-4 w-0.5 -translate-y-1/2 rounded-full opacity-0 group-aria-[current=location]:opacity-100"
+                        />
+                        <span className="text-muted-ink group-aria-[current=location]:text-ink w-5 text-[11px] leading-none font-medium tracking-[0.08em] tabular-nums">
+                          {String(index + 1).padStart(2, "0")}
+                        </span>
+                        <span className="text-ink flex-1 text-xl leading-[1.2] font-medium tracking-[-0.03em] min-[701px]:text-2xl">
+                          {t(label)}
+                        </span>
+                        <span className="size-9 shrink-0" aria-hidden="true" />
+                      </button>
+                    );
+                  })}
+                </nav>
+                <div className="border-line mt-3 flex flex-col gap-4 border-t px-1 pt-4 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
+                  <div className="flex items-center justify-between gap-3">
+                    <div
+                      className="border-line bg-nav flex items-center gap-0.5 rounded-full border p-0.75"
+                      role="group"
+                      aria-label={t("lang.label")}
+                    >
+                      {(
+                        ["uk", "en"] as const satisfies readonly AppLanguage[]
+                      ).map((language) => (
+                        <button
+                          key={language}
+                          type="button"
+                          className="text-muted-ink aria-pressed:bg-chip-strong aria-pressed:text-ink aria-pressed:shadow-nav h-9 min-w-12 rounded-full px-3 text-xs font-semibold tracking-[0.04em]"
+                          aria-pressed={i18n.language.startsWith(language)}
+                          onClick={() => setAppLanguage(language)}
+                        >
+                          {t(`lang.${language}`)}
+                        </button>
+                      ))}
+                    </div>
+                    <ThemeToggle />
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => navigate("map")}
+                    className="bg-fill text-on-fill hover:bg-fill-hover inline-flex h-12 items-center justify-center gap-2 rounded-full px-5 text-sm font-medium"
+                  >
+                    {t("nav.toMap")}
+                    <ArrowUpRight
+                      strokeWidth={2}
+                      aria-hidden="true"
+                      className="size-4"
+                    />
+                  </button>
+                </div>
+              </div>
+            </div>
+          </DialogPopup>
+        </div>
+      </DialogPortal>
+    </Dialog>
+  );
+}

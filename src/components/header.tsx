@@ -4,6 +4,7 @@ import ArrowUpRight from "../icons/arrow-up-right";
 import headerLogo from "../assets/header_logo.png";
 import { setAppLanguage, type AppLanguage } from "../i18n";
 import { scrollToSection } from "../lib/scroll";
+import { MobileNav } from "./MobileNav";
 import { ThemeToggle } from "./ThemeToggle";
 
 const sectionIds = ["hero", "info", "map", "footer"] as const;
@@ -66,7 +67,7 @@ export const Header = () => {
   }, []);
 
   return (
-    <div className="site-header sticky top-0 z-50 w-full bg-page text-ink after:pointer-events-none after:absolute after:inset-x-0 after:top-full after:h-22 after:[background-image:var(--header-fade)]">
+    <div className="site-header bg-page text-ink sticky top-0 z-50 w-full after:pointer-events-none after:absolute after:inset-x-0 after:top-full after:h-22 after:[background-image:var(--header-fade)]">
       <svg
         width="0"
         height="0"
@@ -95,11 +96,11 @@ export const Header = () => {
 
         <div
           ref={navRef}
-          className="section-nav relative col-start-2 flex items-center justify-self-center gap-1 rounded-full border border-line bg-nav p-1 max-[700px]:hidden"
+          className="section-nav border-line bg-nav relative col-start-2 hidden items-center gap-1 justify-self-center rounded-full border p-1 max-[700px]:hidden lg:flex"
           aria-label={t("nav.sections")}
         >
           <div
-            className="section-nav-pill pointer-events-none absolute top-1 h-[calc(100%-8px)] rounded-full bg-chip-strong shadow-nav transition-[left,width,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
+            className="section-nav-pill bg-chip-strong shadow-nav pointer-events-none absolute top-1 h-[calc(100%-8px)] rounded-full transition-[left,width,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
             aria-hidden="true"
             style={{
               left: pill.left,
@@ -116,7 +117,7 @@ export const Header = () => {
           ).map(([id, label]) => (
             <button
               key={id}
-              className="relative z-1 rounded-full px-4.25 py-2 text-xs leading-5 text-muted-ink transition-colors hover:text-ink aria-[current]:text-ink"
+              className="text-muted-ink hover:text-ink aria-[current]:text-ink relative z-1 rounded-full px-4.25 py-2 text-xs leading-5 transition-colors"
               aria-current={activeSection === id ? "location" : undefined}
               onClick={() => scrollToSection(id)}
             >
@@ -125,9 +126,9 @@ export const Header = () => {
           ))}
         </div>
 
-        <div className="header-actions col-start-3 flex items-center justify-self-end gap-2.5 max-[700px]:gap-1.5">
+        <div className="header-actions col-start-3 hidden items-center gap-2.5 justify-self-end max-[700px]:gap-1.5 lg:flex">
           <div
-            className="lang-switch flex items-center gap-0.5 rounded-full border border-line bg-nav p-0.75"
+            className="lang-switch border-line bg-nav flex items-center gap-0.5 rounded-full border p-0.75"
             role="group"
             aria-label={t("lang.label")}
           >
@@ -136,7 +137,7 @@ export const Header = () => {
                 <button
                   key={language}
                   type="button"
-                  className="h-7 min-w-11 rounded-full px-2.5 text-[11px] font-semibold tracking-[0.04em] text-muted-ink aria-pressed:bg-chip-strong aria-pressed:text-ink aria-pressed:shadow-nav max-[380px]:min-w-9 max-[380px]:px-2"
+                  className="text-muted-ink aria-pressed:bg-chip-strong aria-pressed:text-ink aria-pressed:shadow-nav h-7 min-w-11 rounded-full px-2.5 text-[11px] font-semibold tracking-[0.04em] max-[380px]:min-w-9 max-[380px]:px-2"
                   aria-pressed={i18n.language.startsWith(language)}
                   onClick={() => setAppLanguage(language)}
                 >
@@ -148,11 +149,15 @@ export const Header = () => {
           <ThemeToggle />
           <button
             onClick={() => scrollToSection("map")}
-            className="header-map-button inline-flex h-9 items-center gap-1.5 rounded-full bg-fill py-0 pr-3 pl-3.5 text-xs leading-5 font-medium whitespace-nowrap text-on-fill transition-colors hover:bg-fill-hover max-[700px]:gap-1.75 max-[380px]:gap-1 max-[380px]:px-2 [&_svg]:size-3.5 [&_svg]:shrink-0 [&_svg]:transition-transform hover:[&_svg]:translate-x-0.5 hover:[&_svg]:-translate-y-0.5"
+            className="header-map-button bg-fill text-on-fill hover:bg-fill-hover inline-flex h-9 items-center gap-1.5 rounded-full py-0 pr-3 pl-3.5 text-xs leading-5 font-medium whitespace-nowrap transition-colors max-[700px]:gap-1.75 max-[380px]:gap-1 max-[380px]:px-2 [&_svg]:size-3.5 [&_svg]:shrink-0 [&_svg]:transition-transform hover:[&_svg]:translate-x-0.5 hover:[&_svg]:-translate-y-0.5"
           >
             {t("nav.toMap")}
             <ArrowUpRight strokeWidth={2} aria-hidden="true" />
           </button>
+        </div>
+
+        <div className="col-start-3 flex items-center justify-self-end lg:hidden">
+          <MobileNav activeSection={activeSection} />
         </div>
       </div>
     </div>

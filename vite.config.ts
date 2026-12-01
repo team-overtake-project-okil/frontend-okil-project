@@ -13,6 +13,7 @@ export default defineConfig({
     },
   },
   server: {
+    allowedHosts: [".trycloudflare.com"],
     proxy: {
       "/api/debug": {
         target: "http://localhost:8000",
