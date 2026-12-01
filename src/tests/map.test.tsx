@@ -119,9 +119,7 @@ describe("category filter API integration", () => {
     );
     await user.click(screen.getByRole("switch", { name: "Освіта" }));
     await user.click(screen.getByRole("button", { name: "Застосувати" }));
-    expect(
-      await screen.findByText("Оновлюємо оцінки…", { hidden: true }),
-    ).toBeTruthy();
+    expect(await screen.findByText("Оновлюємо оцінки…")).toBeTruthy();
     expect(screen.getByTestId("map-data").textContent).toBe("initial-hex");
     await act(async () => {
       resolveResponse(Response.json([]));

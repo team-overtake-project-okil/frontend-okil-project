@@ -575,9 +575,7 @@ describe("rating weights & hexagon details API integration", () => {
     fireEvent.change(getCategorySlider("Здоров'я"), { target: { value: "100" } });
     await user.click(screen.getByRole("button", { name: "Застосувати" }));
 
-    expect(
-      await screen.findByText("Оновлюємо оцінки…", { hidden: true }),
-    ).toBeTruthy();
+    expect(await screen.findByText("Оновлюємо оцінки…")).toBeTruthy();
     expect(screen.getByTestId("map-layer").getAttribute("data-ratings")).toBe(
       JSON.stringify([{ h3_id: PRIMARY_HEX_ID, overall_rating: 76 }]),
     );
