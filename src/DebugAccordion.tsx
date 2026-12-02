@@ -37,23 +37,23 @@ export default function DebugAccordion({
   }
   const reducedMotion = useReducedMotion();
   return (
-    <div className={`debug-accordion ${className}`}>
+    <div className={`debug-accordion m-0 border-b border-[#e5eae5] ${className}`}>
       <button
         ref={trigger}
-        className="debug-accordion-trigger"
+        className="debug-accordion-trigger block w-full border-0 bg-transparent py-3 text-left text-[#343837] aria-expanded:[&_svg]:rotate-90 [&_svg]:size-2.75 [&_svg]:shrink-0 [&_svg]:text-[#77817d] [&_svg]:transition-transform [&_svg]:duration-240 motion-reduce:[&_svg]:transition-none"
         aria-expanded={open}
         aria-controls={contentId}
         onClick={onToggle}
       >
-        <span className="debug-accordion-heading">
-          <span className="debug-accordion-title">
+        <span className="debug-accordion-heading flex items-center justify-between gap-3">
+          <span className="debug-accordion-title inline-flex items-center gap-1.25 text-[13px] font-medium">
             {title}
             <ChevronRightIcon aria-hidden="true" />
           </span>
-          <span className="debug-accordion-value">{value}</span>
+          <span className="debug-accordion-value text-[13px] font-semibold tabular-nums">{value}</span>
         </span>
         {score !== undefined && (
-          <span className="debug-category-track" aria-hidden="true">
+          <span className="debug-category-track mt-2 block h-1.25 overflow-hidden rounded-full bg-[#e5eae5] [&>span]:block [&>span]:h-full [&>span]:rounded-[inherit]" aria-hidden="true">
             <span
               style={{
                 width: `${score}%`,
@@ -75,7 +75,7 @@ export default function DebugAccordion({
               duration: reducedMotion ? 0 : 0.24,
               ease: [0.22, 0.82, 0.24, 1],
             }}
-            className="debug-accordion-content"
+            className="debug-accordion-content overflow-hidden"
             onAnimationComplete={keepHeadingVisible}
           >
             {children}

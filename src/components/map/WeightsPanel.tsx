@@ -1,5 +1,6 @@
 // Бічна панель карти: ваги категорій і, замість них, маршрути вибраної зупинки
 import type { Ref } from "react";
+import { primaryButton, secondaryButton } from "./chrome";
 import { motion, MotionConfig } from "motion/react";
 import AdjustmentsHorizontal from "../../icons/adjustments-horizontal";
 import XMark from "../../icons/x-mark";
@@ -113,7 +114,7 @@ export function WeightsPanel({
                 <XMark aria-hidden="true" />
               </button>
             </header>
-            <div className="weights-scroll">
+            <div className="weights-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain [&_.weights-list]:overflow-visible">
               <AnchorPoints
                 mobilityValue={togglers["01"].value}
                 onMobilityValueChange={(value) =>
@@ -159,11 +160,11 @@ export function WeightsPanel({
                     : "Пріоритети застосовано"}
               </div>
               <div>
-                <button className="secondary-button" onClick={onReset}>
+                <button className={secondaryButton} onClick={onReset}>
                   Скинути
                 </button>
                 <button
-                  className="primary-button weights-apply"
+                  className={`${primaryButton} weights-apply`}
                   data-dirty={dirty}
                   onClick={() => {
                     onApplyReminderEnd();

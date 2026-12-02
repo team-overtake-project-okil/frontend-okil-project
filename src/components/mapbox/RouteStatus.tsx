@@ -54,7 +54,7 @@ export function RouteStatus({
   };
 
   return (
-    <div className="route-status">
+    <div className="route-status pointer-events-none absolute bottom-36 left-4 z-3 flex items-center gap-3 text-xs text-ink">
       <AnimatePresence mode="wait">
       {message && (
         <motion.div key={`routes:${message}`} className="route-status-card" {...animation}>

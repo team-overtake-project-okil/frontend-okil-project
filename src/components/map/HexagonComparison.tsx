@@ -1,4 +1,5 @@
 import { XMarkIcon } from "@heroicons/react/24/outline";
+import { secondaryButton } from "./chrome";
 import { useId, type CSSProperties } from "react";
 import { AnimatePresence, motion, useIsPresent, useReducedMotion } from "motion/react";
 import type { UseQueryResult } from "@tanstack/react-query";
@@ -77,7 +78,7 @@ export function HexagonComparison({
 
   const loading = comparison.isPending || (comparison.isError && comparison.isFetching);
   const selectedCount = (
-    <span className="anchor-count" aria-label={`${ids.length} із ${comparisonLabels.length} ділянок`}>
+    <span className="anchor-count rounded-lg bg-[#e9eeeb] px-2 py-1 text-xs whitespace-nowrap text-[#415e49] tabular-nums" aria-label={`${ids.length} із ${comparisonLabels.length} ділянок`}>
       {ids.length}/{comparisonLabels.length}
     </span>
   );
@@ -241,7 +242,7 @@ export function HexagonComparison({
       </div>
       <div className="hex-comparison-controls">
         {ids.length > 0 && (
-          <button type="button" className="secondary-button comparison-clear" onClick={onClear}>
+          <button type="button" className={`${secondaryButton} comparison-clear`} onClick={onClear}>
             Очистити
           </button>
         )}
