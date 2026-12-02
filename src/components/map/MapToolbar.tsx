@@ -7,6 +7,7 @@ import Expand from "../../icons/arrows-pointing-out";
 import Minimize2 from "../../icons/arrows-pointing-in";
 import SlidersHorizontal from "../../icons/adjustments-horizontal";
 import { AddressSearch } from "../address/AddressSearch";
+import { secondaryButton } from "./chrome";
 import type { AddressSuggestion } from "../../services/geocoding";
 
 // Re-enable once hexagon and destination routes use matching segment geometry.
@@ -48,7 +49,7 @@ export function MapToolbar({
   expandRef,
 }: MapToolbarProps) {
   return (
-    <div className="map-toolbar">
+    <div className="map-toolbar pointer-events-none absolute inset-x-3 top-3 z-30 flex items-start justify-end gap-2 bg-transparent p-0 max-[700px]:inset-x-2.5 max-[700px]:top-2.5 *:pointer-events-auto">
       <AddressSearch
         selectedAddress={searchedLocation}
         onLocationChange={onAddressChange}
@@ -56,21 +57,21 @@ export function MapToolbar({
       {!panelOpen && (
         <button
           ref={toggleRef}
-          className="secondary-button"
+          className={`${secondaryButton} hidden! [.map-expanded_&]:inline-flex!`}
           aria-expanded={false}
           aria-controls="weights-panel"
           onClick={onTogglePanel}
         >
           <SlidersHorizontal aria-hidden="true" />
-          <span className="priorities-label">
+          <span className="priorities-label inline-flex min-w-0 items-center">
             Пріоритети
             <span
-              className={`priorities-mark ${dirty ? "is-on" : ""}`}
+              className={`priorities-mark inline-grid grid-cols-[0fr] opacity-0 transition-[grid-template-columns,opacity] duration-200 ${dirty ? "is-on grid-cols-[1fr] opacity-100" : ""}`}
               aria-hidden={dirty ? undefined : true}
               aria-label={dirty ? "Є незастосовані зміни" : undefined}
             >
-              <span>
-                <span className="priorities-mark-dot">•</span>
+              <span className="min-w-0 overflow-hidden">
+                <span className="priorities-mark-dot block pl-[0.4em]">•</span>
               </span>
             </span>
           </span>
@@ -100,7 +101,7 @@ export function MapToolbar({
         </>
       )}
       {showHexagonRoutesToggle && (
-        <label className="route-toggle">
+        <label className="route-toggle hidden items-center gap-2 font-sans text-[13px] leading-5 font-[450] text-ink [&_input]:size-4.25 [&_input]:accent-primary [&_svg]:size-4 [&_svg]:shrink-0">
           <input
             type="checkbox"
             checked={routesEnabled}
@@ -111,7 +112,7 @@ export function MapToolbar({
       )}
       <button
         ref={expandRef}
-        className={`expand-map-button ${expanded ? "map-exit" : ""}`}
+        className={`expand-map-button ml-auto inline-flex min-h-10.5 shrink-0 items-center justify-center gap-2 rounded-full px-4 py-3 text-[13px] font-medium [&_svg]:size-4 [&_svg]:shrink-0 ${expanded ? "map-exit bg-primary text-white hover:bg-okil-hover" : "bg-fill text-on-fill hover:bg-fill-hover"}`}
         aria-label={expanded ? "Повернутися до сторінки" : "Розгорнути"}
         title={expanded ? "Повернутися до сторінки" : "Розгорнути"}
         aria-expanded={expanded}

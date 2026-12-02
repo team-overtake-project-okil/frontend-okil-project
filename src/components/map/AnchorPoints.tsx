@@ -8,6 +8,7 @@ import { CategoryWeightSlider } from "./TogglerCard";
 import { useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { cn } from "cn";
+import { anchorDialog, anchorIcon, primaryButton, secondaryButton } from "./chrome";
 import {
   ArrowRightIcon,
   MapPinIcon,
@@ -23,8 +24,6 @@ import { Switch } from "../ui/switch";
 import { MobilityPresetPicker } from "./MobilityPresetPicker";
 import { mobilityPresets } from "../../lib/mobilityPresets";
 import { useAnimatedDialog } from "../../lib/useAnimatedDialog";
-import "./AnchorPoints.css";
-
 export interface AnchorPointsProps {
   mobilityValue?: number;
   onMobilityValueChange?: (value: number) => void;
@@ -103,32 +102,36 @@ export function AnchorPoints({
   };
   return (
     <section
-      className={needsSetup ? "anchor-section needs-setup" : "anchor-section"}
+      className={
+        needsSetup
+          ? "anchor-section needs-setup flex flex-col border-t border-line bg-[#f2f7f3] text-ink shadow-[inset_3px_0_#8ba995] [&_h3]:text-[#284c37] [&_p]:text-[#496552]"
+          : "anchor-section flex flex-col border-t border-line text-ink"
+      }
       aria-labelledby="anchor-heading"
     >
       <div
         className={cn(
-          "anchor-heading",
+          "anchor-heading flex items-center justify-between gap-3",
           !needsSetup && !personalRoutesEnabled && "opacity-50",
         )}
       >
         <div>
-          <h3 id="anchor-heading" className="weight-category-title">
+          <h3 id="anchor-heading" className="weight-category-title m-0 flex items-center gap-1.75 text-[13px] leading-normal font-medium">
             Мобільність
           </h3>
           <p
-            className="weight-category-description text-xs"
+            className="weight-category-description m-0 text-xs leading-normal text-muted-ink"
             id="anchor-description"
           >
             Маршрути до місць
           </p>
         </div>
-        <div className="anchor-heading-controls">
+        <div className="anchor-heading-controls flex shrink-0 items-center gap-2.5">
           {!personalRoutesEnabled && anchors.length > 0 && (
             <TooltipProvider delay={300}>
               <Tooltip>
                 <TooltipTrigger
-                  className="anchor-saved"
+                  className="anchor-saved inline-flex shrink-0 text-[#7e9c88] [&_svg]:size-3.75"
                   aria-label="Ваші місця збережено"
                 >
                   <svg
@@ -191,11 +194,11 @@ export function AnchorPoints({
         />
       )}
       {personalRoutesEnabled ? (
-        <div className="anchor-feature-content">
-          <div className="anchor-locations-heading">
+        <div className="anchor-feature-content mt-[calc(var(--category-block-padding,12px)-var(--category-gap,8px))] border-t border-[#e9edeb] pt-3.5">
+          <div className="anchor-locations-heading flex items-center justify-between gap-3 text-xs font-medium text-[#415e49]">
             <button
               type="button"
-              className="anchor-preset-trigger"
+              className="anchor-preset-trigger inline-flex min-w-0 items-center gap-1.75 rounded px-0 py-1.25 text-left text-xs font-medium text-[#415e49] hover:text-[#25392d] [&_span]:wrap-anywhere hover:[&_span]:underline hover:[&_span]:underline-offset-[3px] [&_svg]:size-3.75 [&_svg]:shrink-0 [&_svg]:text-[#7e9c88]"
               onClick={() => setChoosingPreset(true)}
               aria-label={
                 presetTitle ? `Змінити набір: ${presetTitle}` : "Обрати набір"
@@ -222,14 +225,14 @@ export function AnchorPoints({
               <PencilSquareIcon aria-hidden="true" />
             </button>
             <span
-              className="anchor-count"
+              className="anchor-count rounded-lg bg-[#e9eeeb] px-2 py-1 text-xs whitespace-nowrap text-[#415e49] tabular-nums"
               aria-label={`${anchors.length} із ${MAX_ANCHORS} місць`}
             >
               {anchors.length}/{MAX_ANCHORS}
             </span>
           </div>
           {anchors.length === 0 && editing === null && (
-            <div className="anchor-empty">
+            <div className="anchor-empty my-3.5 grid justify-items-start gap-1.75 rounded-xl bg-[#f0f4f1] p-4 [&_strong]:text-[13px] [&_strong]:font-medium [&_strong]:text-[#415e49] [&_svg]:mb-1 [&_svg]:size-6 [&_svg]:text-[#7e9c88] [&_p]:m-0 [&_p]:text-[11px] [&_p]:leading-normal [&_p]:text-muted-ink">
               <MapPinIcon aria-hidden="true" />
               <strong>Ваші місця — ваші маршрути</strong>
               <p>
@@ -238,7 +241,7 @@ export function AnchorPoints({
               </p>
             </div>
           )}
-          <motion.ul layout={!reduceMotion} className="anchor-list">
+          <motion.ul layout={!reduceMotion} className="anchor-list relative m-0 mb-3 list-none p-0 [&_li]:flex [&_li]:items-center [&_li]:gap-2 [&_li]:border-b [&_li]:border-[#e9edeb] [&_li]:py-3">
             <AnimatePresence initial={false} mode="popLayout">
             {anchors.map((point) => (
               <motion.li
@@ -249,10 +252,10 @@ export function AnchorPoints({
                 exit={{ opacity: 0 }}
                 transition={{ duration: reduceMotion ? 0 : 0.18 }}
               >
-                <span className="anchor-pin">
+                <span className="anchor-pin grid h-9.5 w-8.5 shrink-0 place-items-center rounded-xl bg-[#e9eeeb] text-[#415e49] [&_svg]:size-4.75">
                   <MapPinIcon aria-hidden="true" />
                 </span>
-                <div className="anchor-details">
+                <div className="anchor-details grid min-w-0 flex-1 gap-0.75 [&_strong]:text-[13px] [&_strong]:font-medium [&_strong]:wrap-anywhere [&_span]:text-[11px] [&_span]:text-muted-ink">
                   <strong>{point.label}</strong>
                   <span>
                     {point.address ??
@@ -267,7 +270,7 @@ export function AnchorPoints({
                 </div>
                 <button
                   type="button"
-                  className="anchor-icon"
+                  className={anchorIcon}
                   aria-label={`Редагувати ${point.label}`}
                   onClick={() => start(point)}
                 >
@@ -275,7 +278,7 @@ export function AnchorPoints({
                 </button>
                 <button
                   type="button"
-                  className="anchor-icon"
+                  className={anchorIcon}
                   aria-label={`Видалити ${point.label}`}
                   title="Видалити місце"
                   onClick={() => {
@@ -290,7 +293,7 @@ export function AnchorPoints({
             </AnimatePresence>
           </motion.ul>
           {pickingAnchor !== null ? (
-            <div className="anchor-picking" role="status">
+            <div className="anchor-picking rounded-xl bg-[#e9eeeb] p-3 text-xs leading-normal text-[#415e49] [&_button]:underline [&_button]:underline-offset-[3px] [&_p]:my-1.5 [&_svg]:size-4.5" role="status">
               <MapPinIcon />
               <p>Натисніть на ділянку карти, де розташоване ваше місце.</p>
               <button type="button" onClick={close}>
@@ -300,7 +303,7 @@ export function AnchorPoints({
           ) : editing !== null ? (
             <dialog
               ref={editorRef}
-              className="anchor-editor"
+              className={`anchor-editor ${anchorDialog}`}
               aria-labelledby="anchor-editor-title"
               onCancel={(event) => {
                 event.preventDefault();
@@ -322,15 +325,15 @@ export function AnchorPoints({
                   closeDialog(close);
               }}
             >
-              <div className="anchor-editor-heading">
+              <div className="anchor-editor-heading mb-6 flex items-start justify-between gap-4">
                 <div>
-                  <h3 id="anchor-editor-title">
+                  <h3 id="anchor-editor-title" className="m-0 text-xl leading-[1.4] font-semibold tracking-tight max-[640px]:text-lg">
                     {current ? "Редагувати місце" : "Нове місце"}
                   </h3>
-                  <p>Дім, робота чи місце, куди ви часто їздите.</p>
+                  <p className="mt-1.75 mb-0 text-[13px] leading-normal text-muted-ink">Дім, робота чи місце, куди ви часто їздите.</p>
                 </div>
                 <button
-                  className="anchor-icon"
+                  className={anchorIcon}
                   type="button"
                   aria-label="Закрити редактор місця"
                   onClick={() => closeDialog(close)}
@@ -338,13 +341,14 @@ export function AnchorPoints({
                   <XMarkIcon />
                 </button>
               </div>
-              <label className="anchor-name">
+              <label className="anchor-name mb-4.5 block text-[13px] font-medium [&_span]:ml-1.5 [&_span]:text-xs [&_span]:font-normal [&_span]:text-muted-ink">
                 Назва місця <span>необов’язково</span>
                 <input
                   value={label}
                   onChange={(event) => setLabel(event.target.value)}
                   placeholder="Наприклад, робота або дім"
                   maxLength={100}
+                  className="mt-2 box-border block h-11 w-full rounded-xl border border-transparent bg-[#f0f3f1] px-3.25 py-2.5 font-sans text-sm leading-5.5 font-normal text-ink placeholder:text-muted-ink focus-visible:border-[#7e9c88] focus-visible:bg-white focus-visible:shadow-[0_0_0_3px_#7e9c881a] focus-visible:outline-none max-[640px]:text-base"
                   autoFocus
                 />
               </label>
@@ -353,14 +357,14 @@ export function AnchorPoints({
                 selectedAddress={address}
               />
               {error && (
-                <p role="alert" className="anchor-error">
+                <p role="alert" className="anchor-error mb-3 text-xs text-[#a34741]">
                   {error}
                 </p>
               )}
-              <div className="anchor-editor-actions">
+              <div className="anchor-editor-actions flex items-center justify-between gap-3 border-t border-[#e3e8e4] pt-5 [&_button]:min-h-10.5 [&_button]:gap-1.75 [&_button]:px-5 [&_button]:text-[13px] [&_svg]:size-4.5">
                 <button
                   type="button"
-                  className="secondary-button"
+                  className={secondaryButton}
                   onClick={() =>
                     closeDialog(() => {
                       setEditing(null);
@@ -371,7 +375,7 @@ export function AnchorPoints({
                   <MapPinIcon />
                   На карті
                 </button>
-                <button type="button" className="primary-button" onClick={save}>
+                <button type="button" className={`${primaryButton} bg-[#415e49] text-white hover:bg-[#354e3c]`} onClick={save}>
                   {current ? "Зберегти" : "Додати"}
                 </button>
               </div>
@@ -379,7 +383,7 @@ export function AnchorPoints({
           ) : (
             <button
               type="button"
-              className="anchor-add"
+              className="anchor-add flex min-h-10 w-full items-center justify-center gap-2 rounded-xl border border-[#d5dfd8] bg-[#f0f4f1] text-[13px] font-medium text-[#415e49] hover:enabled:bg-[#e9eeeb] disabled:cursor-not-allowed disabled:opacity-35 [&_svg]:size-4.5"
               disabled={anchors.length >= MAX_ANCHORS}
               onClick={() => start()}
             >

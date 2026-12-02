@@ -10,6 +10,7 @@ import { hexScoreIndex, lvivHexes } from "./lvivGrid";
 import { installHexSelectionLayers } from "./hexSelection";
 import { installRatingsSkeleton, RATINGS_FILL_LAYER } from "./ratingsSkeleton";
 import {
+  nameTagClass,
   pointCoordinates,
   stopNameTagNode,
   stopPinImage,
@@ -288,7 +289,7 @@ export function installCityLayers(
     hideNameTag();
     hoveredStopId = stopId;
     const nameTag = new mapboxgl.Popup({
-      className: "stop-nametag",
+      className: nameTagClass,
       closeButton: false,
       closeOnClick: false,
       anchor: "bottom",

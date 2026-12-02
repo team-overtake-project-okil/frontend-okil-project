@@ -83,7 +83,7 @@ export function HeroHexField() {
   return (
     <div
       ref={ref}
-      className="hero-hex-field"
+      className="hero-hex-field pointer-events-none absolute top-1/2 left-1/2 z-0 h-full w-full -translate-x-1/2 -translate-y-1/2 overflow-hidden opacity-60 mask-[linear-gradient(to_bottom,transparent,black_3%,black_94%,transparent)] [&_svg]:absolute [&_svg]:top-1/2 [&_svg]:left-1/2 [&_svg]:block [&_svg]:w-300 [&_svg]:max-w-none [&_svg]:-translate-x-1/2 [&_svg]:-translate-y-1/2 [&_svg]:overflow-visible min-[1600px]:[&_svg]:w-334.25 max-[1100px]:min-[701px]:[&_svg]:w-282.75 max-[700px]:[&_svg]:w-231.5 [&_.hex-fill]:fill-(--base) [&_.hex-fill]:opacity-(--alpha) [&_.hex-fill]:stroke-[0.9] [&_.hex-fill]:stroke-(--hex-stroke) [&_.hex-fill]:transition-[fill] [&_.hex-fill]:duration-[3200ms] [&_.hex-fill]:ease-[cubic-bezier(0.45,0,0.55,1)] motion-reduce:[&_.hex-fill]:transition-none [&_.selection-halo]:hidden [&_.selection-crisp]:hidden [&_.tile-rim]:fill-none [&_.tile-rim]:stroke-[0.8] [&_.tile-rim]:stroke-[url(#tile-edge-light)]"
       aria-hidden="true"
       dangerouslySetInnerHTML={{ __html: neighborhood }}
     />

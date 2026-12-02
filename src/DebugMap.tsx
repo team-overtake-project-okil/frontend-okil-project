@@ -290,15 +290,18 @@ export default function DebugMap(props: Props) {
     const content = document.createElement("div");
     content.className = "debug-point-popup";
     const title = document.createElement("strong");
+    title.className = "block text-[15px] font-semibold";
     title.textContent = p.name || "Точка без назви";
     const category = document.createElement("p");
+    category.className = "mt-2 text-[13px] text-[#77817d]";
     category.textContent = p.categoryLabel || "Категорія невідома";
     const influence = document.createElement("p");
-    influence.className = "debug-point-influence";
+    influence.className = "debug-point-influence mt-2 text-[13px] text-[#526c5d]";
     influence.textContent = p.influence || "Завантаження впливу…";
     const close = document.createElement("button");
     close.type = "button";
-    close.className = "debug-point-popup-close";
+    close.textContent = "✕";
+    close.className = "debug-point-popup-close absolute top-2 right-2 grid size-8 place-items-center rounded-full border-0 bg-[#edf3ee] p-0 text-[#365744]";
     close.setAttribute("aria-label", "Закрити POI");
     content.append(title, category, influence, close);
     const map = instance.current;
@@ -307,7 +310,7 @@ export default function DebugMap(props: Props) {
       closeButton: false,
       closeOnClick: false,
       maxWidth: "300px",
-      className: "debug-popup",
+      className: "debug-popup font-sans [&_.mapboxgl-popup-content]:relative [&_.mapboxgl-popup-content]:rounded-3xl [&_.mapboxgl-popup-content]:bg-[#f9fbfa] [&_.mapboxgl-popup-content]:pt-5 [&_.mapboxgl-popup-content]:pr-11.5 [&_.mapboxgl-popup-content]:pb-5 [&_.mapboxgl-popup-content]:pl-4.5 [&_.mapboxgl-popup-content]:text-[#343837] [&_.mapboxgl-popup-content]:shadow-[0_4px_24px_#25392d20]",
     })
       .setLngLat([p.lon, p.lat])
       .setDOMContent(content)
@@ -364,7 +367,7 @@ export default function DebugMap(props: Props) {
     });
   }, [props.selected, ready]);
   return (
-    <div className="debug-map" ref={host}>
+    <div className="debug-map h-full w-full" ref={host}>
       {(!import.meta.env.VITE_MAPBOX_TOKEN || error) && (
         <p role="alert">{error || "Потрібен VITE_MAPBOX_TOKEN"}</p>
       )}

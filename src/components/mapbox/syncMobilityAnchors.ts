@@ -32,9 +32,9 @@ export function mountMobilityAnchors(
   let focusEntrance: Animation | undefined;
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
   if (focused && focusLabel) {
-    focusLabel.className = "mobility-route-focus-label";
+    focusLabel.className = "mobility-route-focus-label z-3 flex max-w-55 items-center gap-1.25 rounded-[10px] border border-[#d5dfd8] bg-[#fbfcfc] py-1 pr-1.25 pl-2.75 font-[Geist_Variable] text-xs leading-4.5 font-medium wrap-anywhere text-[#415e49] shadow-[0_2px_8px_#25392d14] [&_button]:-ms-[3px] [&_button]:grid [&_button]:size-6.5 [&_button]:w-5.5 [&_button]:place-items-center [&_button]:rounded-full [&_button]:border-0 [&_button]:bg-transparent [&_button]:p-0 [&_button]:text-ink [&_button_svg]:size-3.25 [&_svg]:size-4";
     const pin = document.createElement("span");
-    pin.className = "mobility-route-focus-pin";
+    pin.className = "mobility-route-focus-pin flex shrink-0";
     pin.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M16 9V4l1-1H7l1 1v5l-3 4v2h14v-2l-3-4ZM12 15v6"/></svg>';
     const name = document.createElement("span");
     name.textContent = focused.label;
@@ -124,15 +124,17 @@ export function mountMobilityAnchors(
       if (!item) {
         const element = document.createElement("button");
         element.type = "button";
-        element.className = `mobility-anchor-marker${count > 1 ? " is-cluster" : ""}`;
+        element.className = `mobility-anchor-marker absolute size-(--anchor-size,12px) cursor-pointer rounded-full border-0 bg-transparent p-0 before:absolute before:-inset-2 before:rounded-full focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#415e49] [&.is-label-visible]:z-2 [&.is-exiting]:pointer-events-none [&.is-exiting]:z-1${count > 1 ? " is-cluster" : ""}`;
         const visual = document.createElement("span");
-        visual.className = "mobility-anchor-visual";
+        visual.className = "mobility-anchor-visual absolute inset-0 block origin-center";
         const label = document.createElement("span");
-        label.className = "mobility-anchor-label";
+        label.className =
+          "mobility-anchor-label pointer-events-none invisible absolute bottom-[calc(var(--anchor-size,12px)+8px)] left-1/2 w-max max-w-50 origin-bottom -translate-x-1/2 translate-y-1.25 scale-[0.97] rounded-lg border border-[#d5dfd8] bg-[#fbfcfc] px-2.75 py-1.5 text-center font-[Geist_Variable] text-xs leading-4.5 font-medium wrap-anywhere whitespace-pre-line text-[#415e49] opacity-0 shadow-[0_2px_8px_#25392d14] transition-[opacity,transform,visibility] duration-200 in-[.is-label-visible]:visible in-[.is-label-visible]:translate-y-0 in-[.is-label-visible]:scale-100 in-[.is-label-visible]:opacity-100 motion-reduce:translate-y-0 motion-reduce:transition-none";
         label.textContent = group.map((point) => point.anchor.label).join("\n");
         label.setAttribute("aria-hidden", "true");
         const dot = document.createElement("span");
-        dot.className = "mobility-anchor-dot";
+        dot.className =
+          "mobility-anchor-dot absolute inset-0 grid size-full place-items-center rounded-full border-2 border-white bg-[color-mix(in_srgb,var(--anchor-route-color,#4f7663)_78%,white)] text-white shadow-[0_0_0_1px_#25392d99,0_2px_6px_#25392d40] in-[.is-cluster]:font-[Geist_Variable] in-[.is-cluster]:text-[11px] in-[.is-cluster]:leading-none in-[.is-cluster]:font-semibold in-[.is-cluster]:text-shadow-[0_1px_2px_#25392d]";
         dot.setAttribute("aria-hidden", "true");
         if (count > 1) dot.textContent = String(count);
         visual.append(label, dot);

@@ -33,7 +33,7 @@ export default function ScoringGuide({
   return (
     <>
       <button
-        className={compact ? "debug-scoring-help" : undefined}
+        className={compact ? "debug-scoring-help grid size-8 place-items-center rounded-full border border-[#d5ded7] bg-[#f9fbfa] text-[#405c4a] [&_svg]:size-4.5" : "rounded-full border border-[#d5ded7] bg-[#f9fbfa] px-3.5 py-2.5 text-sm text-[#405c4a]"}
         aria-label="Як рахується оцінка"
         title="Як рахується оцінка"
         onClick={() => dialog.current?.showModal()}
@@ -46,7 +46,7 @@ export default function ScoringGuide({
       </button>
       <dialog
         ref={dialog}
-        className="scoring-guide"
+        className="scoring-guide m-auto max-h-[calc(100dvh-48px)] w-[min(900px,calc(100vw-32px))] rounded-xl border border-[#cbd4cd] bg-[#f8faf7] p-0 text-[#1d3028] backdrop:bg-[#142b2399]"
         aria-labelledby="scoring-guide-title"
         onClick={(event) => {
           if (event.target === event.currentTarget) {
@@ -58,7 +58,7 @@ export default function ScoringGuide({
           }
         }}
       >
-        <div className="scoring-guide-heading">
+        <div className="scoring-guide-heading sticky top-0 flex items-center justify-between gap-3 border-b border-[#cbd4cd] bg-[#f8faf7] px-6 py-3 [&_button]:rounded-full [&_button]:border [&_button]:border-[#d5ded7] [&_button]:bg-[#f9fbfa] [&_button]:px-3.5 [&_button]:py-2.5 [&_button]:text-sm [&_button]:text-[#405c4a] [&_h2]:text-base [&_h2]:font-[650] [&_svg]:size-5 [&_svg]:text-[#405c4a]">
           <SparklesIcon aria-hidden="true" />
           <h2 id="scoring-guide-title">Як рахується оцінка</h2>
           <button
@@ -70,7 +70,7 @@ export default function ScoringGuide({
             <XMarkIcon aria-hidden="true" />
           </button>
         </div>
-        <div className="scoring-guide-body">
+        <div className="scoring-guide-body px-6 pt-2 pb-7 [&_a]:text-[#235a43] [&_a]:underline [&_h3]:mt-6 [&_h3]:mb-3 [&_h3]:scroll-mt-22.5 [&_h3]:font-[650] [&_li]:my-2 [&_nav]:my-4 [&_nav]:flex [&_nav]:flex-wrap [&_nav]:gap-x-4 [&_nav]:gap-y-2 [&_ol]:list-decimal [&_ol]:pl-5.5 [&_p]:my-3 [&_p]:leading-[1.6] [&_pre]:rounded-lg [&_pre]:bg-[#eaf0eb] [&_pre]:p-3.5 [&_pre]:text-sm [&_pre]:wrap-anywhere [&_pre]:whitespace-pre-wrap">
           <p>
             Точки → оцінки типів → оцінки категорій → загальна оцінка від 0 до
             100.

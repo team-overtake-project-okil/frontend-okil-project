@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { primaryButton, secondaryButton } from "./components/map/chrome";
 import { useQuery } from "@tanstack/react-query";
 import { coordsToH3 } from "./lib/h3";
 import { isValidCell } from "h3-js";
@@ -6,7 +7,6 @@ import DebugAccordion from "./DebugAccordion";
 import { ApiError, fetcher } from "./lib/fetcher";
 import DebugSearch from "./DebugSearch";
 import DebugMap, { type Camera, type Cell, type Dot } from "./DebugMap";
-import "./hex-debug.css";
 import DebugView from "./DebugView";
 import {
   Squares2X2Icon,
@@ -84,6 +84,12 @@ type Point = Dot & {
   weight: number;
   contribution: number | null;
 };
+const hexDebug =
+  "hex-debug relative h-dvh overflow-hidden bg-[#f8faf9] font-sans text-[13px] leading-normal text-[#343837] [&_button]:cursor-pointer [&_button]:[font:inherit] [&_button:disabled]:cursor-default [&_button:disabled]:opacity-50 [&_button]:focus-visible:outline-2 [&_button]:focus-visible:outline-offset-[3px] [&_button]:focus-visible:outline-[#819c88] [&_h1]:text-base [&_h1]:leading-normal [&_h1]:font-semibold [&_h1]:tracking-[-0.3px] [&_h2]:text-base [&_h2]:leading-normal [&_h2]:font-semibold [&_h2]:tracking-[-0.3px] [&_h3]:text-[13px] [&_h3]:font-medium [&_input]:min-w-0 [&_input]:[font:inherit] [&_input]:focus-visible:outline-2 [&_input]:focus-visible:outline-offset-[3px] [&_input]:focus-visible:outline-[#819c88] [&_svg]:size-5 [&_svg]:shrink-0 **:[[role=alert]]:text-sm **:[[role=alert]]:text-[#a44c46]";
+const toolbarButton =
+  "debug-toolbar-button inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-[#e7ebe7] bg-[#f9fbfa] px-4.5 py-2.5 text-[13px] leading-normal font-medium whitespace-nowrap text-[#343837] shadow-[0_3px_10px_#25392d10] [&_svg]:size-4.5 aria-expanded:border-[#b7cdbb] aria-expanded:bg-[#e6eee7] aria-expanded:text-[#405c4a] max-[700px]:min-h-10 max-[700px]:px-3 max-[700px]:py-2 max-[700px]:text-xs";
+const panelChrome =
+  "rounded-3xl border border-[#e5eae5] bg-[#f9fbfa] shadow-[0_4px_24px_#25392d14] [scrollbar-color:#d1dbd3_transparent] scrollbar-thin";
 const noCells: Cell[] = [];
 const categoryLabels: Record<string, string> = {
   health: "Здоров’я",
@@ -209,8 +215,9 @@ export default function HexDebug() {
   }, [expiresAt]);
   if (session) return <Inspector auth={session.auth} config={session.config} />;
   return (
-    <main className="hex-debug login">
+    <main className={`${hexDebug} login grid place-items-center`}>
       <form
+        className="w-[min(400px,calc(100%-32px))] rounded-[28px] border border-[#e5eae5] bg-white p-7 **:[[role=alert]]:mt-3.5 [&_label]:my-4 [&_label]:block [&_label]:text-sm [&_input]:mt-1.5 [&_input]:block [&_input]:w-full [&_input]:rounded-xl [&_input]:border-0 [&_input]:bg-[#f1f5f2] [&_input]:px-3.5 [&_input]:py-3.25 [&_input]:text-[#343837] [&_button]:rounded-full [&_button]:border-0 [&_button]:bg-[#405c4a] [&_button]:px-5 [&_button]:py-3 [&_button]:text-white"
         onSubmit={async (event) => {
           event.preventDefault();
           if (busy) return;
@@ -252,7 +259,7 @@ export default function HexDebug() {
       >
         <h1>Вхід</h1>
         {restoring ? (
-          <p role="status" className="debug-login-status">
+          <p role="status" className="debug-login-status px-0 pt-6 pb-2 text-[13px] text-[#77817d]">
             Відновлюємо сесію…
           </p>
         ) : (
@@ -488,12 +495,12 @@ function Inspector({ auth, config }: { auth: string; config: Config }) {
   const ratingsFailed = cells.isError || (!category && weightedRatings.isError);
   return (
     <main
-      className={`hex-debug ${viewOpen || weightsOpen ? "debug-view-open" : ""}`}
+      className={hexDebug}
     >
-      <header className="debug-header">
+      <header className={`debug-header pointer-events-none absolute top-3 z-10 flex items-start gap-2 transition-[left] duration-200 max-[700px]:flex-wrap max-[700px]:gap-1.5 *:pointer-events-auto ${viewOpen || weightsOpen ? "left-77 right-77 max-[1100px]:right-3 max-[900px]:left-3 max-[900px]:right-3" : "left-3 right-77 max-[900px]:right-3"}`}>
         {!viewOpen && (
           <button
-            className="debug-toolbar-button"
+            className={toolbarButton}
             type="button"
             aria-expanded={false}
             onClick={() => {
@@ -507,7 +514,7 @@ function Inspector({ auth, config }: { auth: string; config: Config }) {
         )}
         {!weightsOpen && (
           <button
-            className="debug-priorities debug-toolbar-button"
+            className={`debug-priorities ${toolbarButton}`}
             aria-expanded={false}
             onClick={() => {
               setWeightsOpen(true);
@@ -529,8 +536,8 @@ function Inspector({ auth, config }: { auth: string; config: Config }) {
           }}
         />
       </header>
-      <section className="debug-workspace">
-        <div className="debug-map-area">
+      <section className="debug-workspace absolute inset-0">
+        <div className="debug-map-area absolute inset-0">
           <DebugMap
             cells={cells.data || noCells}
             scores={scores}
@@ -599,7 +606,7 @@ function Inspector({ auth, config }: { auth: string; config: Config }) {
         />
 
         <aside
-          className="debug-inspector showing-weights weights-panel debug-left-panel"
+          className={`debug-inspector showing-weights weights-panel debug-left-panel absolute top-3 bottom-10 left-3 z-5 flex w-70 flex-col overflow-hidden p-0 max-[700px]:top-29.5 max-[700px]:bottom-8 max-[700px]:w-[min(280px,calc(100%-24px))] ${panelChrome}`}
           hidden={!weightsOpen}
           inert={!weightsOpen}
           aria-label="Пріоритети"
@@ -667,7 +674,7 @@ function Inspector({ auth, config }: { auth: string; config: Config }) {
                 </div>
                 <div>
                   <button
-                    className="secondary-button"
+                    className={secondaryButton}
                     onClick={() => {
                       setDraft(defaultTogglers());
                       setApplied(defaultTogglers());
@@ -676,7 +683,7 @@ function Inspector({ auth, config }: { auth: string; config: Config }) {
                     Скинути
                   </button>
                   <button
-                    className="primary-button weights-apply"
+                    className={`${primaryButton} weights-apply`}
                     data-dirty={dirty}
                     onClick={() => {
                       setApplyReminder(0);
@@ -693,11 +700,11 @@ function Inspector({ auth, config }: { auth: string; config: Config }) {
             </div>
           </div>
         </aside>
-        <aside className="debug-inspector debug-assessment" aria-label="Оцінка гексагону">
+        <aside className={`debug-inspector debug-assessment absolute top-3 right-3 z-5 max-h-[calc(100dvh-52px)] w-70 overflow-y-auto p-4 max-[700px]:top-auto max-[700px]:right-3 max-[700px]:bottom-8 max-[700px]:left-3 max-[700px]:max-h-[43dvh] max-[700px]:w-auto ${panelChrome}`} aria-label="Оцінка гексагону">
           <>
             {!id ? (
-              <div className="debug-empty">
-                <header className="debug-assessment-heading assistant-panel-heading panel-corner-heading">
+              <div className="debug-empty py-2 [&_p]:mt-3.5 [&_p]:text-[15px] [&_p]:text-[#77817d]">
+                <header className="debug-assessment-heading assistant-panel-heading panel-corner-heading mb-1 flex items-center gap-2 [&_svg]:size-4.5 [&_svg]:text-[#405c4a]">
                   <SparklesIcon aria-hidden="true" />
                   <h2>Оцінка гексагону</h2>
                 </header>
@@ -707,30 +714,30 @@ function Inspector({ auth, config }: { auth: string; config: Config }) {
               </div>
             ) : (
               <>
-                <header className="debug-assessment-heading assistant-panel-heading panel-corner-heading">
+                <header className="debug-assessment-heading assistant-panel-heading panel-corner-heading mb-1 flex items-center gap-2 [&_svg]:size-4.5 [&_svg]:text-[#405c4a]">
                   <SparklesIcon aria-hidden="true" />
                   <h2>Оцінка гексагону</h2>
                   <button type="button" aria-label="Закрити оцінки" onClick={() => select("")}>
                     <XMarkIcon aria-hidden="true" />
                   </button>
                 </header>
-                <div className="debug-selection" title={id}>
+                <div className="debug-selection mb-1.5 flex items-center gap-1.5 text-[10px] leading-4 text-[#7b8580] [&_code]:[font:inherit] [&_code]:tabular-nums" title={id}>
                   <span>H3</span>
                   <code>{id}</code>
                   {points.data && (
                     <span
-                      className="debug-poi-count"
+                      className="debug-poi-count ml-auto text-[10px] whitespace-nowrap text-[#77817d]"
                       title="POI за обраними фільтрами"
                     >
                       {mapPoints.length} POI
                     </span>
                   )}
                 </div>
-                <div className="debug-score-toolbar">
+                <div className="debug-score-toolbar relative mb-3 grid min-h-19.5 grid-cols-[minmax(0,1fr)_112px] items-center gap-2 px-0 pt-1.5 pb-3 after:pointer-events-none after:absolute after:-inset-x-4 after:bottom-0 after:h-px after:bg-[#d9e1da] after:content-['']">
                   {details.isPending || details.isFetching ? (
                     <div
                       key={id}
-                      className="debug-score-skeleton assessment-score-result"
+                      className="debug-score-skeleton assessment-score-result flex min-h-14 items-center gap-2"
                       role="status"
                       aria-label="Завантаження оцінки"
                     >
@@ -744,14 +751,14 @@ function Inspector({ auth, config }: { auth: string; config: Config }) {
                   ) : (
                     <div
                       key={`${id}:${d?.fresh ?? "--"}`}
-                      className="debug-score assessment-score-result"
+                      className="debug-score assessment-score-result m-0 flex items-center gap-2 border-0 p-0 [&_span]:max-w-20 [&_span]:text-[10px] [&_span]:leading-[1.45] [&_span]:text-[#77817d] [&_strong]:text-[42px] [&_strong]:leading-[1.08] [&_strong]:font-semibold [&_strong]:tracking-[-2px]"
                       aria-label="Індекс комфорту"
                     >
                       <strong>{d?.fresh ?? "--"}</strong>
                       <span>Індекс комфорту<br />зі 100</span>
                     </div>
                   )}
-                  <div className="debug-score-controls">
+                  <div className="debug-score-controls flex flex-col items-stretch gap-1.25 [&_nav]:flex [&_nav]:w-full [&_nav]:gap-0.5 [&_nav]:rounded-full [&_nav]:bg-[#e9eeea] [&_nav]:p-0.5 [&_nav_button]:flex [&_nav_button]:flex-1 [&_nav_button]:items-center [&_nav_button]:justify-center [&_nav_button]:gap-0.75 [&_nav_button]:rounded-full [&_nav_button]:border-0 [&_nav_button]:bg-transparent [&_nav_button]:px-1.5 [&_nav_button]:py-1.25 [&_nav_button]:text-[10px] [&_nav_button]:leading-4 [&_nav_button]:text-[#77817d] [&_nav_button]:aria-pressed:bg-white [&_nav_button]:aria-pressed:text-[#343837] [&_nav_button]:aria-pressed:shadow-[0_1px_4px_#25392d12] [&_nav_svg]:size-3">
                     <nav aria-label="Деталі гексагона">
                       {[
                         { name: "Точки", title: "Точки", icon: MapPinIcon },
@@ -775,7 +782,7 @@ function Inspector({ auth, config }: { auth: string; config: Config }) {
                     </nav>
                     {tab === "Точки" && (
                       <div
-                        className="debug-participation"
+                        className="debug-participation m-0 grid w-full grid-cols-3 gap-0.75 [&_button]:grid [&_button]:h-6.25 [&_button]:w-full [&_button]:place-items-center [&_button]:rounded-lg [&_button]:border [&_button]:border-[#d9e1da] [&_button]:bg-transparent [&_button]:p-1 [&_button]:text-[10px] [&_button]:aria-pressed:border-[#a9c4b0] [&_button]:aria-pressed:bg-[#e6eee7] [&_button]:aria-pressed:text-[#405c4a] [&_svg]:size-3.75"
                         role="group"
                         aria-label="Участь у розрахунку"
                       >
@@ -816,7 +823,7 @@ function Inspector({ auth, config }: { auth: string; config: Config }) {
                   <div key={tab} className="debug-assessment-results">
                     {resultsLoading ? (
                       <div
-                        className="debug-list-skeleton"
+                        className="debug-list-skeleton [&>div]:border-b [&>div]:border-[#e5eae5] [&>div]:py-4"
                         role="status"
                         aria-label={
                           tab === "Точки"
@@ -842,7 +849,7 @@ function Inspector({ auth, config }: { auth: string; config: Config }) {
                           ).map((name) => (
                             <DebugAccordion
                               key={name || "unknown"}
-                              className="debug-point-group"
+                              className="debug-point-group [&_button]:border-0 [&_button]:bg-transparent [&_button]:p-0 [&_button]:text-left [&_button]:text-[13px] [&_button]:leading-normal [&_button]:font-medium"
                               title={categoryLabels[name] || "Без категорії"}
                               value={
                                 mapPoints.filter((point) => point.category === name)
@@ -875,7 +882,7 @@ function Inspector({ auth, config }: { auth: string; config: Config }) {
                                         ? "у гексагоні"
                                         : "поруч із гексагоном"}
                                     </p>
-                                    <p className="debug-point-influence">
+                                    <p className="debug-point-influence my-1.5 text-xs text-[#526c5d]">
                                       {point.influence}
                                     </p>
                                     <details>
@@ -910,7 +917,7 @@ function Inspector({ auth, config }: { auth: string; config: Config }) {
                           .map((c) => (
                             <DebugAccordion
                               key={c.category}
-                              className="debug-score-group"
+                              className="debug-score-group [&_b]:text-[13px] [&_b]:font-medium"
                               title={categoryLabels[c.category] || c.category}
                               value={Number(c.score.toFixed(2))}
                               score={c.score}
@@ -925,11 +932,11 @@ function Inspector({ auth, config }: { auth: string; config: Config }) {
                                 .map((step) => (
                                   <article key={step.type}>
                                     <b>{step.type}</b>
-                                    <p className="debug-point-influence">
+                                    <p className="debug-point-influence my-1.5 text-xs text-[#526c5d]">
                                       Внесок у категорію —{" "}
                                       {step.contribution.toFixed(2)} бала.
                                     </p>
-                                    <dl className="debug-step-values">
+                                    <dl className="debug-step-values my-2.5 text-[11px] text-[#77817d] [&_dd]:m-0 [&_dd]:text-right [&_dd]:text-[#343837] [&_dd]:tabular-nums [&>div]:flex [&>div]:justify-between [&>div]:gap-2 [&>div]:py-0.75">
                                       <div>
                                         <dt>Бал типу</dt>
                                         <dd>{step.score.toFixed(2)}</dd>

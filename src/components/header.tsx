@@ -92,7 +92,7 @@ export const Header = () => {
   }
 
   return (
-    <div className="site-header sticky top-0 z-50 w-full border-b border-[#3c3c4324]">
+    <div className="site-header sticky top-0 z-50 w-full bg-page text-ink after:pointer-events-none after:absolute after:inset-x-0 after:top-full after:h-11 after:[background-image:var(--header-fade)]">
       <svg
         width="0"
         height="0"
@@ -106,22 +106,22 @@ export const Header = () => {
           </filter>
         </defs>
       </svg>
-      <div className="header-inner mx-auto flex h-16 w-full max-w-7xl items-center justify-between px-8">
+      <div className="header-inner mx-auto grid h-17 w-full max-w-360 grid-cols-[1fr_auto_1fr] items-center px-10 py-3 max-[700px]:h-15 max-[700px]:px-4">
         <button
-          className="brand-logo"
+          className="brand-logo col-start-1 flex h-8.25 w-26.25 items-center justify-self-start max-[700px]:h-[26.25px] max-[700px]:w-[82.5px]"
           aria-label="На початок"
           onClick={() => navigate("hero")}
         >
           <img
             alt="OKIL — на початок"
             src={headerLogo}
-            className="h-auto w-20 cursor-pointer object-contain"
+            className="h-auto w-26.25 cursor-pointer object-contain filter-[url(#brand-logo-ink)] max-[700px]:w-[82.5px]"
           />
         </button>
 
-        <div ref={navRef} className="section-nav" aria-label="Розділи сторінки">
+        <div ref={navRef} className="section-nav relative col-start-2 hidden min-[701px]:flex items-center gap-1 justify-self-center rounded-full border border-line bg-nav p-1" aria-label="Розділи сторінки">
           <div
-            className="section-nav-pill"
+            className="section-nav-pill pointer-events-none absolute top-1 h-[calc(100%-8px)] rounded-full bg-chip-strong shadow-nav transition-[left,width,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
             aria-hidden="true"
             style={{
               left: pill.left,
@@ -130,18 +130,21 @@ export const Header = () => {
             }}
           />
           <button
+            className="relative z-1 rounded-full px-4.25 py-2 text-xs leading-5 text-muted-ink transition-colors hover:text-ink aria-[current]:text-ink"
             aria-current={activeSection === "info" ? "location" : undefined}
             onClick={() => navigate("info")}
           >
             Як це працює
           </button>
           <button
+            className="relative z-1 rounded-full px-4.25 py-2 text-xs leading-5 text-muted-ink transition-colors hover:text-ink aria-[current]:text-ink"
             aria-current={activeSection === "map" ? "location" : undefined}
             onClick={() => navigate("map")}
           >
             Карта
           </button>
           <button
+            className="relative z-1 rounded-full px-4.25 py-2 text-xs leading-5 text-muted-ink transition-colors hover:text-ink aria-[current]:text-ink"
             aria-current={activeSection === "footer" ? "location" : undefined}
             onClick={() => navigate("footer")}
           >
@@ -151,7 +154,7 @@ export const Header = () => {
 
         <button
           onClick={() => navigate("map")}
-          className="header-map-button"
+          className="header-map-button col-start-3 inline-flex h-9 items-center justify-self-end gap-1.5 rounded-full bg-fill py-0 pr-3 pl-3.5 text-xs leading-5 font-medium whitespace-nowrap text-on-fill transition-colors hover:bg-fill-hover max-[700px]:gap-1.75 [&_svg]:size-3.5 [&_svg]:shrink-0 [&_svg]:transition-transform hover:[&_svg]:translate-x-0.5 hover:[&_svg]:-translate-y-0.5"
         >
           До карти
           <ArrowUpRight strokeWidth={2} aria-hidden="true" />

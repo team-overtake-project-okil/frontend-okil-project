@@ -261,7 +261,7 @@ export const Map = ({
     <div
       ref={sectionRef}
       id="map"
-      className={`map-section ${workspace.expanded ? "map-expanded" : ""} ${workspace.panelOpen ? "panel-open" : ""} ${comparing ? "comparison-table-open" : ""}`}
+      className={`map-section mx-auto w-full max-w-360 scroll-mt-17 bg-page px-10 pt-16 pb-18 text-ink max-[700px]:px-4 ${workspace.expanded ? "map-expanded" : ""} ${workspace.panelOpen ? "panel-open" : ""} ${comparing ? "comparison-table-open" : ""}`}
       role={workspace.expanded ? "dialog" : undefined}
       aria-modal={workspace.expanded ? true : undefined}
       aria-labelledby="map-heading"
@@ -276,23 +276,23 @@ export const Map = ({
         attachedContext={chatContext}
         onContextChange={setChatContext}
       />
-      <div className="map-heading">
+      <div className="map-heading flex items-end justify-between gap-6 pb-7 max-[860px]:flex-col max-[860px]:items-start max-[860px]:gap-2">
         <div>
-          <div className="text-block eyebrow uppercase">досліджуйте місто</div>
+          <div className="text-block eyebrow text-[10px] font-[650] tracking-[0.12em] text-[#7b877e] uppercase">досліджуйте місто</div>
           <div
             role="heading"
             aria-level={2}
-            className="heading-2"
+            className="heading-2 text-[clamp(30px,3vw,44px)] leading-[1.12] font-[750] tracking-[-1.4px] text-ink"
             id="map-heading"
           >
             Знайдіть місце за своїми пріоритетами.
           </div>
         </div>
-        <div className="text-block">
+        <div className="text-block max-w-95 text-sm leading-[1.75] text-muted-ink">
           Досліджуйте окіл за своїми пріоритетами. Розгорніть мапу, щоб розширити її можливості.
         </div>
       </div>
-      <div ref={workspaceRef} className="map-workspace">
+      <div ref={workspaceRef} className="map-workspace relative isolate h-155 min-h-75 overflow-hidden rounded-[28px] border border-line bg-map-canvas shadow-[0_18px_55px_#34463a0b] max-[700px]:min-h-70 max-[700px]:rounded-[20px]">
         <MapToolbar
           chatOpen={chatOpen}
           onToggleChat={() => {
@@ -326,7 +326,7 @@ export const Map = ({
           toggleRef={toggleRef}
           expandRef={expandRef}
         />
-        <div className="map-canvas" aria-busy={ratings.isFetching}>
+        <div className="map-canvas h-full w-full" aria-busy={ratings.isFetching}>
           <MapboxMap
             hexagons={ratings.hexagonsData}
             ratingsLoading={ratings.isFetching}
@@ -392,19 +392,19 @@ export const Map = ({
           <AnimatePresence>
             {pickingAnchor !== null && (
               <motion.div
-                className="anchor-map-hint"
+                className="anchor-map-hint absolute bottom-16 left-1/2 z-5 flex max-w-[calc(100%-32px)] -translate-x-1/2 items-center gap-3 rounded-[20px] border border-[#d5dfd8] bg-[#fbfcfc] py-2 pr-2 pl-3 text-sm font-medium text-ink shadow-[0_4px_18px_#25392d20] max-[640px]:bottom-16 max-[640px]:w-[calc(100%-24px)] max-[640px]:text-xs"
                 initial={{ opacity: 0, y: reduceMotion ? 0 : 10 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: reduceMotion ? 0 : 10, pointerEvents: "none" }}
                 transition={{ duration: reduceMotion ? 0 : 0.2, ease: "easeOut" }}
               >
-                <span className="anchor-map-hint-icon">
+                <span className="anchor-map-hint-icon grid size-8.5 shrink-0 place-items-center rounded-[11px] bg-okil-soft text-okil [&_svg]:size-4.5">
                   <MapPinIcon aria-hidden="true" />
                 </span>
-                <span className="anchor-map-hint-text" role="status">
+                <span className="anchor-map-hint-text flex-1" role="status">
                   Оберіть місце на карті
                 </span>
-                <button type="button" onClick={() => setPickingAnchor(null)}>
+                <button type="button" className="min-h-9.5 shrink-0 rounded-full border border-[#d5dfd8] bg-okil-soft px-3.5 text-okil transition-[background-color,border-color] duration-150 hover:border-okil hover:bg-[#dce8df] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-okil" onClick={() => setPickingAnchor(null)}>
                   Скасувати
                 </button>
               </motion.div>
@@ -461,10 +461,10 @@ export const Map = ({
           setAssessmentExpanded={workspace.setAssessmentExpanded}
           setChatHost={setChatHost}
         />
-        <div className="map-legend">
+        <div className="map-legend pointer-events-none absolute z-2 rounded-[20px] border border-line bg-surface px-4 py-3 text-[11px] text-ink shadow-[0_4px_18px_#34463a0c]">
           <div className="inline-text">Оцінка комфорту</div>
-          <div className="legend-ramp" />
-          <div>
+          <div className="legend-ramp mt-1.5 h-1.25 rounded-full bg-[linear-gradient(90deg,#fba49e,#ffc29c,#ffe99d,#cae7ad,#a4dfbb)]" />
+          <div className="mt-1 flex justify-between text-[10px] text-muted-ink">
             <div className="inline-text">0</div>
             <div className="inline-text">50</div>
             <div className="inline-text">100</div>
