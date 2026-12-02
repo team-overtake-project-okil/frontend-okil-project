@@ -720,22 +720,22 @@
   padding-bottom: 32px;
 }
 .map-section:not(.map-expanded) .map-heading {
-  padding-bottom: 20px;
-  gap: 24px;
+  padding-bottom: 14px;
+  gap: 20px;
 }
 .map-section:not(.map-expanded) .map-heading .heading-2 {
-  font-size: clamp(26px, 2.5vw, 36px);
-  max-width: 720px;
+  font-size: clamp(22px, 2.1vw, 32px);
+  max-width: 640px;
 }
 .map-section:not(.map-expanded) .map-workspace {
-  height: min(520px, calc(100svh - 260px));
-  min-height: 320px;
+  height: clamp(300px, 52svh, 440px);
+  min-height: 300px;
 }
 .map-section:not(.map-expanded) .map-workspace:has(.assessment-card) {
   padding-right: 284px;
 }
 .map-section:not(.map-expanded) .assessment-card {
-  top: 76px;
+  top: 64px;
   bottom: 12px;
   right: 12px;
   width: 260px;
@@ -768,12 +768,12 @@
     display: block;
   }
   .map-section:not(.map-expanded) .map-heading .heading-2 {
-    font-size: 26px;
+    font-size: clamp(22px, 6.4vw, 26px);
     max-width: none;
   }
   .map-section:not(.map-expanded) .map-workspace {
-    height: min(560px, calc(100svh - 220px));
-    min-height: 360px;
+    height: clamp(280px, 56svh, 400px);
+    min-height: 280px;
   }
   .map-section:not(.map-expanded) .map-workspace:has(.assessment-card) {
     padding-right: 0;
@@ -987,4 +987,77 @@ button.route-boarding-badge {
 button.route-boarding-badge:hover,
 button.route-boarding-badge:focus-visible {
   background: color-mix(in srgb, white 64%, var(--boarding-color));
+}
+
+
+// Compact attribution is a circle clear of the map corner. Open, it wraps
+// inside the map instead of running under the button and off the radius.
+.mapbox-frame .mapboxgl-ctrl-attrib.mapboxgl-compact {
+  box-sizing: border-box;
+  width: 28px;
+  height: 28px;
+  min-height: 0;
+  margin: 0 2px 14px 0;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 2px 10px #34463a1a;
+  overflow: hidden;
+}
+.mapbox-frame .mapboxgl-ctrl-attrib.mapboxgl-compact::after {
+  content: none;
+}
+.mapbox-frame .mapboxgl-ctrl-attrib.mapboxgl-compact .mapboxgl-ctrl-attrib-button {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  border-radius: 50%;
+  background-color: #fff;
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: 18px 18px;
+}
+.mapbox-frame .mapboxgl-ctrl-attrib.mapboxgl-compact-show {
+  width: max-content;
+  max-width: 220px;
+  height: auto;
+  border-radius: 14px;
+  padding: 6px 30px 6px 10px;
+  background: var(--surface);
+  overflow: hidden;
+}
+.mapbox-frame .mapboxgl-ctrl-attrib.mapboxgl-compact-show .mapboxgl-ctrl-attrib-inner {
+  display: block;
+  font-size: 10px;
+  line-height: 1.35;
+  white-space: normal;
+  color: var(--ink);
+}
+.mapbox-frame .mapboxgl-ctrl-attrib.mapboxgl-compact-show .mapboxgl-ctrl-attrib-button {
+  top: 4px;
+  right: 3px;
+  bottom: auto;
+  left: auto;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background-color: #fff;
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: 16px 16px;
+}
+.mapbox-frame .mapboxgl-ctrl-attrib a {
+  color: var(--ink);
+  font-weight: 400;
+}
+.mapbox-frame .mapboxgl-ctrl-attrib a:hover {
+  color: var(--ink);
+}
+@media (max-width: 520px) {
+  .mapbox-frame .mapboxgl-ctrl-attrib.mapboxgl-compact-show {
+    max-width: 140px;
+    margin: 0 12px 14px 0;
+  }
 }

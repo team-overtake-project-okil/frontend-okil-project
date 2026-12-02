@@ -276,23 +276,23 @@ export const Map = ({
         attachedContext={chatContext}
         onContextChange={setChatContext}
       />
-      <div className="map-heading flex items-end justify-between gap-6 pb-7 max-[860px]:flex-col max-[860px]:items-start max-[860px]:gap-2">
-        <div>
+      <div className="map-heading flex items-end justify-between gap-5 pb-4 max-[860px]:flex-col max-[860px]:items-start max-[860px]:gap-2 max-[860px]:pb-3.5">
+        <div className="min-w-0">
           <div className="text-block eyebrow text-[10px] font-[650] tracking-[0.12em] text-[#7b877e] uppercase">досліджуйте місто</div>
           <div
             role="heading"
             aria-level={2}
-            className="heading-2 text-[clamp(30px,3vw,44px)] leading-[1.12] font-[750] tracking-[-1.4px] text-ink"
+            className="heading-2 pt-2 text-[clamp(24px,2.2vw,34px)] leading-[1.12] font-[750] tracking-[-1px] text-ink"
             id="map-heading"
           >
             Знайдіть місце за своїми пріоритетами.
           </div>
         </div>
-        <div className="text-block max-w-95 text-sm leading-[1.75] text-muted-ink">
+        <div className="text-block max-w-90 text-[13px] leading-relaxed text-muted-ink max-[860px]:max-w-xl max-[700px]:text-xs max-[700px]:leading-snug">
           Досліджуйте окіл за своїми пріоритетами. Розгорніть мапу, щоб розширити її можливості.
         </div>
       </div>
-      <div ref={workspaceRef} className="map-workspace relative isolate h-155 min-h-75 overflow-hidden rounded-[28px] border border-line bg-map-canvas shadow-[0_18px_55px_#34463a0b] max-[700px]:min-h-70 max-[700px]:rounded-[20px]">
+      <div ref={workspaceRef} className="map-workspace relative isolate h-115 min-h-75 overflow-hidden rounded-3xl border border-line bg-map-canvas shadow-[0_18px_55px_#34463a0b] max-[700px]:h-105 max-[700px]:min-h-70 max-[700px]:rounded-[20px]">
         <MapToolbar
           chatOpen={chatOpen}
           onToggleChat={() => {
@@ -461,10 +461,10 @@ export const Map = ({
           setAssessmentExpanded={workspace.setAssessmentExpanded}
           setChatHost={setChatHost}
         />
-        <div className="map-legend pointer-events-none absolute z-2 rounded-[20px] border border-line bg-surface px-4 py-3 text-[11px] text-ink shadow-[0_4px_18px_#34463a0c]">
+        <div className="map-legend pointer-events-none absolute bottom-7 left-3 z-2 w-32 rounded-xl border border-line bg-surface px-2 py-1.5 text-[10px] text-ink shadow-[0_4px_18px_#34463a0c] max-[700px]:bottom-7 max-[700px]:left-2.5 max-[700px]:w-28 max-[700px]:text-[9px]">
           <div className="inline-text">Оцінка комфорту</div>
-          <div className="legend-ramp mt-1.5 h-1.25 rounded-full bg-[linear-gradient(90deg,#fba49e,#ffc29c,#ffe99d,#cae7ad,#a4dfbb)]" />
-          <div className="mt-1 flex justify-between text-[10px] text-muted-ink">
+          <div className="legend-ramp mt-1 h-1 rounded-full bg-[linear-gradient(90deg,#fba49e,#ffc29c,#ffe99d,#cae7ad,#a4dfbb)]" />
+          <div className="mt-1 flex justify-between text-[9px] leading-none text-muted-ink">
             <div className="inline-text">0</div>
             <div className="inline-text">50</div>
             <div className="inline-text">100</div>

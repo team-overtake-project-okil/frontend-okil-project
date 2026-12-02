@@ -112,7 +112,7 @@ export function MapToolbar({
       )}
       <button
         ref={expandRef}
-        className={`expand-map-button ml-auto inline-flex min-h-10.5 shrink-0 items-center justify-center gap-2 rounded-full px-4 py-3 text-[13px] font-medium [&_svg]:size-4 [&_svg]:shrink-0 ${expanded ? "map-exit bg-primary text-white hover:bg-okil-hover" : "bg-fill text-on-fill hover:bg-fill-hover"}`}
+        className={`expand-map-button ml-auto inline-flex min-h-9 shrink-0 items-center justify-center gap-2 rounded-full px-3.5 py-2.5 text-xs font-semibold max-[420px]:gap-1.5 max-[420px]:px-3 max-[420px]:text-[11px] [&_svg]:size-3.5 [&_svg]:shrink-0 ${expanded ? "map-exit bg-primary text-white hover:bg-okil-hover" : "bg-fill text-on-fill hover:bg-fill-hover"}`}
         aria-label={expanded ? "Повернутися до сторінки" : "Розгорнути"}
         title={expanded ? "Повернутися до сторінки" : "Розгорнути"}
         aria-expanded={expanded}
