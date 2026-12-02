@@ -4,7 +4,7 @@
 // The sheet scroller ignores hits so the map stays usable above the panel.
 
 .map-section.map-expanded.map-phone {
-  --sheet-peek: clamp(220px, 44svh, 320px);
+  --sheet-peek: clamp(200px, 36svh, 250px);
   --sheet-toolbar: calc(max(12px, env(safe-area-inset-top)) + 52px);
 }
 
@@ -73,8 +73,7 @@
 .map-phone-sheet-panel {
   display: flex;
   flex-direction: column;
-  max-height: calc(100% - var(--sheet-toolbar));
-  min-height: var(--sheet-peek);
+  height: calc(100% - var(--sheet-toolbar));
   overflow: hidden;
   pointer-events: auto;
   touch-action: none;
@@ -84,7 +83,7 @@
   background: #fbfcfcee;
   box-shadow: 0 -8px 28px #34463a14;
   backdrop-filter: blur(16px);
-  padding-bottom: env(safe-area-inset-bottom);
+  padding-bottom: max(10px, env(safe-area-inset-bottom));
 }
 
 .map-phone-sheet-handle {
@@ -144,11 +143,12 @@
   }
 
   > .assessment-card {
-    height: 100%;
+    height: auto;
     max-height: none;
-    overflow: auto;
+    overflow: visible;
   }
 
+  > .assessment-card:not([hidden]),
   > .assessment-card.with-chat,
   > .weights-panel,
   > .hex-comparison,

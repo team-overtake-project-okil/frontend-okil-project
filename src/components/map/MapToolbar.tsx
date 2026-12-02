@@ -127,7 +127,7 @@ export function MapToolbar({
           </div>
         </>
       )}
-      {!panelOpen && (
+      {!compact && !panelOpen && (
         <button
           ref={toggleRef}
           className={`${secondaryButton} hidden! [.map-expanded_&]:inline-flex!`}
