@@ -377,6 +377,8 @@ export const Map = ({
           onAddressChange={onAddressChange}
           onRoutesChange={workspace.onRoutesChange}
           onTogglePanel={workspace.onTogglePanel}
+          onDismissPanel={workspace.closePanel}
+          compact={phoneSheet}
           onToggleExpanded={() =>
             workspace.onToggleExpanded(
               !workspace.expanded && isPhone
