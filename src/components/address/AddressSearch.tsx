@@ -146,7 +146,7 @@ export function AddressSearch({
             placeholder={
               variant === "hero" ? addressHintStart : "Введіть вулицю або адресу"
             }
-            className={`w-full min-w-0 bg-transparent font-sans text-ink outline-none placeholder:text-muted-ink focus-visible:outline-none ${variant === "hero" ? "text-[16px] max-[700px]:text-[14px] max-[700px]:leading-5" : "text-sm"}`}
+            className={`w-full min-w-0 bg-transparent font-sans text-ink outline-none placeholder:text-muted-ink focus-visible:outline-none ${variant === "hero" ? "text-base max-[700px]:text-sm max-[700px]:leading-5" : "text-sm"}`}
             value={value}
             onChange={(event) => changeValue(event.target.value)}
             onBlur={onBlur}
@@ -201,14 +201,14 @@ export function AddressSearch({
               {isLoading ? (
                 <div
                 role="status"
-                className="text-block px-3.5 py-3 text-[12px] leading-[1.6] text-muted-ink"
+                className="text-block px-3.5 py-3 text-xs leading-[1.6] text-muted-ink"
               >
                 Пошук адрес…
                 </div>
               ) : error ? (
                 <div
                   role="alert"
-                  className="text-block px-3.5 py-3 text-[12px] leading-[1.6] text-[#c75650]"
+                  className="text-block px-3.5 py-3 text-xs leading-[1.6] text-[#c75650]"
                 >
                   {error}
                 </div>
@@ -216,7 +216,7 @@ export function AddressSearch({
                 suggestions.length === 0 && (
                   <div
                     role="status"
-                    className="text-block px-3.5 py-3 text-[12px] leading-[1.6] text-muted-ink"
+                    className="text-block px-3.5 py-3 text-xs leading-[1.6] text-muted-ink"
                   >
                     {hasHouse
                       ? "Адресу не знайдено. Уточніть назву вулиці та номер."

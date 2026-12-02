@@ -75,7 +75,7 @@ export const Info = () => (
           <div className="journey-number relative z-1 justify-self-center bg-page px-0 pt-0.5 text-[13px] font-[650] tracking-[0.04em] text-ink tabular-nums whitespace-nowrap min-[801px]:font-semibold min-[801px]:text-[#9aa1ab]">0{index + 1}</div>
 
           <div className="journey-copy block">
-            <div role="heading" aria-level={3} className="heading-3 pb-1.5 text-lg leading-[1.25] font-[650] tracking-[-0.35px] text-ink min-[801px]:pb-2 min-[801px]:text-[19px]">
+            <div role="heading" aria-level={3} className="heading-3 pb-1.5 text-lg leading-tight font-[650] tracking-[-0.35px] text-ink min-[801px]:pb-2 min-[801px]:text-[19px]">
               {title}
             </div>
 
