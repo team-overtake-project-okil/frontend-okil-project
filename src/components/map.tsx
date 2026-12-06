@@ -27,6 +27,7 @@ import "./map/MapTypography.scss";
 export type { Hexagon, int } from "../lib/hexagonRating";
 
 interface MapProps {
+  initialHexagonId?: string | null;
   clearSelectionKey: number;
   heroMapArrival?: Promise<void> | null;
   searchedLocation: AddressSuggestion | null;
@@ -34,6 +35,7 @@ interface MapProps {
 }
 
 export const Map = ({
+  initialHexagonId,
   searchedLocation,
   heroMapArrival,
   onAddressChange,
@@ -44,6 +46,9 @@ export const Map = ({
     null,
   );
   const [chatContext, setChatContext] = useState<HexChatContext | null>(null);
+  const [hexagonFocus, setHexagonFocus] = useState<{ id: string } | null>(() =>
+    initialHexagonId ? { id: initialHexagonId } : null,
+  );
   const [chatHost, setChatHost] = useState<HTMLDivElement | null>(null);
   const [comparisonMode, setComparisonActive] = useState(false);
   const [anchorToPick, setPickingAnchor] = useState<string | null>(null);
@@ -229,6 +234,7 @@ export const Map = ({
     : undefined;
   const assessmentExpanded = workspace.assessmentExpanded && !ratingsFailed;
   const selectHex = (id: string | null) => {
+    if (hexagonFocus && id && id !== hexagonFocus.id) setHexagonFocus(null);
     if (id === null) workspace.setAssessmentExpanded(false);
     if (id !== workspace.selectedHexId) {
       workspace.setOpenCategory(null);
@@ -275,6 +281,7 @@ export const Map = ({
         selectedContext={selectedChatContext}
         attachedContext={chatContext}
         onContextChange={setChatContext}
+        onHexagonLink={(id) => setHexagonFocus({ id })}
       />
       <div className="map-heading">
         <div>
@@ -328,6 +335,7 @@ export const Map = ({
         />
         <div className="map-canvas" aria-busy={ratings.isFetching}>
           <MapboxMap
+            hexagonFocus={hexagonFocus}
             hexagons={ratings.hexagonsData}
             ratingsLoading={ratings.isFetching}
             ratingsFailed={mapRatingsFailed}

@@ -1,3 +1,5 @@
+import { linkedHexagonId } from "./hexagonLink";
+
 export type InlineNode =
   | { type: "text"; text: string }
   | { type: "strong"; children: InlineNode[] }
@@ -77,6 +79,7 @@ function measureIndent(prefix: string): number {
 export function sanitizeSafeUrl(raw: string): string | null {
   const trimmed = raw.trim();
   if (!trimmed || /\s/.test(trimmed)) return null;
+  if (linkedHexagonId(trimmed)) return trimmed;
   const candidate = /^www\./i.test(trimmed) ? `https://${trimmed}` : trimmed;
   try {
     const parsed = new URL(candidate);
@@ -199,12 +202,14 @@ export function parseInline(text: string): InlineNode[] {
     // Markdown link: [label](url)
     if (ch === "[") {
       const closeBracket = text.indexOf("]", i + 1);
-      if (closeBracket > i + 1 && text[closeBracket + 1] === "(") {
+      const escaped = text.slice(closeBracket + 1, closeBracket + 3) === "\\(";
+      const openingParen = closeBracket + (escaped ? 2 : 1);
+      if (closeBracket > i + 1 && text[openingParen] === "(") {
         const label = text.slice(i + 1, closeBracket);
-        const closeParen = findMatchingParen(text, closeBracket + 2);
+        const closeParen = findMatchingParen(text, openingParen + 1);
         if (closeParen !== -1 && label.trim() && !label.includes("[")) {
-          const rawUrl = text.slice(closeBracket + 2, closeParen).trim();
-          const safeHref = sanitizeSafeUrl(rawUrl);
+          const rawUrl = text.slice(openingParen + 1, closeParen).trim();
+          const safeHref = escaped && !linkedHexagonId(rawUrl) ? null : sanitizeSafeUrl(rawUrl);
           if (safeHref) {
             flushText();
             nodes.push({ type: "link", href: safeHref, label: label.trim() });
@@ -400,7 +405,7 @@ export function parseChatAnswer(raw: string): AnswerBlock[] {
         const label = line.trim().endsWith(":")
             ? `${boldLabelMatch[1].trim()}:`
             : boldLabelMatch[1].trim();
-        blocks.push({ type: "heading", content: [{ type: "text", text: label }] });
+        blocks.push({ type: "heading", content: parseInline(label) });
         continue;
     }
 
