@@ -1048,12 +1048,12 @@ input:focus-visible {
   @apply font-[family-name:"Geist_Variable",_sans-serif] text-[length:clamp(56px,_5.2vw,_82px)];
   @apply [font-weight:850] [letter-spacing:-3.6px];
   @apply [line-height:1.04];
-  @apply m-[0_auto] text-[var(--ink)];
+  @apply m-[0_auto] text-[#28332e];
 }
 .hero-description {
   @apply text-[length:17px] [line-height:1.75];
   @apply max-w-[560px];
-  @apply m-[0_auto] pt-[28px] pb-[32px] text-[var(--muted-ink)];
+  @apply m-[0_auto] pt-[28px] pb-[32px] text-[#5e6b63];
 }
 .hero-hex-field {
   @apply absolute z-0;
@@ -1325,14 +1325,14 @@ input:focus-visible {
     @apply p-[10px_14px];
   }
   .hero-section {
-    @apply min-h-[640px] p-[70px_22px_85px];
+    @apply min-h-[640px] p-[24px_16px_128px];
     @apply gap-[0];
   }
   .hero-copy .hero-title {
     @apply text-[length:clamp(44px,_10.6vw,_62px)] [letter-spacing:-2.2px];
   }
   .hero-description {
-    @apply max-w-[360px] text-[length:15px];
+    @apply max-w-[360px] text-center text-[length:15px];
     @apply m-[0_auto] pt-[23px] pb-[26px];
   }
   .hero-hex-field {
@@ -1342,13 +1342,10 @@ input:focus-visible {
     @apply inset-[-40px_-22px];
   }
   :where([data-search-variant="hero"] > div > div:first-child) {
-    @apply pl-[16px];
-    @apply gap-[9px];
+    @apply min-h-[44px] gap-[8px] p-[2px_5px_2px_14px];
   }
-  .address-submit {
-    @apply text-[length:14px];
-    @apply p-[12px_16px];
-    @apply gap-[8px];
+  [data-search-variant="hero"] .address-submit {
+    @apply min-h-[40px] gap-[6px] p-[6px_12px] text-[length:13px] [line-height:20px];
   }
   .map-section {
     @apply p-[36px_16px_44px];
@@ -2357,18 +2354,27 @@ input:focus-visible {
   @apply p-[7px_12px];
 }
 [data-search-variant="hero"] .address-submit {
-  @apply min-h-[42px] p-[10px_18px] text-[length:15px] [line-height:22px];
+  @apply min-h-[42px] gap-[12px] p-[10px_18px] text-[length:15px] [line-height:22px] [font-weight:600];
+  @apply text-[#f7f8f8] [background:#28332e];
 }
 [data-search-small] .address-search-field:has(input[aria-invalid="true"]) {
   @apply [outline:1px_solid_#c75650] outline-offset-[-1px];
 }
 @media (max-width: 700px) {
   [data-search-variant="hero"] .address-search-field {
-    @apply pl-[16px];
-    @apply gap-[9px];
+    @apply min-h-[44px] gap-[8px] p-[2px_5px_2px_14px];
   }
   [data-search-variant="hero"] .address-search-field input {
-    @apply text-[length:16px];
+    @apply text-[length:14px] [line-height:20px];
+  }
+  [data-search-variant="hero"] .address-submit {
+    @apply min-h-[40px] gap-[6px] p-[6px_12px] text-[length:13px] [line-height:20px] [font-weight:600];
+    @apply text-[#f7f8f8] [background:#28332e];
+  }
+  [data-search-variant="hero"] .address-search-icon,
+  [data-search-variant="hero"] .address-search-icon svg,
+  [data-search-variant="hero"] .address-submit svg {
+    @apply h-[14px] w-[14px];
   }
 }
 
