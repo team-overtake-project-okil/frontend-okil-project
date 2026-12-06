@@ -261,7 +261,7 @@ export const Map = ({
     <div
       ref={sectionRef}
       id="map"
-      className={`map-section ${workspace.expanded ? "map-expanded" : ""} ${workspace.panelOpen ? "panel-open" : ""} ${comparing ? "comparison-table-open" : ""}`}
+      className={`map-section mx-auto w-full max-w-360 scroll-mt-17 bg-page px-10 pt-16 pb-18 text-ink max-[700px]:px-4 ${workspace.expanded ? "map-expanded" : ""} ${workspace.panelOpen ? "panel-open" : ""} ${comparing ? "comparison-table-open" : ""}`}
       role={workspace.expanded ? "dialog" : undefined}
       aria-modal={workspace.expanded ? true : undefined}
       aria-labelledby="map-heading"
@@ -276,23 +276,23 @@ export const Map = ({
         attachedContext={chatContext}
         onContextChange={setChatContext}
       />
-      <div className="map-heading">
-        <div>
-          <div className="text-block eyebrow uppercase">досліджуйте місто</div>
+      <div className="map-heading flex items-end justify-between gap-5 pb-4 max-[860px]:flex-col max-[860px]:items-start max-[860px]:gap-2 max-[860px]:pb-3.5">
+        <div className="min-w-0">
+          <div className="text-block eyebrow text-[10px] font-[650] tracking-[0.12em] text-[#7b877e] uppercase">досліджуйте місто</div>
           <div
             role="heading"
             aria-level={2}
-            className="heading-2"
+            className="heading-2 pt-2 text-[clamp(24px,2.2vw,34px)] leading-[1.12] font-[750] tracking-[-1px] text-ink"
             id="map-heading"
           >
             Знайдіть місце за своїми пріоритетами.
           </div>
         </div>
-        <div className="text-block">
+        <div className="text-block max-w-90 text-[13px] leading-relaxed text-muted-ink max-[860px]:max-w-xl max-[700px]:text-xs max-[700px]:leading-snug">
           Досліджуйте окіл за своїми пріоритетами. Розгорніть мапу, щоб розширити її можливості.
         </div>
       </div>
-      <div ref={workspaceRef} className="map-workspace">
+      <div ref={workspaceRef} className="map-workspace relative isolate h-115 min-h-75 overflow-hidden rounded-3xl border border-line bg-map-canvas shadow-[0_18px_55px_#34463a0b] max-[700px]:h-105 max-[700px]:min-h-70 max-[700px]:rounded-[20px]">
         <MapToolbar
           chatOpen={chatOpen}
           onToggleChat={() => {
@@ -326,7 +326,7 @@ export const Map = ({
           toggleRef={toggleRef}
           expandRef={expandRef}
         />
-        <div className="map-canvas" aria-busy={ratings.isFetching}>
+        <div className="map-canvas h-full w-full" aria-busy={ratings.isFetching}>
           <MapboxMap
             hexagons={ratings.hexagonsData}
             ratingsLoading={ratings.isFetching}
@@ -461,10 +461,10 @@ export const Map = ({
           setAssessmentExpanded={workspace.setAssessmentExpanded}
           setChatHost={setChatHost}
         />
-        <div className="map-legend">
+        <div className="map-legend pointer-events-none absolute bottom-7 left-3 z-2 w-32 rounded-xl border border-line bg-surface px-2 py-1.5 text-[10px] text-ink shadow-[0_4px_18px_#34463a0c] max-[700px]:bottom-7 max-[700px]:left-2.5 max-[700px]:w-28 max-[700px]:text-[9px]">
           <div className="inline-text">Оцінка комфорту</div>
-          <div className="legend-ramp" />
-          <div>
+          <div className="legend-ramp mt-1 h-1 rounded-full bg-[linear-gradient(90deg,#fba49e,#ffc29c,#ffe99d,#cae7ad,#a4dfbb)]" />
+          <div className="mt-1 flex justify-between text-[9px] leading-none text-muted-ink">
             <div className="inline-text">0</div>
             <div className="inline-text">50</div>
             <div className="inline-text">100</div>

@@ -48,7 +48,7 @@ export function MapToolbar({
   expandRef,
 }: MapToolbarProps) {
   return (
-    <div className="map-toolbar">
+    <div className="map-toolbar pointer-events-none absolute inset-x-3 top-3 z-30 flex items-start justify-end gap-2 bg-transparent p-0 max-[700px]:inset-x-2.5 max-[700px]:top-2.5 *:pointer-events-auto">
       <AddressSearch
         selectedAddress={searchedLocation}
         onLocationChange={onAddressChange}
@@ -56,7 +56,7 @@ export function MapToolbar({
       {!panelOpen && (
         <button
           ref={toggleRef}
-          className="secondary-button"
+          className="secondary-button hidden! [.map-expanded_&]:inline-flex!"
           aria-expanded={false}
           aria-controls="weights-panel"
           onClick={onTogglePanel}
@@ -100,7 +100,7 @@ export function MapToolbar({
         </>
       )}
       {showHexagonRoutesToggle && (
-        <label className="route-toggle">
+        <label className="route-toggle hidden items-center gap-2 font-sans text-[13px] leading-5 font-[450] text-ink [&_input]:size-4.25 [&_input]:accent-primary [&_svg]:size-4 [&_svg]:shrink-0">
           <input
             type="checkbox"
             checked={routesEnabled}
@@ -111,7 +111,7 @@ export function MapToolbar({
       )}
       <button
         ref={expandRef}
-        className={`expand-map-button ${expanded ? "map-exit" : ""}`}
+        className={`expand-map-button ml-auto inline-flex min-h-9 shrink-0 items-center justify-center gap-2 rounded-full px-3.5 py-2.5 text-xs font-semibold max-[420px]:gap-1.5 max-[420px]:px-3 max-[420px]:text-[11px] [&_svg]:size-3.5 [&_svg]:shrink-0 ${expanded ? "map-exit bg-primary text-white hover:bg-okil-hover" : "bg-fill text-on-fill hover:bg-fill-hover"}`}
         aria-label={expanded ? "Повернутися до сторінки" : "Розгорнути"}
         title={expanded ? "Повернутися до сторінки" : "Розгорнути"}
         aria-expanded={expanded}
