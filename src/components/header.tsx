@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import ArrowUpRight from "../icons/arrow-up-right";
 import headerLogo from "../assets/header_logo.png";
 import { scrollToSection } from "../lib/scroll";
+import { LanguageSwitch, MobileNav, ThemeButton } from "./MobileNav";
 
 const sectionIds = ["hero", "info", "map", "footer"] as const;
 
@@ -92,7 +93,7 @@ export const Header = () => {
   }
 
   return (
-    <div className="site-header sticky top-0 z-50 w-full border-b border-[#3c3c4324]">
+    <div className="site-header sticky top-0 z-50 w-full bg-page text-ink antialiased after:pointer-events-none after:absolute after:inset-x-0 after:top-full after:h-22 after:[background-image:var(--header-fade)]">
       <svg
         width="0"
         height="0"
@@ -106,9 +107,9 @@ export const Header = () => {
           </filter>
         </defs>
       </svg>
-      <div className="header-inner mx-auto flex h-16 w-full max-w-7xl items-center justify-between px-8">
+      <div className="header-inner mx-auto grid h-[68px] w-full max-w-[1440px] grid-cols-[1fr_auto_1fr] items-center px-10 max-[700px]:px-4!">
         <button
-          className="brand-logo"
+          className="brand-logo col-start-1 justify-self-start"
           aria-label="На початок"
           onClick={() => navigate("hero")}
         >
@@ -119,9 +120,13 @@ export const Header = () => {
           />
         </button>
 
-        <div ref={navRef} className="section-nav" aria-label="Розділи сторінки">
+        <div
+          ref={navRef}
+          className="section-nav relative col-start-2 hidden items-center gap-1 justify-self-center rounded-full border border-line bg-nav p-1 max-[700px]:hidden lg:flex"
+          aria-label="Розділи сторінки"
+        >
           <div
-            className="section-nav-pill"
+            className="section-nav-pill pointer-events-none absolute top-1 h-[calc(100%-8px)] rounded-full bg-chip-strong shadow-nav transition-[left,width,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
             aria-hidden="true"
             style={{
               left: pill.left,
@@ -130,18 +135,21 @@ export const Header = () => {
             }}
           />
           <button
+            className="relative z-1 rounded-full px-4.25 py-2 text-xs leading-5 text-muted-ink transition-colors hover:text-ink aria-[current]:text-ink"
             aria-current={activeSection === "info" ? "location" : undefined}
             onClick={() => navigate("info")}
           >
             Як це працює
           </button>
           <button
+            className="relative z-1 rounded-full px-4.25 py-2 text-xs leading-5 text-muted-ink transition-colors hover:text-ink aria-[current]:text-ink"
             aria-current={activeSection === "map" ? "location" : undefined}
             onClick={() => navigate("map")}
           >
             Карта
           </button>
           <button
+            className="relative z-1 rounded-full px-4.25 py-2 text-xs leading-5 text-muted-ink transition-colors hover:text-ink aria-[current]:text-ink"
             aria-current={activeSection === "footer" ? "location" : undefined}
             onClick={() => navigate("footer")}
           >
@@ -149,13 +157,21 @@ export const Header = () => {
           </button>
         </div>
 
-        <button
-          onClick={() => navigate("map")}
-          className="header-map-button"
-        >
-          До карти
-          <ArrowUpRight strokeWidth={2} aria-hidden="true" />
-        </button>
+        <div className="header-actions col-start-3 hidden items-center gap-2.5 justify-self-end max-[700px]:gap-1.5 lg:flex">
+          <LanguageSwitch className="h-7 min-w-11 px-2.5 text-[11px]! max-[380px]:min-w-9 max-[380px]:px-2" />
+          <ThemeButton />
+          <button
+            onClick={() => navigate("map")}
+            className="header-map-button inline-flex h-9 items-center gap-1.5 rounded-full bg-fill py-0 pr-3 pl-3.5 text-xs! leading-5 font-medium! whitespace-nowrap text-on-fill transition-colors hover:bg-fill-hover max-[700px]:gap-1.75 max-[380px]:gap-1 max-[380px]:px-2 [&_svg]:size-3.5 [&_svg]:shrink-0 [&_svg]:transition-transform hover:[&_svg]:translate-x-0.5 hover:[&_svg]:-translate-y-0.5"
+          >
+            До карти
+            <ArrowUpRight strokeWidth={2} aria-hidden="true" />
+          </button>
+        </div>
+
+        <div className="col-start-3 flex items-center justify-self-end lg:hidden">
+          <MobileNav activeSection={activeSection} />
+        </div>
       </div>
     </div>
   );
