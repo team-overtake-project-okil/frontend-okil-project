@@ -237,6 +237,7 @@ export function Chat({
   selectedContext,
   attachedContext: context,
   onContextChange,
+  onHexagonLink,
   renderClearHistory,
 }: {
   open: boolean;
@@ -245,6 +246,7 @@ export function Chat({
   selectedContext: HexChatContext | null;
   attachedContext: HexChatContext | null;
   onContextChange: (context: HexChatContext | null) => void;
+  onHexagonLink?: (id: string) => void;
   renderClearHistory?: (controls: ClearChatHistoryControls) => ReactNode;
 } & ChatAssessment) {
   const [attempt, setAttempt] = useState(0);
@@ -692,7 +694,7 @@ export function Chat({
                   <span className="chat-author">Помічник Окіл</span>
                   <div className="text-block chat-message-text">
               {turn.answer !== undefined ? (
-                <ChatAnswer content={turn.answer} />
+                <ChatAnswer content={turn.answer} onHexagonLink={onHexagonLink} />
               ) : (
                 <LiveAnswer
                   text={turn.partial ?? ""}

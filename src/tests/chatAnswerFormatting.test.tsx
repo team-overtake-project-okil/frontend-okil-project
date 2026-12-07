@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, within } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { ChatAnswer } from "../components/ChatAnswer";
 
 afterEach(cleanup);
@@ -54,6 +54,34 @@ describe("ChatAnswer formatting", () => {
 
     const bareLink = screen.getByRole("link", { name: "https://city-adm.lviv.ua/news" });
     expect(bareLink.getAttribute("href")).toBe("https://city-adm.lviv.ua/news");
+  });
+
+  it("focuses the exact ranked cell without navigating the chat tab", () => {
+    const target = "/?hex=891e7689dd7ffff#map";
+    const onHexagonLink = vi.fn();
+    render(<ChatAnswer
+      content={"- [вулиця Івана Франка, 33](" + target + ") — **95/100**"}
+      onHexagonLink={onHexagonLink}
+    />);
+
+    const link = screen.getByRole<HTMLAnchorElement>("link", { name: "вулиця Івана Франка, 33" });
+    expect(link.getAttribute("href")).toBe(target);
+    expect(link.href).toBe(location.origin + target);
+    expect(link.getAttribute("target")).toBeNull();
+    expect(fireEvent.click(link)).toBe(false);
+    expect(onHexagonLink).toHaveBeenCalledExactlyOnceWith("891e7689dd7ffff");
+    expect(screen.queryByText(/891e7689dd7ffff/)).toBeNull();
+  });
+
+  it("does not accept arbitrary relative links or malformed hex links", () => {
+    const { container } = render(<ChatAnswer content={[
+      "[route](/elsewhere)",
+      "[bad cell](/?hex=000000000000000#map)",
+      "[external relative host](//example.org/?hex=891e7689dd7ffff#map)",
+      "[extra parameters](/?hex=891e7689dd7ffff&redirect=example.org#map)",
+    ].join("\n")} />);
+
+    expect(container.querySelector("a")).toBeNull();
   });
 
   it("blocks unsafe link schemes and renders raw HTML safely as plain text", () => {

@@ -53,6 +53,10 @@ const lvivCells = polygonToCells(cityBoundary.coordinates, H3_RES, true).map((id
   return { id, skeletonPhase, boundary: cellToBoundary(id, true) };
 });
 
+export function isLvivHexagon(id: string): boolean {
+  return lvivCells.some((cell) => cell.id === id);
+}
+
 function overallScore(hex: Hexagon) {
   return hex.overall_rating;
 }
