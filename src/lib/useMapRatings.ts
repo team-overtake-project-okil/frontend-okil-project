@@ -64,6 +64,7 @@ export function useMapRatings(selectedHexId: string | null) {
   } = useQuery({
     queryKey: ["hexagons", assessmentWeights, activeAnchors],
     placeholderData: keepPreviousData,
+    refetchOnWindowFocus: false,
     queryFn: async ({ queryKey, signal }) => {
       const weights = queryKey[1] as AssessmentWeights | null;
       const hexagons = await getHexagonRatings(weights, signal, activeAnchors);
