@@ -89,12 +89,6 @@
     .chat-send {
       transition: background-color 180ms ease, opacity 180ms ease, scale 140ms ease-out;
     }
-    .chat-send svg {
-      transition: translate 180ms ease-out;
-    }
-    .chat-send:disabled svg {
-      translate: -2px 0;
-    }
   }
   .chat-composer-hint {
     display: flex;
