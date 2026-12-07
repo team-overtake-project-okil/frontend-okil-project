@@ -964,9 +964,11 @@ body {
 body {
   @apply text-[var(--ink)] [background:#f5f6f8];
 }
-button,
-input {
-  @apply [font:inherit];
+@layer base {
+  button,
+  input {
+    @apply [font:inherit];
+  }
 }
 button:focus-visible,
 summary:focus-visible,
@@ -2007,4 +2009,151 @@ input:focus-visible {
   .mobile-nav-panel {
     max-height: calc(100dvh - 3.75rem - 2.5rem);
   }
+}
+
+/* ==========================================================================
+   Parity with feature/responsive-layout: header, hero, "Як це працює", FAQ.
+   Kept at the end so it wins over the legacy rules above.
+   ========================================================================== */
+
+/* Same text smoothing as the reference branch (it sets antialiased on body). */
+.site-header,
+.hero-section,
+.info-section,
+.mobile-nav-clip {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Header section nav: only from lg (legacy display:flex beat `hidden lg:flex`) */
+@media (max-width: 1023.98px) {
+  .site-header .section-nav {
+    display: none;
+  }
+}
+.section-nav {
+  border-color: var(--okil-border);
+}
+.section-nav button {
+  color: var(--muted-ink);
+}
+
+/* Hero text */
+.hero-section .hero-description {
+  letter-spacing: normal;
+}
+
+/* Hero search: panel, field, input, icon, button */
+#hero [data-search-variant="hero"] .address-search-panel {
+  background-color: #fbfcfc;
+  border-radius: 22px;
+  filter: drop-shadow(0 8px 20px #34463a22);
+}
+#hero [data-search-variant="hero"] .address-search-field {
+  background-color: #fbfcfc;
+  border: 1px solid transparent;
+  border-radius: 22px;
+  gap: 14px;
+}
+#hero [data-search-variant="hero"] .address-search-field input {
+  font-size: 16px;
+}
+#hero [data-search-variant="hero"] .address-search-icon svg,
+#hero [data-search-variant="hero"] .address-search-icon {
+  width: 16px;
+  height: 16px;
+}
+#hero [data-search-variant="hero"] .address-submit svg {
+  width: 17px;
+  height: 17px;
+}
+@media (max-width: 700px) {
+  #hero [data-search-variant="hero"] .address-search-field {
+    gap: 8px;
+  }
+  #hero [data-search-variant="hero"] .address-search-field input {
+    font-size: 14px;
+  }
+}
+
+/* "Як це працює" */
+.info-explainer-copy .eyebrow {
+  letter-spacing: 0.14em;
+  color: #8b919a;
+}
+.info-section .method-note {
+  padding-top: 1.25rem;
+  line-height: 1.65;
+}
+
+/* ==========================================================================
+   Desktop (>=801px): "Від даних до рішення" + FAQ accordion use the larger
+   sizing from main (wide padding, 32px heading, 16px questions, no row lines).
+   Below 801px the compact responsive layout stays as it is.
+   ========================================================================== */
+@media (min-width: 801px) {
+  .info-section .info-explainer {
+    grid-template-columns: minmax(280px, 0.82fr) minmax(0, 1.18fr);
+    border-color: #dfe2e5;
+    border-radius: 26px;
+    background-color: #fff;
+  }
+  .info-section .info-explainer-copy {
+    padding: 36px 40px;
+  }
+  .info-section .info-explainer .eyebrow {
+    font-size: 11px;
+  }
+  .info-section .info-explainer .heading-3 {
+    padding: 14px 0 18px;
+    font-size: 32px;
+    line-height: 1.12;
+    letter-spacing: -1px;
+  }
+  .info-section .info-explainer-lead {
+    font-size: 14px;
+    line-height: 1.75;
+  }
+  .info-section .info-faq {
+    gap: 4px;
+    padding: 16px 12px;
+    background-color: #fff;
+  }
+  .info-section .info-faq [data-slot="accordion-item"] {
+    border: 0;
+    border-radius: 16px;
+  }
+  .info-section .info-faq [data-slot="accordion-item"]:hover {
+    background-color: #f4f5f7;
+  }
+  .info-section .info-faq [data-slot="accordion-item"][data-open] {
+    background-color: #f0f1f3;
+  }
+  .info-section .info-faq [data-slot="accordion-trigger"] {
+    gap: 20px;
+    padding: 16px 18px;
+    font-size: 16px;
+    line-height: 1.4;
+    letter-spacing: -0.2px;
+  }
+  .info-section .info-faq [data-open] [data-slot="accordion-trigger"] {
+    padding-bottom: 6px;
+  }
+  .info-section .info-faq [data-slot="accordion-trigger-icon"] {
+    width: 18px;
+    height: 18px;
+  }
+  .info-section .info-faq .faq-answer {
+    padding: 0 18px 14px;
+    font-size: 14px;
+    line-height: 1.7;
+  }
+}
+
+/* Expanded (fullscreen) map must never inherit the section paddings/limits.
+   Higher specificity than `.map-section`, so file/import order doesn't matter. */
+.map-section.map-expanded {
+  max-width: none;
+  margin: 0;
+  padding: 0;
 }

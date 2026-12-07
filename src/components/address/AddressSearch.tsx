@@ -125,9 +125,7 @@ export function AddressSearch({
             data-selected={Boolean(selectedAddress)}
             aria-hidden="true"
           >
-            <SearchIcon
-              className={variant === "hero" ? "size-4 max-[700px]:size-3.5" : "size-4"}
-            />
+            <SearchIcon className="size-4" />
           </span>
           <input
             ref={inputRef}
@@ -148,7 +146,7 @@ export function AddressSearch({
             placeholder={
               variant === "hero" ? addressHintStart : "Введіть вулицю або адресу"
             }
-            className={`w-full min-w-0 bg-transparent font-sans text-ink outline-none placeholder:text-muted-ink focus-visible:outline-none ${variant === "hero" ? "text-[17px] max-[700px]:text-[14px] max-[700px]:leading-5" : "text-sm"}`}
+            className={`w-full min-w-0 bg-transparent font-sans text-ink outline-none placeholder:text-muted-ink focus-visible:outline-none ${variant === "hero" ? "text-base max-[700px]:text-sm max-[700px]:leading-5" : "text-sm"}`}
             value={value}
             onChange={(event) => changeValue(event.target.value)}
             onBlur={onBlur}
@@ -170,7 +168,7 @@ export function AddressSearch({
               Знайти{" "}
               <ArrowRight
                 strokeWidth={2}
-                className="size-[17px] max-[700px]:size-3.5"
+                className="size-[17px]"
                 aria-hidden="true"
               />
             </button>
