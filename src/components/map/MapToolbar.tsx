@@ -1,6 +1,9 @@
-import { ChatBubbleLeftRightIcon } from "@heroicons/react/24/outline";
+import {
+  ChatBubbleLeftRightIcon,
+  Squares2X2Icon,
+} from "@heroicons/react/24/outline";
 // Панель над картою: пошук адреси, пріоритети, маршрути і розгортання
-import type { Ref } from "react";
+import { useState, type Ref } from "react";
 import BusIcon from "../../icons/bus";
 import CompareHexagonsIcon from "../../icons/compare-hexagons";
 import Expand from "../../icons/arrows-pointing-out";
@@ -26,6 +29,8 @@ interface MapToolbarProps {
   onRoutesChange: (enabled: boolean) => void;
   onTogglePanel: () => void;
   onToggleExpanded: () => void;
+  onDismissPanel?: () => void;
+  compact?: boolean;
   toggleRef: Ref<HTMLButtonElement>;
   expandRef: Ref<HTMLButtonElement>;
 }
@@ -44,16 +49,87 @@ export function MapToolbar({
   onRoutesChange,
   onTogglePanel,
   onToggleExpanded,
+  onDismissPanel,
+  compact = false,
   toggleRef,
   expandRef,
 }: MapToolbarProps) {
+  const [toolsOpen, setToolsOpen] = useState(false);
   return (
     <div className="map-toolbar pointer-events-none absolute inset-x-3 top-3 z-30 flex items-start justify-end gap-2 bg-transparent p-0 max-[700px]:inset-x-2.5 max-[700px]:top-2.5 *:pointer-events-auto">
       <AddressSearch
         selectedAddress={searchedLocation}
         onLocationChange={onAddressChange}
       />
-      {!panelOpen && (
+      {compact && (
+        <>
+          <button
+            type="button"
+            className="map-tools-button"
+            popoverTarget="map-tools-menu"
+            aria-expanded={toolsOpen}
+            aria-haspopup="menu"
+            aria-label="Інструменти мапи"
+          >
+            <Squares2X2Icon aria-hidden="true" />
+          </button>
+          <div
+            id="map-tools-menu"
+            className="map-tools-menu"
+            popover="auto"
+            role="menu"
+            onKeyDown={(event) => {
+              if (event.key === "Escape") event.stopPropagation();
+            }}
+            onToggle={(event) => setToolsOpen(event.newState === "open")}
+          >
+            <button
+              type="button"
+              role="menuitem"
+              popoverTarget="map-tools-menu"
+              popoverTargetAction="hide"
+              aria-expanded={panelOpen}
+              onClick={() => {
+                if (chatOpen) onToggleChat();
+                onTogglePanel();
+              }}
+            >
+              <SlidersHorizontal aria-hidden="true" />
+              Пріоритети{dirty ? " •" : ""}
+            </button>
+            <button
+              type="button"
+              role="menuitem"
+              popoverTarget="map-tools-menu"
+              popoverTargetAction="hide"
+              aria-expanded={comparisonActive}
+              onClick={() => {
+                if (chatOpen) onToggleChat();
+                if (panelOpen) onDismissPanel?.();
+                onToggleComparisonPanel();
+              }}
+            >
+              <CompareHexagonsIcon aria-hidden="true" />
+              Порівняти
+            </button>
+            <button
+              type="button"
+              role="menuitem"
+              popoverTarget="map-tools-menu"
+              popoverTargetAction="hide"
+              aria-pressed={chatOpen}
+              onClick={() => {
+                if (panelOpen) onDismissPanel?.();
+                onToggleChat();
+              }}
+            >
+              <ChatBubbleLeftRightIcon aria-hidden="true" />
+              Помічник Okil
+            </button>
+          </div>
+        </>
+      )}
+      {!compact && !panelOpen && (
         <button
           ref={toggleRef}
           className="secondary-button hidden! [.map-expanded_&]:inline-flex!"
@@ -76,7 +152,7 @@ export function MapToolbar({
           </span>
         </button>
       )}
-      {expanded && (
+      {expanded && !compact && (
         <>
           <button
             type="button"
