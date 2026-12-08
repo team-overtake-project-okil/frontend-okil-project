@@ -585,7 +585,7 @@ export const Map = ({
         </MapOverlay>
         <div className="map-legend pointer-events-none absolute bottom-7 left-3 z-2 w-32 rounded-xl border border-line bg-surface px-2 py-1.5 text-[10px] text-ink shadow-[0_4px_18px_#34463a0c] max-[700px]:bottom-7 max-[700px]:left-2.5 max-[700px]:w-28 max-[700px]:text-[9px]">
           <div className="inline-text">Оцінка комфорту</div>
-          <div className="legend-ramp mt-1 h-1 rounded-full bg-[linear-gradient(90deg,#fba49e,#ffc29c,#ffe99d,#cae7ad,#a4dfbb)]" />
+          <div className="legend-ramp mt-1 h-1 min-h-1 shrink-0 rounded-full bg-[linear-gradient(90deg,#fba49e,#ffc29c,#ffe99d,#cae7ad,#a4dfbb)]" />
           <div className="mt-1 flex justify-between text-[9px] leading-none text-muted-ink">
             <div className="inline-text">0</div>
             <div className="inline-text">50</div>

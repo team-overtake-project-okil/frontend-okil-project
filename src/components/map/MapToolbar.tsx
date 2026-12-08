@@ -56,7 +56,7 @@ export function MapToolbar({
 }: MapToolbarProps) {
   const [toolsOpen, setToolsOpen] = useState(false);
   return (
-    <div className="map-toolbar pointer-events-none absolute inset-x-3 top-3 z-30 flex items-start justify-end gap-2 bg-transparent p-0 max-[700px]:inset-x-2.5 max-[700px]:top-2.5 *:pointer-events-auto">
+    <div className="map-toolbar pointer-events-none absolute inset-x-3 top-3 z-30 flex items-start gap-2 bg-transparent p-0 max-[700px]:inset-x-2.5 max-[700px]:top-2.5 *:pointer-events-auto">
       <AddressSearch
         selectedAddress={searchedLocation}
         onLocationChange={onAddressChange}
