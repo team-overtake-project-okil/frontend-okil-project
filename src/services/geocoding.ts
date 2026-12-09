@@ -1,12 +1,13 @@
 import { waitForGeocoding } from "./addressRequests";
-import { getAddressParts, normalizeHouseNumber } from "./addressValidation";
-import { addressKey, type AddressSuggestion } from "./addressQuery";
+import { normalizeHouseNumber } from "./addressValidation";
+import { describeStreet, parseAddressQuery, type AddressSuggestion } from "./addressQuery";
+import { matchingStreetCompletions, mergeAddressSuggestions } from "./addressSuggestions";
 import { searchGeoapify } from "./geoapifySearch";
 import { autocompleteVisicom } from "./visicomSearch";
 
 export type { AddressSuggestion };
 
-// Visicom supplies completions; Geoapify supplies coordinates without checking house existence.
+// Visicom supplies completions and Geoapify can provide more precise coordinates.
 export async function searchAddresses(
   query: string,
   signal?: AbortSignal,
@@ -15,11 +16,23 @@ export async function searchAddresses(
   const address = query.trim();
   if (address.length < 3) return [];
   signal?.throwIfAborted();
-  const { houseNumber } = getAddressParts(address);
+  const { houseNumber, terms } = parseAddressQuery(address);
   if (!houseNumber) return (await autocompleteVisicom(address, signal)).slice(0, 5);
+  const requestedHouse = normalizeHouseNumber(houseNumber);
+  const requestedStreet = terms.join(" ");
+  const sortSuggestions = (items: AddressSuggestion[]) => items.map((item) => ({
+    item,
+    exactHouse: normalizeHouseNumber(item.houseNumber ?? "") === requestedHouse,
+    exactStreet: describeStreet(item.street).terms.join(" ") === requestedStreet,
+  })).sort((a, b) =>
+    Number(b.exactHouse) - Number(a.exactHouse) ||
+    Number(b.exactStreet) - Number(a.exactStreet) ||
+    Number(Boolean(a.item.needsGeocoding)) - Number(Boolean(b.item.needsGeocoding)) ||
+    (a.item.houseNumber ?? "").localeCompare(b.item.houseNumber ?? "", "uk", { numeric: true }),
+  ).slice(0, 5).map(({ item }) => item);
   const completionPromise = autocompleteVisicom(address, signal).then((items) => {
     signal?.throwIfAborted();
-    if (items.length) onSuggestions?.(items.slice(0, 5));
+    if (items.length) onSuggestions?.(sortSuggestions(items));
     return items;
   });
   const geocodingPromise = (async () => {
@@ -30,30 +43,27 @@ export async function searchAddresses(
   })();
   const [completion, geocoding] = await Promise.allSettled([completionPromise, geocodingPromise]);
   signal?.throwIfAborted();
-  const unique = new Map<string, AddressSuggestion>();
-  if (completion.status === "fulfilled") {
-    for (const item of completion.value) unique.set(addressKey(item), item);
-  }
+  let completions = completion.status === "fulfilled" ? completion.value : [];
+  let suggestions = completions;
   if (geocoding.status === "fulfilled") {
-    // Geocoded coordinates replace a completion for the same address.
-    for (const item of geocoding.value) unique.set(addressKey(item), item);
+    const { matches, streetFallbacks } = geocoding.value;
+    const candidates = matches.length ? matches : streetFallbacks;
+    if (!completions.length && candidates.length === 1 && terms.length > 1) {
+      // Visicom can index a street by its shorter name while Geoapify has the full one.
+      const [candidate] = candidates;
+      const { wantedType } = describeStreet(candidate.street);
+      const shortQuery = [wantedType, terms.at(-1), houseNumber].filter(Boolean).join(" ");
+      const shortCompletions = await autocompleteVisicom(shortQuery, signal).catch(() => []);
+      signal?.throwIfAborted();
+      completions = matchingStreetCompletions(shortCompletions, candidate.street);
+    }
+    const hasExactCompletion = completions.some((item) => normalizeHouseNumber(item.houseNumber ?? "") === requestedHouse);
+    const useStreetFallback = !matches.length && !hasExactCompletion;
+    suggestions = mergeAddressSuggestions(completions, useStreetFallback ? streetFallbacks : matches, useStreetFallback);
   }
-  if (!unique.size) {
+  if (!suggestions.length) {
     if (geocoding.status === "rejected") throw geocoding.reason;
     if (completion.status === "rejected") throw completion.reason;
   }
-  return [...unique.values()].sort((a, b) => {
-    const exactA = normalizeHouseNumber(a.houseNumber ?? "") === normalizeHouseNumber(houseNumber);
-    const exactB = normalizeHouseNumber(b.houseNumber ?? "") === normalizeHouseNumber(houseNumber);
-    return Number(exactB) - Number(exactA) ||
-      Number(Boolean(a.needsGeocoding)) - Number(Boolean(b.needsGeocoding)) ||
-      (a.houseNumber ?? "").localeCompare(b.houseNumber ?? "", "uk", { numeric: true });
-  }).slice(0, 5);
-}
-
-export async function geocodeAddressSuggestion(item: AddressSuggestion, signal?: AbortSignal): Promise<AddressSuggestion | null> {
-  signal?.throwIfAborted();
-  if (!item.isComplete || !item.houseNumber) return null;
-  if (!item.needsGeocoding) return item;
-  return (await searchGeoapify(item.address, signal))[0] ?? item;
+  return sortSuggestions(suggestions);
 }
