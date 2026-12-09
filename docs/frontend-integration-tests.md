@@ -24,6 +24,10 @@ the backend URL use test-only values. No running backend or external API is need
   and geographic filter.
 - Loading, successful suggestions, explicit address selection and coordinate
   callbacks are checked.
+- The provider merge prefers exact street names and links shorter names when
+  they match a single street of the same type in both directions. Geoapify
+  updates coordinates while preserving visible labels and keyboard selection.
+  New house numbers on the matched street use the same label.
 - Successful responses without matches display the empty-result message.
 - HTTP 404 and 503 display an error and allow a successful retry. The current
   provider contract treats non-2xx responses as service errors; no matches are
@@ -46,16 +50,15 @@ These checks cover the current UI: categories filter scoring through `/hexagons`
 There are no separate education/shelter/healthcare point-layer toggles here.
 WebGL drawing and live provider/backend availability require separate checks.
 
-## Known limitation: address existence
+## Address suggestions and building matches
 
-Manual testing found suggestions for `вулиця Шевченка 1000` and `1100`, reported
-as nonexistent buildings. Address suggestions are not proof that a building
-exists. Visicom supplies autocomplete, while Geoapify also contributes search
-results; the current frontend accepts street-level Geoapify coordinates and
-attaches the house number entered by the user when the response has none.
-The exact provider response behind the reported suggestions has not been
-captured, so this is not confirmed as a Visicom data issue.
-
-Building-existence validation is outside #78. Existing search behavior is retained;
-the integration tests check UI/API behavior, not real-world address validity.
-Investigate provider responses and address validation in a separate ticket.
+Geoapify may echo the requested house number with zero building confidence.
+Live checks observed this for `Бандери 1300`, `вулиця Шевченка 1000`, and
+`Шевченка 1100`, as well as the extra `Бандери, 12` result. The frontend
+requires a matching house number from Geoapify. When neither provider finds
+an exact building, it can use one approximate Geoapify location if Visicom
+offers house-number completions on the same street. Address availability still
+depends on provider coverage. For queries with a house number, Enter accepts
+the highlighted option or the first suggestion. The hero search button
+requires an exact house number for automatic selection. Choosing an option
+cancels pending provider requests and uses its available coordinates.

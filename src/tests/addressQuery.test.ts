@@ -48,12 +48,27 @@ describe("address matching", () => {
     [" １２ - А ", "12а"],
     ["12/1", "12/1"],
     ["12-14", "12-14"],
+    ["67–Б", "67б"],
   ])(
     "normalizes house %s without losing numeric separators",
     (value, expected) => {
       expect(normalizeHouseNumber(value)).toBe(expected);
     },
   );
+
+  it("extracts a house suffix written with a typographic dash", () => {
+    expect(parseAddressQuery("Чорновола 67 – б")).toMatchObject({
+      houseNumber: "67-б",
+      terms: ["чорновола"],
+    });
+  });
+
+  it("extracts a two-letter house suffix", () => {
+    expect(parseAddressQuery("Чорновола 67ба")).toMatchObject({
+      houseNumber: "67ба",
+      terms: ["чорновола"],
+    });
+  });
 
   it("matches equivalent provider spellings but distinguishes street types and houses", () => {
     const key = addressKey({
