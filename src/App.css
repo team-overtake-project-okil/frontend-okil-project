@@ -1265,16 +1265,6 @@ input:focus-visible {
   @apply text-[#828b84];
   @apply [line-height:1.8];
 }
-#footer {
-  @apply max-w-[1440px] p-[32px_40px_42px];
-}
-#footer > div {
-  @apply text-[var(--muted-ink)];
-  @apply text-[length:12px];
-}
-#footer .inline-text {
-  @apply text-[var(--ink)];
-}
 @media (min-width: 1600px) {
   .hero-section {
     @apply min-h-[780px] pt-[90px] pb-[110px];
@@ -1367,9 +1357,6 @@ input:focus-visible {
   }
   .info-grid .content-card {
     @apply p-[22px];
-  }
-  #footer {
-    @apply p-[26px_20px];
   }
 }
 @media (prefers-reduced-motion: reduce) {
