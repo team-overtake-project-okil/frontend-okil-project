@@ -206,8 +206,10 @@ it("links each question to its own attached hexagon, including restored history"
 
   const log = within(screen.getByRole("log"));
   expect(log.getAllByRole("link")).toHaveLength(2);
-  expect(log.getByRole("link", { name: "Гексагон: 79/100" }).nextElementSibling)
-    .toBe(log.getByText("Що тут поруч?").closest(".chat-message-user"));
+  const firstLink = log.getByRole("link", { name: "Гексагон: 79/100" });
+  const firstQuestion = log.getByText("Що тут поруч?");
+  expect(firstLink.parentElement).toBe(firstQuestion.closest(".chat-message-user"));
+  expect(firstLink.nextElementSibling).toBe(firstQuestion);
   expect(log.getByRole("link", { name: "Гексагон: 95/100" }).getAttribute("href"))
     .toBe("/?hex=891e7689dd7ffff#map");
 

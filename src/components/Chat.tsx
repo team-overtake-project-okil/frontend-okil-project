@@ -8,6 +8,7 @@ import {
 import {
   PaperAirplaneIcon,
   ArrowPathIcon,
+  MapPinIcon,
   SparklesIcon,
 } from "@heroicons/react/24/outline";
 import "./Chat.scss";
@@ -162,20 +163,19 @@ function ChatQuestion({ question, onHexagonLink }: {
   const score = prefix && /^ Оцінка комфорту: (\d+(?:\.\d+)?)\/100\./.exec(prefix[2])?.[1];
 
   return (
-    <>
+    <div className="chat-message chat-message-user">
       {score && linkedHexagonId(href) && (
         <a
           href={href}
           className="chat-question-hexagon"
           onClick={(event) => activateHexagonLink(event, onHexagonLink)}
         >
-          Гексагон: {score}/100
+          <MapPinIcon aria-hidden="true" />
+          <span>Гексагон: {score}/100</span>
         </a>
       )}
-      <div className="chat-message chat-message-user">
-        <div className="text-block chat-message-text">{text.trim() ? text : question}</div>
-      </div>
-    </>
+      <div className="text-block chat-message-text">{text.trim() ? text : question}</div>
+    </div>
   );
 }
 
