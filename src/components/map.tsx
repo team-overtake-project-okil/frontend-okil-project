@@ -22,7 +22,12 @@ import { useMapControlOverlap } from "./map/useMapControlOverlap";
 import { WeightsPanel } from "./map/WeightsPanel";
 import { useMapRatings } from "../lib/useMapRatings";
 import { useMapWorkspace } from "../lib/useMapWorkspace";
-import { MobileMapSheet, type MobileSheetFace } from "./map/MobileMapSheet";
+import {
+  ComparisonPeekActions,
+  MobileMapSheet,
+  PrioritiesPeekActions,
+  type MobileSheetFace,
+} from "./map/MobileMapSheet";
 import { useMatchMedia } from "../lib/useMatchMedia";
 import "./map/MapTypography.scss";
 
@@ -32,6 +37,8 @@ function MapOverlay({
   assessmentExpanded,
   comparisonOpen,
   locked,
+  peekActions,
+  collapseToken,
   onAssessmentSnap,
   children,
 }: {
@@ -40,6 +47,8 @@ function MapOverlay({
   assessmentExpanded: boolean;
   comparisonOpen: boolean;
   locked: boolean;
+  peekActions: ReactNode;
+  collapseToken: number;
   onAssessmentSnap: (expanded: boolean) => void;
   children: ReactNode;
 }) {
@@ -50,6 +59,8 @@ function MapOverlay({
       assessmentExpanded={assessmentExpanded}
       comparisonOpen={comparisonOpen}
       locked={locked}
+      peekActions={peekActions}
+      collapseToken={collapseToken}
       onAssessmentSnap={onAssessmentSnap}
     >
       {children}
@@ -83,6 +94,7 @@ export const Map = ({
   const [pickingAnchorLabel, setPickingAnchorLabel] = useState("");
   const workspace = useMapWorkspace();
   const isPhone = useMatchMedia("(max-width: 700px)");
+  const [applyToken, setApplyToken] = useState(0);
   const phoneSheet = workspace.expanded && isPhone;
   const chatOpen = workspace.expanded && panelMode === "chat";
   const comparisonActive = workspace.expanded && comparisonMode;
@@ -281,8 +293,12 @@ export const Map = ({
     workspace.panelOpen &&
     pickingAnchor === null &&
     (!phoneSheet || sheetFace === "priorities");
+  // On a phone the small (not expanded) map does not float the assessment card
+  // over the map; the card lives in the sheet of the expanded map.
   const showAssessment =
-    !phoneSheet || sheetFace === "assessment" || sheetFace === "chat";
+    isPhone && !workspace.expanded
+      ? false
+      : !phoneSheet || sheetFace === "assessment" || sheetFace === "chat";
   const showComparison =
     comparisonActive && (!phoneSheet || sheetFace === "comparison");
   const selectHex = (id: string | null) => {
@@ -481,7 +497,36 @@ export const Map = ({
           face={sheetFace}
           assessmentExpanded={assessmentExpanded}
           comparisonOpen={workspace.comparisonOpen}
-          locked={ratings.showAssessmentSkeleton}
+          locked={
+            ratings.showAssessmentSkeleton ||
+            assessmentFailed ||
+            ratings.assessmentData?.overall_rating == null
+          }
+          peekActions={
+            sheetFace === "comparison" ? (
+              <ComparisonPeekActions
+                count={workspace.comparisonIds.length}
+                open={workspace.comparisonOpen}
+                onClear={clearComparison}
+                onToggle={() => {
+                  setRouteOriginId(null);
+                  workspace.onToggleComparison();
+                }}
+              />
+            ) : sheetFace === "priorities" && !workspace.panelStop ? (
+              <PrioritiesPeekActions
+                dirty={ratings.dirty}
+                canApply={ratings.canApply}
+                onReset={ratings.handleReset}
+                onApply={() => {
+                  setApplyReminder(0);
+                  ratings.handleApply();
+                  setApplyToken((token) => token + 1);
+                }}
+              />
+            ) : undefined
+          }
+          collapseToken={applyToken}
           onAssessmentSnap={workspace.setAssessmentExpanded}
         >
           {showWeights && (
@@ -510,7 +555,10 @@ export const Map = ({
               onTogglerChange={ratings.updateToggler}
               onClose={workspace.closePanel}
               onReset={ratings.handleReset}
-              onApply={ratings.handleApply}
+              onApply={() => {
+              ratings.handleApply();
+              if (phoneSheet) setApplyToken((token) => token + 1);
+            }}
               onStopClose={workspace.clearStopPanel}
             />
           )}

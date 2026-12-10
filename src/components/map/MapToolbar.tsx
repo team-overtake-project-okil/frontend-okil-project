@@ -69,7 +69,12 @@ export function MapToolbar({
             popoverTarget="map-tools-menu"
             aria-expanded={toolsOpen}
             aria-haspopup="menu"
-            aria-label="Інструменти мапи"
+            aria-label={
+              dirty
+                ? "Інструменти мапи, є незастосовані зміни"
+                : "Інструменти мапи"
+            }
+            data-dirty={dirty ? "true" : undefined}
           >
             <Squares2X2Icon aria-hidden="true" />
           </button>

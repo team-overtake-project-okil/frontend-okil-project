@@ -10,11 +10,7 @@ import {
 import "./MobileMapSheet.scss";
 
 export type MobileSheetFace =
-  | "assessment"
-  | "priorities"
-  | "comparison"
-  | "chat"
-  | null;
+  "assessment" | "priorities" | "comparison" | "chat" | null;
 
 interface MobileMapSheetProps {
   face: MobileSheetFace;
@@ -22,6 +18,10 @@ interface MobileMapSheetProps {
   comparisonOpen: boolean;
   /** The assessment is still loading: the sheet stays collapsed until it is ready. */
   locked?: boolean;
+  /** Compact action row pinned to the bottom of the priorities / comparison sheet (open, dragged or folded). */
+  peekActions?: ReactNode;
+  /** Changing this value folds the priorities sheet back to its peek (after Apply). */
+  collapseToken?: number;
   onAssessmentSnap: (expanded: boolean) => void;
   children: ReactNode;
 }
@@ -45,6 +45,8 @@ export function MobileMapSheet({
   assessmentExpanded,
   comparisonOpen,
   locked = false,
+  peekActions,
+  collapseToken = 0,
   onAssessmentSnap,
   children,
 }: MobileMapSheetProps) {
@@ -80,6 +82,13 @@ export function MobileMapSheet({
       locked: lockedAssessment,
     });
     setFull(desiredFull);
+  }
+
+  // After Apply the sheet folds to its peek so the updated map is visible.
+  const [seenCollapseToken, setSeenCollapseToken] = useState(collapseToken);
+  if (collapseToken !== seenCollapseToken) {
+    setSeenCollapseToken(collapseToken);
+    if (face === "priorities") setFull(false);
   }
 
   // A sheet that was left open while a new assessment starts loading folds
@@ -231,6 +240,7 @@ export function MobileMapSheet({
     <div
       className="map-phone-sheet"
       data-full={full}
+      data-face={face}
       data-locked={lockedAssessment ? "true" : undefined}
     >
       <div className="map-phone-sheet-scroller" ref={scrollerRef}>
@@ -266,9 +276,7 @@ export function MobileMapSheet({
               target instanceof Element &&
               target.closest(".map-phone-sheet-body") &&
               (full ||
-                target.closest(
-                  "button, a, input, textarea, select, label",
-                ))
+                target.closest("button, a, input, textarea, select, label"))
             ) {
               return;
             }
@@ -324,6 +332,82 @@ export function MobileMapSheet({
           <div className="map-phone-sheet-body">{children}</div>
         </section>
       </div>
+      {(face === "priorities" || face === "comparison") && peekActions ? (
+        <div className="map-phone-sheet-peek-bar">{peekActions}</div>
+      ) : null}
+    </div>
+  );
+}
+
+export function PrioritiesPeekActions({
+  dirty,
+  canApply,
+  onReset,
+  onApply,
+}: {
+  dirty: boolean;
+  canApply: boolean;
+  onReset: () => void;
+  onApply: () => void;
+}) {
+  return (
+    <div
+      className="map-phone-peek-actions"
+      role="group"
+      aria-label="Дії з пріоритетами"
+    >
+      <button type="button" className="map-phone-peek-reset" onClick={onReset}>
+        Скинути
+      </button>
+      <button
+        type="button"
+        className="map-phone-peek-apply"
+        data-dirty={dirty}
+        disabled={!canApply}
+        onClick={onApply}
+      >
+        Застосувати
+      </button>
+    </div>
+  );
+}
+
+export function ComparisonPeekActions({
+  count,
+  open,
+  onClear,
+  onToggle,
+}: {
+  count: number;
+  open: boolean;
+  onClear: () => void;
+  onToggle: () => void;
+}) {
+  return (
+    <div
+      className="map-phone-peek-actions"
+      role="group"
+      aria-label="Дії з порівнянням"
+    >
+      {count > 0 ? (
+        <button
+          type="button"
+          className="map-phone-peek-reset"
+          onClick={onClear}
+        >
+          Очистити
+        </button>
+      ) : null}
+      <button
+        type="button"
+        className="map-phone-peek-apply"
+        data-dirty={!open && count >= 2}
+        disabled={count < 2}
+        aria-expanded={open}
+        onClick={onToggle}
+      >
+        {open ? "Згорнути" : "Порівняти"}
+      </button>
     </div>
   );
 }

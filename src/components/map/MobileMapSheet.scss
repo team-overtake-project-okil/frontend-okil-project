@@ -93,11 +93,22 @@
   flex: none;
   place-items: center;
   width: 100%;
-  min-height: 28px;
-  padding: 8px 0 2px;
+  min-height: 24px;
+  padding: 7px 0 0;
   border: 0;
   background: transparent;
   touch-action: none;
+}
+
+// Tap target extended upwards (the area below belongs to the heading).
+.map-phone-sheet-handle {
+  position: relative;
+
+  &::before {
+    content: "";
+    position: absolute;
+    inset: -12px 0 0;
+  }
 }
 
 .map-phone-sheet-handle:focus-visible {
@@ -115,6 +126,68 @@
 
 .map-phone-sheet-handle:active .map-phone-sheet-grip {
   background: #a9b8ae;
+}
+
+// Reset / Apply stay reachable when the priorities sheet is folded to its peek.
+.map-phone-sheet-peek-bar {
+  position: absolute;
+  z-index: 3;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  pointer-events: auto;
+  padding: 7px 12px max(7px, env(safe-area-inset-bottom));
+  border-top: 1px solid #e1e7e1;
+  background: #f4f7f4f8;
+  backdrop-filter: blur(14px);
+}
+
+.map-phone-peek-actions {
+  display: flex;
+  gap: 8px;
+
+  button {
+    min-height: 34px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.2;
+    transition:
+      background-color 0.18s ease,
+      color 0.18s ease,
+      border-color 0.18s ease;
+  }
+}
+
+.map-phone-peek-reset {
+  flex: none;
+  padding: 0 14px;
+  border: 1px solid #d5ddd6;
+  background: #fbfcfc;
+  color: var(--ink);
+}
+
+.map-phone-peek-apply {
+  flex: 1;
+  padding: 0 14px;
+  border: 1px solid transparent;
+  background: #2f5e49;
+  color: #fff;
+}
+
+.map-phone-peek-apply[data-dirty="false"] {
+  border-color: var(--okil-border, #d5ddd6);
+  background: #e7efe8;
+  color: #3d6a53;
+}
+
+.map-phone-peek-apply:disabled {
+  opacity: 0.5;
+}
+
+.map-phone-peek-actions button:focus-visible {
+  outline: 2px solid #738d79;
+  outline-offset: 2px;
 }
 
 .map-phone-sheet-body {
@@ -214,7 +287,7 @@
 
 .map-section.map-expanded.map-phone .map-toolbar > .expand-map-button,
 .map-section.map-expanded.map-phone .map-tools-button {
-  position: static;
+  position: relative;
   order: 2;
   flex: none;
   width: 40px;
@@ -239,6 +312,19 @@
   background: #fbfcfcee;
   color: var(--ink);
   box-shadow: 0 4px 18px #34463a0a;
+}
+
+// Unapplied priority changes: a dot on the tools button.
+.map-tools-button[data-dirty="true"]::after {
+  content: "";
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #2f5e49;
+  box-shadow: 0 0 0 2px #fbfcfc;
 }
 
 .map-tools-button[aria-expanded="true"] {
@@ -408,3 +494,154 @@
     right: 12px;
   }
 }
+
+// ---------------------------------------------------------------------------
+// Priorities sheet: compact layout. Reset / Apply live in the pinned bar, so
+// the panel's own footer is hidden and the list leaves room for the bar.
+// ---------------------------------------------------------------------------
+.map-phone-sheet[data-face="priorities"] {
+  .panel-actions {
+    display: none;
+  }
+
+  .assistant-panel-heading {
+    padding: 4px 16px 6px;
+  }
+
+  .weights-face .assistant-panel-heading h2 {
+    font-size: 15px;
+    line-height: 1.4;
+  }
+
+  .weights-scroll {
+    padding-bottom: calc(46px + max(7px, env(safe-area-inset-bottom)));
+  }
+
+  :is(.weights-list > div, .anchor-section) {
+    gap: 4px;
+    padding: 8px 14px;
+  }
+
+  .weights-list [data-names] .text-sm,
+  .anchor-section .weight-category-title {
+    line-height: 1.25;
+  }
+
+  .weights-list [data-names] .text-xs,
+  .anchor-section .weight-category-description {
+    line-height: 1.3;
+  }
+}
+
+// The folded priorities sheet shows the handle, the heading, the first row
+// and the pinned bar.
+.map-section.map-expanded.map-phone:has(
+    .map-phone-sheet[data-face="priorities"]
+  ) {
+  --sheet-peek: min(var(--priorities-peek, 194px), 40svh);
+}
+
+// ---------------------------------------------------------------------------
+// Comparison sheet: compact table, actions pinned in the bottom bar.
+// ---------------------------------------------------------------------------
+.map-phone-sheet[data-face="comparison"] {
+  .hex-comparison-controls {
+    display: none;
+  }
+
+  .hex-comparison {
+    --comparison-label-width: 92px;
+    --comparison-score-width: 62px;
+    padding: 0 14px calc(46px + max(7px, env(safe-area-inset-bottom)));
+  }
+
+  .hex-comparison > .assistant-panel-heading {
+    margin-inline: -14px;
+    padding: 4px 16px 6px;
+  }
+
+  .hex-comparison .assistant-panel-heading h2 {
+    font-size: 15px;
+    line-height: 1.4;
+  }
+
+  .comparison-hint {
+    margin: 2px 0 8px;
+    font-size: 12px;
+    line-height: 1.35;
+  }
+
+  .hex-comparison[data-open="true"] .comparison-hint {
+    margin-bottom: 4px;
+  }
+
+  .hex-comparison table {
+    width: 100%;
+    min-width: var(--comparison-table-width);
+  }
+
+  .hex-comparison th,
+  .hex-comparison td {
+    padding: 4px;
+  }
+
+  .hex-comparison tbody th {
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.2;
+  }
+
+  .hex-comparison td {
+    min-width: 0;
+    font-size: 12px;
+  }
+
+  .comparison-score {
+    grid-template-rows: 16px 5px;
+    gap: 1px;
+    min-height: 22px;
+  }
+
+  .comparison-score .inline-text {
+    font-size: 13px;
+    line-height: 16px;
+  }
+
+  .comparison-score meter {
+    height: 4px;
+  }
+
+  .comparison-disabled {
+    grid-template-rows: 1fr;
+    font-size: 11px;
+  }
+
+  .hex-comparison thead .comparison-selection-tag {
+    min-height: 28px;
+    padding: 2px 6px;
+    font-size: 12px;
+  }
+
+  .hex-comparison-selection {
+    margin-top: 0;
+  }
+
+  .comparison-selection-tag {
+    min-height: 30px;
+  }
+}
+
+.map-section.map-expanded.map-phone:has(
+    .map-phone-sheet[data-face="comparison"]
+  ) {
+  --sheet-peek: min(var(--comparison-peek, 196px), 42svh);
+}
+
+// Expanded map: the exit button stays light on hover / press / focus. The old
+// green hover rule would otherwise turn it dark under a dark icon.
+.map-section.map-expanded .expand-map-button:is(:hover, :active, :focus-visible) {
+  border-color: var(--okil-border, #d5ddd6);
+  background: #eef2ee;
+  color: var(--ink);
+}
+
