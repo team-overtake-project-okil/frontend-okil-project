@@ -1,6 +1,6 @@
-import { Fragment, type MouseEvent } from "react";
+import { Fragment } from "react";
 import { parseChatAnswer } from "../lib/formatChatAnswer";
-import { linkedHexagonId } from "../lib/hexagonLink";
+import { activateHexagonLink, linkedHexagonId } from "../lib/hexagonLink";
 import type { AnswerBlock, InlineNode, ListBlock } from "../lib/formatChatAnswer";
 
 function renderInline(nodes: InlineNode[], keyPrefix: string) {
@@ -95,21 +95,14 @@ export function ChatAnswer({ content, onHexagonLink }: {
   content: string;
   onHexagonLink?: (id: string) => void;
 }) {
-  const activateHexagonLink = (event: MouseEvent<HTMLDivElement>) => {
-    if (!onHexagonLink || event.defaultPrevented || event.button !== 0 ||
-        event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
-
-    const link = event.target instanceof Element ? event.target.closest("a[href]") : null;
-    const id = linkedHexagonId(link?.getAttribute("href") ?? "");
-    if (!id) return;
-
-    event.preventDefault();
-    onHexagonLink(id);
-  };
   const blocks = parseChatAnswer(content);
   if (blocks.length === 0) {
     return <div className="chat-answer">{content}</div>;
   }
 
-  return <div className="chat-answer" onClick={activateHexagonLink}>{blocks.map(renderBlock)}</div>;
+  return (
+    <div className="chat-answer" onClick={(event) => activateHexagonLink(event, onHexagonLink)}>
+      {blocks.map(renderBlock)}
+    </div>
+  );
 }

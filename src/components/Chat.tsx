@@ -19,6 +19,7 @@ import { ClearChatHistory } from "./ClearChatHistory";
 import type { ClearChatHistoryControls } from "./ClearChatHistory";
 import { ClearChatHistoryButton } from "./ClearChatHistoryButton";
 import { ChatAnswer } from "./ChatAnswer";
+import { activateHexagonLink, linkedHexagonId } from "../lib/hexagonLink";
 
 function WandSparklesIcon(props: SVGProps<SVGSVGElement>) {
   return (
@@ -149,11 +150,33 @@ function turnWithPrompt(turn: Turn, prompt: unknown): Turn {
   return nextPrompt ? { ...next, nextPrompt } : next;
 }
 
-const HEX_CONTEXT_PREFIX = /^Ділянка Львова \(H3: [^)]+\)\.[^\n]*\r?\n\r?\n/;
+const HEX_CONTEXT_PREFIX = /^Ділянка Львова \(H3: ([^)]+)\)\.([^\r\n]*)\r?\n\r?\n/;
 
-function displayQuestion(question: string) {
-  const stripped = question.replace(HEX_CONTEXT_PREFIX, "");
-  return stripped.trim() ? stripped : question;
+function ChatQuestion({ question, onHexagonLink }: {
+  question: string;
+  onHexagonLink?: (id: string) => void;
+}) {
+  const prefix = HEX_CONTEXT_PREFIX.exec(question);
+  const text = prefix ? question.slice(prefix[0].length) : question;
+  const href = prefix ? `/?hex=${prefix[1]}#map` : "";
+  const score = prefix && /^ Оцінка комфорту: (\d+(?:\.\d+)?)\/100\./.exec(prefix[2])?.[1];
+
+  return (
+    <>
+      {score && linkedHexagonId(href) && (
+        <a
+          href={href}
+          className="chat-question-hexagon"
+          onClick={(event) => activateHexagonLink(event, onHexagonLink)}
+        >
+          Гексагон: {score}/100
+        </a>
+      )}
+      <div className="chat-message chat-message-user">
+        <div className="text-block chat-message-text">{text.trim() ? text : question}</div>
+      </div>
+    </>
+  );
 }
 
 function normalizeStreamingMarkdown(text: string): string {
@@ -679,11 +702,7 @@ export function Chat({
               className={turn.live ? "chat-turn is-live" : "chat-turn"}
               data-next-prompt={turn.nextPrompt}
             >
-              <div className="chat-message chat-message-user">
-                <div className="text-block chat-message-text">
-                  {displayQuestion(turn.question)}
-                </div>
-              </div>
+              <ChatQuestion question={turn.question} onHexagonLink={onHexagonLink} />
               {turn.error && (
                 <p className="chat-turn-error text-block" role="status">
                   {turn.error}
