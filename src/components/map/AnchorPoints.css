@@ -448,6 +448,12 @@
 .anchor-preset-picker {
   @apply w-[min(620px,_calc(100vw_-_32px))];
 }
+.anchor-preset-picker > .anchor-editor-heading {
+  @apply mb-[18px];
+}
+.anchor-preset-picker > .anchor-editor-actions {
+  @apply pt-[16px];
+}
 .anchor-preset-picker[open] {
   @apply flex flex-col overflow-hidden;
 }
@@ -537,7 +543,7 @@
   @apply text-[length:11px] text-[var(--muted-ink)];
 }
 .anchor-preset-help {
-  @apply m-[18px_0] text-[length:12px] [line-height:1.6] text-[var(--muted-ink)];
+  @apply m-[14px_0] text-[length:12px] [line-height:1.6] text-[var(--muted-ink)];
 }
 @media (max-width: 480px) {
   .anchor-preset-options {

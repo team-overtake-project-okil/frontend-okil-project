@@ -285,6 +285,11 @@
   padding-bottom: 0;
 }
 
+.map-section.map-expanded.map-phone .map-toolbar .address-search-field input {
+  font-size: 14px;
+  line-height: 20px;
+}
+
 .map-section.map-expanded.map-phone .map-toolbar > .expand-map-button,
 .map-section.map-expanded.map-phone .map-tools-button {
   position: relative;
@@ -314,17 +319,21 @@
   box-shadow: 0 4px 18px #34463a0a;
 }
 
-// Unapplied priority changes: a dot on the tools button.
-.map-tools-button[data-dirty="true"]::after {
-  content: "";
+// Unapplied priority changes: a small badge on the rim, clear of the icon.
+.map-tools-dirty {
   position: absolute;
-  top: 5px;
-  right: 5px;
-  width: 9px;
-  height: 9px;
+  top: 3px;
+  right: 3px;
+  width: 6px;
+  height: 6px;
   border-radius: 50%;
   background: #2f5e49;
   box-shadow: 0 0 0 2px #fbfcfc;
+  pointer-events: none;
+}
+
+.map-tools-button[aria-expanded="true"] .map-tools-dirty {
+  box-shadow: 0 0 0 2px #e7efe8;
 }
 
 .map-tools-button[aria-expanded="true"] {
@@ -341,22 +350,31 @@
   outline-offset: 2px;
 }
 
+.map-section.map-phone :is(.map-tools-button, .expand-map-button):focus,
+.map-section.map-phone :is(.map-tools-button, .expand-map-button):focus-visible {
+  outline: none;
+}
+
+.map-tools {
+  position: relative;
+  flex: none;
+}
+
 .map-tools-menu {
-  inset: auto;
-  top: calc(max(12px, env(safe-area-inset-top)) + 56px);
-  right: 12px;
-  left: auto;
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 2;
   width: min(260px, calc(100vw - 24px));
-  height: auto;
-  max-height: none;
   margin: 0;
   padding: 6px;
   overflow: visible;
   border: 1px solid #dfe4e0;
   border-radius: 16px;
-  background: #fbfcfcf7;
+  background: #fbfcfc;
   color: var(--ink);
   box-shadow: 0 8px 28px #34463a1c;
+  transform-origin: top right;
 }
 
 .map-tools-menu button,
@@ -446,6 +464,32 @@
 .map-section.map-expanded.map-phone:has(.map-phone-sheet-scroller)
   .mapboxgl-ctrl-bottom-right {
   bottom: calc(var(--sheet-peek) + 12px);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .map-section.map-expanded.map-phone .mapboxgl-ctrl-bottom-left,
+  .map-section.map-expanded.map-phone .mapboxgl-ctrl-bottom-right {
+    transition: bottom 240ms ease;
+  }
+}
+
+.map-section.map-expanded.map-phone:has(.map-phone-sheet:not([data-full="true"]))
+  .mapboxgl-ctrl-attrib.mapboxgl-compact-show {
+  margin-bottom: 16px;
+}
+
+// Collapsed chat shows the greeting from the top, with a soft edge
+// instead of a centered block sliced by the peek.
+.map-phone-sheet[data-face="chat"]:not([data-full="true"]) {
+  .chat-welcome {
+    justify-content: flex-start;
+    min-height: 0;
+    padding-top: 8px;
+  }
+
+  .chat-messages {
+    mask-image: linear-gradient(#000 calc(100% - 40px), transparent);
+  }
 }
 
 .map-section.map-expanded.map-phone:has(.map-phone-sheet[data-full="true"])

@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import type { Hexagon } from "../lib/hexagonRating";
 import { RouteStatus, type DestinationRouteStatus } from "./mapbox/RouteStatus";
 import { mapboxToken, useMapboxMap } from "./mapbox/useMapboxMap";
@@ -78,6 +79,77 @@ export function MapboxMap({
   });
   const { containerRef } = map.refs;
 
+  useEffect(() => {
+    const root = containerRef.current;
+    if (!root) return;
+
+    const onClick = (event: MouseEvent) => {
+      const target = event.target;
+      if (!(target instanceof Element)) return;
+      const button = target.closest<HTMLElement>(".mapboxgl-ctrl-attrib-button");
+      if (!button || !root.contains(button)) return;
+      const card = button.closest<HTMLElement>(".mapboxgl-ctrl-attrib");
+      if (!card) return;
+
+      const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const zoom = root.querySelector<HTMLElement>(
+        ".mapboxgl-ctrl-group:has(.mapboxgl-ctrl-zoom-in)",
+      );
+      const fromTop = zoom?.getBoundingClientRect().top;
+      const togglingNow =
+        !card.classList.contains("mapboxgl-compact-show") || card.dataset.closing === "commit";
+      if (togglingNow && zoom && fromTop != null && !reduce) {
+        requestAnimationFrame(() => {
+          const dy = fromTop - zoom.getBoundingClientRect().top;
+          if (Math.abs(dy) < 1) return;
+          zoom.style.zIndex = "2";
+          zoom.style.transition = "none";
+          zoom.style.transform = `translateY(${dy}px)`;
+          zoom.getBoundingClientRect();
+          zoom.style.transition = "transform 160ms ease-out";
+          zoom.style.transform = "translateY(0)";
+          const done = (ev: TransitionEvent) => {
+            if (ev.target !== zoom || ev.propertyName !== "transform") return;
+            zoom.removeEventListener("transitionend", done);
+            zoom.style.transition = "";
+            zoom.style.transform = "";
+            zoom.style.zIndex = "";
+          };
+          zoom.addEventListener("transitionend", done);
+        });
+      }
+
+      if (reduce || !card.classList.contains("mapboxgl-compact-show") || card.dataset.closing === "commit") {
+        return;
+      }
+
+      event.preventDefault();
+      event.stopPropagation();
+      if (card.dataset.closing === "true") return;
+
+      card.dataset.closing = "true";
+      const finish = () => {
+        if (card.dataset.closing !== "true") return;
+        card.dataset.closing = "commit";
+        button.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
+        delete card.dataset.closing;
+      };
+      const onEnd = (ev: TransitionEvent) => {
+        if (ev.target !== card || ev.propertyName !== "opacity") return;
+        card.removeEventListener("transitionend", onEnd);
+        finish();
+      };
+      card.addEventListener("transitionend", onEnd);
+      window.setTimeout(() => {
+        card.removeEventListener("transitionend", onEnd);
+        finish();
+      }, 180);
+    };
+
+    root.addEventListener("click", onClick, true);
+    return () => root.removeEventListener("click", onClick, true);
+  }, [containerRef]);
+
   if (!mapboxToken) {
     return (
       <div
@@ -91,7 +163,7 @@ export function MapboxMap({
   }
 
   return (
-    <div className="mapbox-frame h-full w-full [&_.mapboxgl-ctrl-bottom-left]:bottom-1.5 [&_.mapboxgl-ctrl-bottom-left]:left-3 [&_.mapboxgl-ctrl-bottom-right]:right-3 [&_.mapboxgl-ctrl-bottom-right]:bottom-3 max-[700px]:[&_.mapboxgl-ctrl-bottom-right]:right-2.5 max-[700px]:[&_.mapboxgl-ctrl-bottom-right]:bottom-2.5 [&_.mapboxgl-ctrl-group]:overflow-hidden [&_.mapboxgl-ctrl-group]:rounded-[14px]! [&_.mapboxgl-ctrl-group]:shadow-[0_2px_12px_#34463a14]! [&_.mapboxgl-ctrl-attrib]:max-w-[min(560px,calc(100vw-70px))] [&_.mapboxgl-ctrl-attrib]:rounded-tl-[14px]! [&_.mapboxgl-ctrl-attrib]:border [&_.mapboxgl-ctrl-attrib]:border-line [&_.mapboxgl-ctrl-attrib]:bg-[#fbfcfcef]! [&_.mapboxgl-ctrl-attrib]:px-3! [&_.mapboxgl-ctrl-attrib]:py-1.25! [&_.mapboxgl-ctrl-attrib]:text-[10px]! [&_.mapboxgl-ctrl-attrib]:leading-4.25! [&_.mapboxgl-ctrl-attrib]:whitespace-normal [&_.mapboxgl-ctrl-attrib]:text-[#727c75]! [&_.mapboxgl-ctrl-attrib_a]:font-normal [&_.mapboxgl-ctrl-attrib_a]:text-[#59655d]! hover:[&_.mapboxgl-ctrl-attrib_a]:text-[#343638]! hover:[&_.mapboxgl-ctrl-attrib_a]:underline">
+    <div className="mapbox-frame h-full w-full [&_.mapboxgl-ctrl-bottom-left]:bottom-1.5 [&_.mapboxgl-ctrl-bottom-left]:left-3 [&_.mapboxgl-ctrl-bottom-right]:right-3 [&_.mapboxgl-ctrl-bottom-right]:bottom-3 max-[700px]:[&_.mapboxgl-ctrl-bottom-right]:right-2.5 max-[700px]:[&_.mapboxgl-ctrl-bottom-right]:bottom-2.5 [&_.mapboxgl-ctrl-group]:overflow-hidden [&_.mapboxgl-ctrl-group]:rounded-[14px]! [&_.mapboxgl-ctrl-group]:shadow-[0_2px_12px_#34463a14]! [&_.mapboxgl-ctrl-attrib]:max-w-[min(560px,calc(100vw-70px))] [&_.mapboxgl-ctrl-attrib]:rounded-tl-[14px]! [&_.mapboxgl-ctrl-attrib]:border [&_.mapboxgl-ctrl-attrib]:border-line [&_.mapboxgl-ctrl-attrib]:bg-[#fbfcfcef]! [&_.mapboxgl-ctrl-attrib:not(.mapboxgl-compact)]:px-3! [&_.mapboxgl-ctrl-attrib:not(.mapboxgl-compact)]:py-1.25! [&_.mapboxgl-ctrl-attrib]:text-[10px]! [&_.mapboxgl-ctrl-attrib]:leading-4.25! [&_.mapboxgl-ctrl-attrib]:whitespace-normal [&_.mapboxgl-ctrl-attrib]:text-[#727c75]! [&_.mapboxgl-ctrl-attrib_a]:font-normal [&_.mapboxgl-ctrl-attrib_a]:text-[#59655d]! hover:[&_.mapboxgl-ctrl-attrib_a]:text-[#343638]! hover:[&_.mapboxgl-ctrl-attrib_a]:underline">
       <div
         ref={containerRef}
         className="h-full w-full overflow-hidden rounded-2xl"

@@ -3,7 +3,8 @@ import {
   Squares2X2Icon,
 } from "@heroicons/react/24/outline";
 // Панель над картою: пошук адреси, пріоритети, маршрути і розгортання
-import { useState, type Ref } from "react";
+import { useEffect, useRef, useState, type Ref } from "react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import BusIcon from "../../icons/bus";
 import CompareHexagonsIcon from "../../icons/compare-hexagons";
 import Expand from "../../icons/arrows-pointing-out";
@@ -14,6 +15,11 @@ import type { AddressSuggestion } from "../../services/geocoding";
 
 // Re-enable once hexagon and destination routes use matching segment geometry.
 const showHexagonRoutesToggle = false;
+
+const toolsMenuMotion = {
+  duration: 0.12,
+  ease: "easeOut" as const,
+};
 
 interface MapToolbarProps {
   chatOpen: boolean;
@@ -55,6 +61,27 @@ export function MapToolbar({
   expandRef,
 }: MapToolbarProps) {
   const [toolsOpen, setToolsOpen] = useState(false);
+  const reduceMotion = useReducedMotion();
+  const toolsRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!toolsOpen) return;
+    const onPointerDown = (event: PointerEvent) => {
+      if (toolsRef.current?.contains(event.target as Node)) return;
+      setToolsOpen(false);
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setToolsOpen(false);
+    };
+    document.addEventListener("pointerdown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [toolsOpen]);
+
+  const closeTools = () => setToolsOpen(false);
   return (
     <div className="map-toolbar pointer-events-none absolute inset-x-3 top-3 z-30 flex items-start gap-2 bg-transparent p-0 max-[700px]:inset-x-2.5 max-[700px]:top-2.5 *:pointer-events-auto">
       <AddressSearch
@@ -62,77 +89,94 @@ export function MapToolbar({
         onLocationChange={onAddressChange}
       />
       {compact && (
-        <>
+        <div className="map-tools" ref={toolsRef}>
           <button
             type="button"
             className="map-tools-button"
-            popoverTarget="map-tools-menu"
             aria-expanded={toolsOpen}
             aria-haspopup="menu"
+            aria-controls="map-tools-menu"
             aria-label={
               dirty
                 ? "Інструменти мапи, є незастосовані зміни"
                 : "Інструменти мапи"
             }
             data-dirty={dirty ? "true" : undefined}
+            onClick={() => setToolsOpen((open) => !open)}
           >
             <Squares2X2Icon aria-hidden="true" />
+            <AnimatePresence>
+              {dirty && (
+                <motion.span
+                  className="map-tools-dirty"
+                  aria-hidden="true"
+                  initial={{ opacity: 0, scale: reduceMotion ? 1 : 0.35 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  exit={{ opacity: 0, scale: reduceMotion ? 1 : 0.35 }}
+                  transition={
+                    reduceMotion
+                      ? { duration: 0 }
+                      : { type: "spring", stiffness: 520, damping: 24, mass: 0.5 }
+                  }
+                />
+              )}
+            </AnimatePresence>
           </button>
-          <div
-            id="map-tools-menu"
-            className="map-tools-menu"
-            popover="auto"
-            role="menu"
-            onKeyDown={(event) => {
-              if (event.key === "Escape") event.stopPropagation();
-            }}
-            onToggle={(event) => setToolsOpen(event.newState === "open")}
-          >
-            <button
-              type="button"
-              role="menuitem"
-              popoverTarget="map-tools-menu"
-              popoverTargetAction="hide"
-              aria-expanded={panelOpen}
-              onClick={() => {
-                if (chatOpen) onToggleChat();
-                onTogglePanel();
-              }}
-            >
-              <SlidersHorizontal aria-hidden="true" />
-              Пріоритети{dirty ? " •" : ""}
-            </button>
-            <button
-              type="button"
-              role="menuitem"
-              popoverTarget="map-tools-menu"
-              popoverTargetAction="hide"
-              aria-expanded={comparisonActive}
-              onClick={() => {
-                if (chatOpen) onToggleChat();
-                if (panelOpen) onDismissPanel?.();
-                onToggleComparisonPanel();
-              }}
-            >
-              <CompareHexagonsIcon aria-hidden="true" />
-              Порівняти
-            </button>
-            <button
-              type="button"
-              role="menuitem"
-              popoverTarget="map-tools-menu"
-              popoverTargetAction="hide"
-              aria-pressed={chatOpen}
-              onClick={() => {
-                if (panelOpen) onDismissPanel?.();
-                onToggleChat();
-              }}
-            >
-              <ChatBubbleLeftRightIcon aria-hidden="true" />
-              Помічник Okil
-            </button>
-          </div>
-        </>
+          <AnimatePresence>
+            {toolsOpen && (
+              <motion.div
+                id="map-tools-menu"
+                className="map-tools-menu"
+                role="menu"
+                initial={{ opacity: 0, y: reduceMotion ? 0 : -6 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: reduceMotion ? 0 : -6 }}
+                transition={reduceMotion ? { duration: 0 } : toolsMenuMotion}
+              >
+                <button
+                  type="button"
+                  role="menuitem"
+                  aria-expanded={panelOpen}
+                  onClick={() => {
+                    closeTools();
+                    if (chatOpen) onToggleChat();
+                    onTogglePanel();
+                  }}
+                >
+                  <SlidersHorizontal aria-hidden="true" />
+                  Пріоритети{dirty ? " •" : ""}
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  aria-expanded={comparisonActive}
+                  onClick={() => {
+                    closeTools();
+                    if (chatOpen) onToggleChat();
+                    if (panelOpen) onDismissPanel?.();
+                    onToggleComparisonPanel();
+                  }}
+                >
+                  <CompareHexagonsIcon aria-hidden="true" />
+                  Порівняти
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  aria-pressed={chatOpen}
+                  onClick={() => {
+                    closeTools();
+                    if (panelOpen) onDismissPanel?.();
+                    onToggleChat();
+                  }}
+                >
+                  <ChatBubbleLeftRightIcon aria-hidden="true" />
+                  Помічник Okil
+                </button>
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </div>
       )}
       {!compact && !panelOpen && (
         <button
