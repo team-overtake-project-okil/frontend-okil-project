@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import ArrowUpRight from "../icons/arrow-up-right";
 import BurgerMenu from "../icons/burger-menu";
 import XMark from "../icons/x-mark";
@@ -39,6 +39,17 @@ export function MobileNav({ activeSection }: { activeSection: string | null }) {
     setOpen(false);
   };
 
+  // Scroll as soon as the dialog drops its scroll lock, not after the close
+  // animation. The lock restores the old position on a timeout, so the scroll
+  // has to be the next task after that — same moment the desktop nav starts.
+  useLayoutEffect(() => {
+    if (open || !pendingSection.current) return;
+    const sectionId = pendingSection.current;
+    pendingSection.current = null;
+    const timer = window.setTimeout(() => scrollToSection(sectionId), 0);
+    return () => window.clearTimeout(timer);
+  }, [open]);
+
   return (
     <Dialog
       open={open}
@@ -48,12 +59,6 @@ export function MobileNav({ activeSection }: { activeSection: string | null }) {
           setSectionWhileOpen(activeSection);
         }
         setOpen(next);
-      }}
-      onOpenChangeComplete={(next) => {
-        if (next || !pendingSection.current) return;
-        const sectionId = pendingSection.current;
-        pendingSection.current = null;
-        scrollToSection(sectionId);
       }}
     >
       <DialogTrigger

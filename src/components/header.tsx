@@ -93,7 +93,7 @@ export const Header = () => {
   }
 
   return (
-    <div className="site-header sticky top-0 z-50 w-full bg-page text-ink antialiased after:pointer-events-none after:absolute after:inset-x-0 after:top-full after:h-22 after:[background-image:var(--header-fade)]">
+    <div className="site-header sticky top-0 z-50 w-full bg-page text-ink antialiased after:pointer-events-none after:absolute after:inset-x-0 after:top-full after:h-4 after:[background-image:var(--header-fade)]">
       <svg
         width="0"
         height="0"
