@@ -8,6 +8,7 @@ import {
 import {
   PaperAirplaneIcon,
   ArrowPathIcon,
+  MapPinIcon,
   SparklesIcon,
 } from "@heroicons/react/24/outline";
 import "./Chat.scss";
@@ -19,6 +20,7 @@ import { ClearChatHistory } from "./ClearChatHistory";
 import type { ClearChatHistoryControls } from "./ClearChatHistory";
 import { ClearChatHistoryButton } from "./ClearChatHistoryButton";
 import { ChatAnswer } from "./ChatAnswer";
+import { activateHexagonLink, linkedHexagonId } from "../lib/hexagonLink";
 
 function WandSparklesIcon(props: SVGProps<SVGSVGElement>) {
   return (
@@ -149,6 +151,85 @@ function turnWithPrompt(turn: Turn, prompt: unknown): Turn {
   return nextPrompt ? { ...next, nextPrompt } : next;
 }
 
+const HEX_CONTEXT_PREFIX = /^Ділянка Львова \(H3: ([^)]+)\)\.([^\r\n]*)\r?\n\r?\n/;
+
+function ChatQuestion({ question, onHexagonLink }: {
+  question: string;
+  onHexagonLink?: (id: string) => void;
+}) {
+  const prefix = HEX_CONTEXT_PREFIX.exec(question);
+  const text = prefix ? question.slice(prefix[0].length) : question;
+  const href = prefix ? `/?hex=${prefix[1]}#map` : "";
+  const score = prefix && /^ Оцінка комфорту: (\d+(?:\.\d+)?)\/100\./.exec(prefix[2])?.[1];
+
+  return (
+    <div className="chat-message chat-message-user">
+      {score && linkedHexagonId(href) && (
+        <a
+          href={href}
+          className="chat-question-hexagon"
+          onClick={(event) => activateHexagonLink(event, onHexagonLink)}
+        >
+          <MapPinIcon aria-hidden="true" />
+          <span>Гексагон: {score}/100</span>
+        </a>
+      )}
+      <div className="text-block chat-message-text">{text.trim() ? text : question}</div>
+    </div>
+  );
+}
+
+function normalizeStreamingMarkdown(text: string): string {
+  const fenceCount = (text.match(/^```/gm) ?? []).length;
+  if (fenceCount % 2 === 1) {
+    return `${text}\n\`\`\``;
+  }
+
+  const lines = text.split("\n");
+  const lastIndex = lines.length - 1;
+  const line = lines[lastIndex];
+
+  if (/^\s*#{1,6}\s*$/.test(line)) {
+    lines[lastIndex] = "";
+    return lines.join("\n").trimEnd();
+  }
+
+  const match = line.match(/^(\s*(?:[-*+]|\d+\.)\s+|\s*#{1,6}\s+)?(.*)$/);
+  const prefix = match?.[1] ?? "";
+  let body = match?.[2] ?? line;
+
+  const backtickCount = (body.match(/`/g) ?? []).length;
+  if (backtickCount % 2 === 1) {
+    body = body.endsWith("`") ? body.slice(0, -1) : `${body}\``;
+  }
+
+  const boldCount = (body.match(/\*\*/g) ?? []).length;
+  if (boldCount % 2 === 1) {
+    if (/\*\*\s*$/.test(body)) {
+      body = body.replace(/\*\*\s*$/, "");
+    } else if (!body.endsWith("**") && body.endsWith("*")) {
+      body = `${body}*`;
+    } else {
+      const trimmed = body.trimEnd();
+      body = `${trimmed}**${body.slice(trimmed.length)}`;
+    }
+  } else {
+    const withoutBold = body.replace(/\*\*/g, "");
+    const singleStarCount = (withoutBold.match(/\*/g) ?? []).length;
+    if (singleStarCount % 2 === 1) {
+      if (withoutBold.endsWith("*")) {
+        body = body.slice(0, -1);
+      } else {
+        const trimmed = body.trimEnd();
+        body = `${trimmed}*${body.slice(trimmed.length)}`;
+      }
+    }
+  }
+
+  lines[lastIndex] = prefix + body;
+  return lines.join("\n");
+}
+
 function LiveAnswer({ text, onReveal }: { text: string; onReveal: () => void }) {
   const [length, setLength] = useState(0);
   const reducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
@@ -157,13 +238,17 @@ function LiveAnswer({ text, onReveal }: { text: string; onReveal: () => void }) 
   useEffect(() => {
     if (finished) return;
     const timer = setInterval(() => {
-      setLength((previous) => Math.min(text.length,
-        Math.max(8, previous) + Math.max(3, Math.ceil((text.length - previous) / 35))));
+      setLength((previous) =>
+        Math.min(
+          text.length,
+          Math.max(8, previous) + Math.max(3, Math.ceil((text.length - previous) / 35)),
+        ),
+      );
     }, 24);
     return () => clearInterval(timer);
   }, [text, finished]);
   useLayoutEffect(onReveal, [visible, onReveal]);
-  return <>{visible}</>;
+  return <ChatAnswer content={normalizeStreamingMarkdown(visible)}/>;
 }
 
 export function Chat({
@@ -175,6 +260,7 @@ export function Chat({
   selectedContext,
   attachedContext: context,
   onContextChange,
+  onHexagonLink,
   renderClearHistory,
 }: {
   open: boolean;
@@ -183,6 +269,7 @@ export function Chat({
   selectedContext: HexChatContext | null;
   attachedContext: HexChatContext | null;
   onContextChange: (context: HexChatContext | null) => void;
+  onHexagonLink?: (id: string) => void;
   renderClearHistory?: (controls: ClearChatHistoryControls) => ReactNode;
 } & ChatAssessment) {
   const [attempt, setAttempt] = useState(0);
@@ -616,12 +703,7 @@ export function Chat({
               className={turn.live ? "chat-turn is-live" : "chat-turn"}
               data-next-prompt={turn.nextPrompt}
             >
-              <div className="chat-message chat-message-user">
-                <span className="chat-author">Ти</span>
-                <div className="text-block chat-message-text">
-                  {turn.question}
-                </div>
-              </div>
+              <ChatQuestion question={turn.question} onHexagonLink={onHexagonLink} />
               {turn.error && (
                 <p className="chat-turn-error text-block" role="status">
                   {turn.error}
@@ -632,7 +714,7 @@ export function Chat({
                   <span className="chat-author">Помічник Окіл</span>
                   <div className="text-block chat-message-text">
               {turn.answer !== undefined ? (
-                <ChatAnswer content={turn.answer} />
+                <ChatAnswer content={turn.answer} onHexagonLink={onHexagonLink} />
               ) : (
                 <LiveAnswer
                   text={turn.partial ?? ""}

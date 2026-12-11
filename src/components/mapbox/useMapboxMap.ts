@@ -26,6 +26,7 @@ import {
   cityBounds,
   GRID_BEARING,
   hexScoreIndex,
+  isLvivHexagon,
   LVIV_LAT,
   LVIV_LNG,
   lvivHexes,
@@ -74,6 +75,7 @@ function replaceRouteDrawing(
 const overviewZoomMargin = 0.12;
 
 interface UseMapboxMapArgs {
+  hexagonFocus?: { id: string } | null;
   hexagons: Hexagon[];
   ratingsLoading: boolean;
   ratingsFailed: boolean;
@@ -97,6 +99,7 @@ interface UseMapboxMapArgs {
 }
 
 export function useMapboxMap({
+  hexagonFocus,
   hexagons,
   ratingsLoading,
   ratingsFailed,
@@ -119,6 +122,7 @@ export function useMapboxMap({
   onStopPanelDismiss,
 }: UseMapboxMapArgs) {
   const containerRef = useRef<HTMLDivElement>(null);
+  const isLinkedHexagonOutsideMap = Boolean(hexagonFocus && !isLvivHexagon(hexagonFocus.id));
   const cityOverviewRef = useRef<mapboxgl.CameraOptions | null>(null);
   const mapRef = useRef<mapboxgl.Map | null>(null);
   const comparisonOverlayRef = useRef<ReturnType<typeof mountComparison> | null>(null);
@@ -165,15 +169,11 @@ export function useMapboxMap({
     onStopPanelDismissRef.current = onStopPanelDismiss;
   }, [onStopInPanel, onStopPanelDismiss]);
 
-  // Use the same selection and camera behavior for addresses and map clicks.
-  const selectHex = useCallback((lat: number, lng: number) => {
+  // Use the same selection and camera behavior for links, addresses and map clicks.
+  const selectHexId = useCallback((hexId: string) => {
     const map = mapRef.current;
     const selection = hexSelectionRef.current;
-    if (!map || !selection) return;
-
-    const hexId = coordsToH3(lat, lng);
-    // Only cells present in the city layer can be selected.
-    if (!hexScoresRef.current.has(hexId)) return;
+    if (!map || !selection || !hexScoresRef.current.has(hexId)) return;
     const [centerLat, centerLng] = cellToLatLng(hexId);
 
     selection.set({
@@ -193,6 +193,10 @@ export function useMapboxMap({
     });
     onHexSelectRef.current?.(hexId);
   }, []);
+
+  const selectHex = useCallback((lat: number, lng: number) => {
+    selectHexId(coordsToH3(lat, lng));
+  }, [selectHexId]);
 
   useEffect(() => {
     if (!containerRef.current || !mapboxToken || mapRef.current) return;
@@ -599,8 +603,21 @@ export function useMapboxMap({
     };
   }, [searchedLocation, heroMapArrival, selectHex, clearSelectionKey]);
 
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !hexagonFocus || isLinkedHexagonOutsideMap) return;
+
+    const openLinkedHexagon = () => selectHexId(hexagonFocus.id);
+    if (hexSelectionRef.current) openLinkedHexagon();
+    else map.once("load", openLinkedHexagon);
+    return () => {
+      map.off("load", openLinkedHexagon);
+    };
+  }, [hexagonFocus, isLinkedHexagonOutsideMap, selectHexId]);
+
   return {
     refs: { containerRef },
+    linkedHexagonUnavailable: isLinkedHexagonOutsideMap,
     routesCount: routes?.features.length ?? 0,
     routesFetching: routesQuery.isFetching,
     routesError: routesQuery.isError,

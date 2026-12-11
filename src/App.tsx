@@ -1,6 +1,7 @@
 import "./App.css";
 import "./components/map/MapPanels.scss";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { linkedHexagonId } from "./lib/hexagonLink";
 import { scrollToSection } from "./lib/scroll";
 import type { AddressSuggestion } from "./services/geocoding";
 
@@ -11,6 +12,13 @@ import { Footer } from "./components/footer";
 import { Header } from "./components/header";
 
 function App() {
+  const [initialHexagonId] = useState(() =>
+    linkedHexagonId(location.pathname + location.search + location.hash),
+  );
+  useEffect(() => {
+    if (initialHexagonId) scrollToSection("map");
+  }, [initialHexagonId]);
+
   const [selectedAddress, setSelectedAddress] =
     useState<AddressSuggestion | null>(null);
   const [heroMapArrival, setHeroMapArrival] = useState<Promise<void> | null>(null);
@@ -38,6 +46,7 @@ function App() {
           />
           <Info />
           <Map
+            initialHexagonId={initialHexagonId}
             clearSelectionKey={clearSelectionKey}
             searchedLocation={selectedAddress}
             heroMapArrival={heroMapArrival}

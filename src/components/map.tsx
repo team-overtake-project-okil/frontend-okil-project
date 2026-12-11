@@ -72,6 +72,7 @@ function MapOverlay({
 export type { Hexagon, int } from "../lib/hexagonRating";
 
 interface MapProps {
+  initialHexagonId?: string | null;
   clearSelectionKey: number;
   heroMapArrival?: Promise<void> | null;
   searchedLocation: AddressSuggestion | null;
@@ -79,6 +80,7 @@ interface MapProps {
 }
 
 export const Map = ({
+  initialHexagonId,
   searchedLocation,
   heroMapArrival,
   onAddressChange,
@@ -89,6 +91,9 @@ export const Map = ({
     null,
   );
   const [chatContext, setChatContext] = useState<HexChatContext | null>(null);
+  const [hexagonFocus, setHexagonFocus] = useState<{ id: string } | null>(() =>
+    initialHexagonId ? { id: initialHexagonId } : null,
+  );
   const [chatHost, setChatHost] = useState<HTMLDivElement | null>(null);
   const [comparisonMode, setComparisonActive] = useState(false);
   const [anchorToPick, setPickingAnchor] = useState<string | null>(null);
@@ -307,6 +312,7 @@ export const Map = ({
   const showComparison =
     comparisonActive && (!phoneSheet || sheetFace === "comparison");
   const selectHex = (id: string | null) => {
+    if (hexagonFocus && id && id !== hexagonFocus.id) setHexagonFocus(null);
     if (id === null) workspace.setAssessmentExpanded(false);
     if (id !== workspace.selectedHexId) {
       workspace.setOpenCategory(null);
@@ -353,6 +359,7 @@ export const Map = ({
         selectedContext={selectedChatContext}
         attachedContext={chatContext}
         onContextChange={setChatContext}
+        onHexagonLink={(id) => setHexagonFocus({ id })}
       />
       <div className="map-heading flex items-end justify-between gap-5 pb-4 max-lg:flex-col max-lg:items-start max-lg:gap-2 max-lg:pb-3.5">
         <div className="min-w-0">
@@ -419,6 +426,7 @@ export const Map = ({
         />
         <div className="map-canvas h-full w-full" aria-busy={ratings.isFetching}>
           <MapboxMap
+            hexagonFocus={hexagonFocus}
             hexagons={ratings.hexagonsData}
             ratingsLoading={ratings.isFetching}
             ratingsFailed={mapRatingsFailed}

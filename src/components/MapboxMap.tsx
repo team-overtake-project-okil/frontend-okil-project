@@ -7,6 +7,7 @@ import type { MobilityAnchorMarker } from "../lib/mobilityAnchors";
 import type { HexagonRoutes } from "../lib/hexagonAssessment";
 
 interface MapboxMapProps {
+  hexagonFocus?: { id: string } | null;
   hexagons: Hexagon[];
   ratingsLoading: boolean;
   ratingsFailed: boolean;
@@ -33,6 +34,7 @@ interface MapboxMapProps {
 }
 
 export function MapboxMap({
+  hexagonFocus,
   hexagons,
   ratingsLoading,
   ratingsFailed,
@@ -56,6 +58,7 @@ export function MapboxMap({
   onAnchorPick,
 }: MapboxMapProps) {
   const map = useMapboxMap({
+    hexagonFocus,
     hexagons,
     ratingsLoading,
     ratingsFailed,
@@ -168,6 +171,11 @@ export function MapboxMap({
         ref={containerRef}
         className="h-full w-full overflow-hidden rounded-2xl"
       />
+      {map.linkedHexagonUnavailable && (
+        <p className="text-block map-message" role="status">
+          Ця ділянка поза межами мапи Околу.
+        </p>
+      )}
       <RouteStatus
         destinationStatus={destinationStatus}
         routesEnabled={routesEnabled}

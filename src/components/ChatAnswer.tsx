@@ -1,5 +1,6 @@
 import { Fragment } from "react";
 import { parseChatAnswer } from "../lib/formatChatAnswer";
+import { activateHexagonLink, linkedHexagonId } from "../lib/hexagonLink";
 import type { AnswerBlock, InlineNode, ListBlock } from "../lib/formatChatAnswer";
 
 function renderInline(nodes: InlineNode[], keyPrefix: string) {
@@ -23,7 +24,7 @@ function renderInline(nodes: InlineNode[], keyPrefix: string) {
           <a
             key={key}
             href={node.href}
-            target="_blank"
+            target={linkedHexagonId(node.href) ? undefined : "_blank"}
             rel="noopener noreferrer"
             className="chat-answer-link"
           >
@@ -90,11 +91,18 @@ function renderBlock(block: AnswerBlock, index: number) {
   }
 }
 
-export function ChatAnswer({ content }: { content: string }) {
+export function ChatAnswer({ content, onHexagonLink }: {
+  content: string;
+  onHexagonLink?: (id: string) => void;
+}) {
   const blocks = parseChatAnswer(content);
   if (blocks.length === 0) {
     return <div className="chat-answer">{content}</div>;
   }
 
-  return <div className="chat-answer">{blocks.map(renderBlock)}</div>;
+  return (
+    <div className="chat-answer" onClick={(event) => activateHexagonLink(event, onHexagonLink)}>
+      {blocks.map(renderBlock)}
+    </div>
+  );
 }

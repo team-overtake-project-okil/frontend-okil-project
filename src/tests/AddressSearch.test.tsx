@@ -103,6 +103,79 @@ describe("address search API integration", () => {
     expect(screen.queryByRole("listbox")).toBeNull();
   });
 
+  it("keeps the visible and highlighted option when Geoapify updates its coordinates", async () => {
+    fetchMock.mockImplementation(async (input) => Response.json(
+      String(input).includes("geoapify")
+        ? { results: [result] }
+        : {
+            type: "Feature",
+            id: "visicom-13",
+            properties: {
+              name: "13",
+              street: "Вʼячеслава Чорновола",
+              street_type: "просп.",
+              categories: "adr_address",
+              settlement_id: "STL1NT7FL",
+            },
+            geo_centroid: { type: "Point", coordinates: [24.025, 49.847] },
+          },
+    ));
+    const onLocationChange = vi.fn();
+    render(<AddressSearch onLocationChange={onLocationChange} />);
+    const input = enterAddress();
+    await advance(700);
+    const option = screen.getByRole("option", { name: "просп. Вʼячеслава Чорновола, 13" });
+    fireEvent.keyDown(input, { key: "ArrowDown" });
+    expect(input.getAttribute("aria-activedescendant")).toBe(option.id);
+
+    await advance(600);
+    expect(screen.getByRole("option", { name: "просп. Вʼячеслава Чорновола, 13" })).toBe(option);
+    expect(option.getAttribute("aria-selected")).toBe("true");
+    expect(screen.queryByRole("status")).toBeNull();
+
+    await act(async () => { fireEvent.submit(input.closest("form")!); });
+    expect(onLocationChange).toHaveBeenCalledWith(expect.objectContaining({ lat: result.lat, lng: result.lon }));
+  });
+
+  it.each([
+    ["3", "3", ["вул. Єрошенка, 3"]],
+    ["1", "10", ["вул. Єрошенка, 1", "вул. Єрошенка, 10"]],
+  ])("keeps the visible label when Geoapify returns a longer street name for Єрошенка %s",
+    async (requestedHouse, visicomHouse, labels) => {
+    fetchMock.mockImplementation(async (input) => Response.json(
+      String(input).includes("geoapify")
+        ? { results: [{
+            ...result,
+            street: "вулиця Василя Єрошенка",
+            housenumber: requestedHouse,
+            result_type: "building",
+            rank: { confidence_building_level: requestedHouse === visicomHouse ? 1 : 0 },
+          }] }
+        : {
+            type: "Feature",
+            id: "visicom-10",
+            properties: {
+              name: visicomHouse,
+              street: "Єрошенка",
+              street_type: "вул.",
+              categories: "adr_address",
+              settlement_id: "STL1NT7FL",
+            },
+            geo_centroid: { type: "Point", coordinates: [24.025, 49.847] },
+          },
+    ));
+    render(<AddressSearch onLocationChange={vi.fn()} />);
+    const input = enterAddress(`єрошенка ${requestedHouse}`);
+    await advance(700);
+    const name = `вул. Єрошенка, ${visicomHouse}`;
+    const option = screen.getByRole("option", { name });
+    fireEvent.keyDown(input, { key: "ArrowDown" });
+    await advance(600);
+    expect(screen.getAllByRole("option").map((item) => item.textContent)).toEqual(labels);
+    expect(screen.getByRole("option", { name })).toBe(option);
+    expect(input.getAttribute("aria-activedescendant")).toBe(option.id);
+  });
+
   it.each(["button", "early submit"])(
     "confirms the first hero suggestion on %s",
     async (trigger) => {
@@ -116,14 +189,105 @@ describe("address search API integration", () => {
       } else {
         fireEvent.submit(input.closest("form")!);
         fireEvent.blur(input);
+        expect(input.closest("form")?.getAttribute("aria-busy")).toBe("true");
+        expect(screen.getByRole("status")).toBeDefined();
       }
-      expect(input.closest("form")?.getAttribute("aria-busy")).toBe("true");
-      expect(screen.getByRole("status")).toBeDefined();
       await advance(1300);
       expect(onLocationChange).toHaveBeenCalledOnce();
       expect(onLocationChange).toHaveBeenCalledWith(
         expect.objectContaining({ address, lat: result.lat, lng: result.lon }),
       );
+    },
+  );
+
+  it.each(["early Enter", "visible Enter", "highlighted Enter", "click"])(
+    "accepts the Visicom option and cancels Geoapify on %s",
+    async (trigger) => {
+      const visicomCoordinates = [24.011, 49.853];
+      const features = ["20", "22"].map((number) => ({
+        type: "Feature",
+        id: `visicom-${number}`,
+        properties: {
+          name: number,
+          street: "Оноре де Бальзака",
+          street_type: "вул.",
+          categories: "adr_address",
+          settlement_id: "STL1NT7FL",
+        },
+        geo_centroid: { type: "Point", coordinates: visicomCoordinates },
+      }));
+      let resolveGeoapify!: (response: Response) => void;
+      const geoapifyResponse = new Promise<Response>((resolve) => { resolveGeoapify = resolve; });
+      fetchMock.mockImplementation(async (input) => String(input).includes("geoapify")
+        ? geoapifyResponse
+        : Response.json({ type: "FeatureCollection", features }));
+      const onLocationChange = vi.fn();
+      render(<AddressSearch onLocationChange={onLocationChange} />);
+      const input = enterAddress("бальзака 2");
+      if (trigger === "early Enter") {
+        fireEvent.keyDown(input, { key: "Enter" });
+        await advance(1300);
+        expect(fetchMock).toHaveBeenCalledTimes(1);
+      } else {
+        await advance(trigger === "visible Enter" ? 700 : 1300);
+        if (trigger === "highlighted Enter") fireEvent.keyDown(input, { key: "ArrowUp" });
+        if (trigger === "click") {
+          fireEvent.click(screen.getByRole("option", { name: /20$/ }));
+        } else {
+          fireEvent.keyDown(input, { key: "Enter" });
+        }
+        if (trigger === "visible Enter") {
+          await advance(600);
+          expect(fetchMock).toHaveBeenCalledTimes(1);
+        } else {
+          expect(fetchMock).toHaveBeenCalledTimes(2);
+          expect(fetchMock.mock.calls[1][1]?.signal?.aborted).toBe(true);
+          await act(async () => { resolveGeoapify(Response.json({ results: [result] })); });
+        }
+      }
+      const expected = `вул. Оноре де Бальзака, ${trigger === "highlighted Enter" ? "22" : "20"}`;
+      expect(input).toHaveProperty("value", expected);
+      expect(onLocationChange).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
+        address: expected, lng: visicomCoordinates[0], lat: visicomCoordinates[1],
+      }));
+      expect(screen.queryByRole("listbox")).toBeNull();
+    },
+  );
+
+  it.each([true, false])(
+    "waits for an exact house before submitting a prefix completion (exact result: %s)",
+    async (hasExactResult) => {
+      fetchMock.mockImplementation(async (input) => Response.json(
+        String(input).includes("geoapify")
+          ? { results: hasExactResult ? [result] : [] }
+          : {
+              type: "Feature",
+              id: "house-133",
+              properties: {
+                name: "133",
+                street: "В'ячеслава Чорновола",
+                street_type: "просп.",
+                categories: "adr_address",
+                settlement_id: "STL1NT7FL",
+              },
+              geo_centroid: { type: "Point", coordinates: [result.lon, result.lat] },
+            },
+      ));
+      const onLocationChange = vi.fn();
+      render(<AddressSearch variant="hero" onLocationChange={onLocationChange} />);
+      const input = enterAddress();
+      await advance(700);
+      expect(screen.getByRole("option", { name: /133$/ })).toBeDefined();
+      fireEvent.submit(input.closest("form")!);
+      expect(onLocationChange).not.toHaveBeenCalled();
+      await advance(600);
+      if (hasExactResult) {
+        expect(onLocationChange).toHaveBeenCalledWith(expect.objectContaining({ address }));
+      } else {
+        expect(onLocationChange).not.toHaveBeenCalled();
+        await act(async () => { fireEvent.click(screen.getByRole("option", { name: /133$/ })); });
+        expect(onLocationChange).toHaveBeenCalledWith(expect.objectContaining({ houseNumber: "133" }));
+      }
     },
   );
 

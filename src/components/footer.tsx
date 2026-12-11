@@ -1,6 +1,7 @@
 import ArrowUpRight from "../icons/arrow-up-right";
 import Database from "../icons/circle-stack";
 import MapPinned from "../icons/map-pin";
+import { PartnerStrip } from "./PartnerStrip";
 const principles = [
   {
     kicker: "Підхід",
@@ -183,6 +184,7 @@ export const Footer = () => (
           </div>
         </div>
       </div>
+      <PartnerStrip />
     </div>
     <div className="project-credits mx-auto flex w-full max-w-360 flex-col gap-2 border-t border-line px-5 py-6 text-[11px] text-muted-ink lg:flex-row lg:justify-between lg:gap-5 lg:px-10 lg:py-7 [&_.inline-text]:text-ink">
       <div className="inline-text">OKIL · Ваш ритм · Ваш окіл</div>

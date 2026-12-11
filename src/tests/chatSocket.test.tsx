@@ -181,6 +181,44 @@ it("includes the attached hex in the message for the server's DB context", () =>
   expect(JSON.parse(socket.send.mock.calls[1][0]).text).toBe("Ділянка Львова (H3: 891e7689e8fffff). Оцінка комфорту: 79/100. Категорії: Здоров'я: 93/100.\n\nЩо тут поруч?");
 });
 
+it("links each question to its own attached hexagon, including restored history", () => {
+  const firstHex = { id: "891e7689e8fffff", score: 79, categories: [] };
+  const secondHex = { id: "891e7689dd7ffff", score: 95, categories: [] };
+  const onHexagonLink = vi.fn();
+  const props = { host, open: true, onOpenChange: vi.fn(), onContextChange: vi.fn(), onHexagonLink };
+  const { rerender } = render(<Chat {...props} selectedContext={firstHex} attachedContext={firstHex} />);
+  const socket = Socket.instances[0];
+  socket.event({ type: "session.ready", sessionToken: "test-session", history: [] });
+  const send = (question: string) => {
+    fireEvent.change(screen.getByLabelText("Твоє запитання"), { target: { value: question } });
+    fireEvent.click(screen.getByRole("button", { name: "Надіслати запитання" }));
+    const { requestId, text } = JSON.parse(socket.send.mock.calls.at(-1)![0]);
+    const answer = "Відповідь";
+    socket.event({ type: "answer.completed", requestId, text: answer });
+    return { requestId, question: text, answer };
+  };
+
+  const first = send("Що тут поруч?");
+  rerender(<Chat {...props} selectedContext={secondHex} attachedContext={secondHex} />);
+  const second = send("А тут?");
+  rerender(<Chat {...props} selectedContext={secondHex} attachedContext={null} />);
+  const plain = send("Що таке Окіл?");
+
+  const log = within(screen.getByRole("log"));
+  expect(log.getAllByRole("link")).toHaveLength(2);
+  const firstLink = log.getByRole("link", { name: "Гексагон: 79/100" });
+  const firstQuestion = log.getByText("Що тут поруч?");
+  expect(firstLink.parentElement).toBe(firstQuestion.closest(".chat-message-user"));
+  expect(firstLink.nextElementSibling).toBe(firstQuestion);
+  expect(log.getByRole("link", { name: "Гексагон: 95/100" }).getAttribute("href"))
+    .toBe("/?hex=891e7689dd7ffff#map");
+
+  socket.event({ type: "session.ready", sessionToken: "test-session", history: [first, second, plain] });
+  fireEvent.click(log.getByRole("link", { name: "Гексагон: 95/100" }));
+  fireEvent.click(log.getByRole("link", { name: "Гексагон: 79/100" }));
+  expect(onHexagonLink.mock.calls).toEqual([[secondHex.id], [firstHex.id]]);
+});
+
 it("does not send the selected hex until it is attached to the chat", () => {
   const socket = mount(null, { id: "891e7689e8fffff", score: 79, categories: [] });
   fireEvent.change(screen.getByLabelText("Твоє запитання"), { target: { value: "Що таке OKIL?" } });

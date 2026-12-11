@@ -60,11 +60,13 @@ export async function autocompleteVisicom(query: string, signal?: AbortSignal): 
 
   // Both street names and house numbers can be unfinished while typing.
   // A full suggestion is confirmed only by an explicit selection in the UI.
-  const searchTerms = terms.filter((term) => !(term === "тараса" &&
-    terms.some((word) => "шевченка".startsWith(word))));
+  const searchTerms = terms.filter((term) => !(
+    (term === "тараса" && terms.some((word) => "шевченка".startsWith(word))) ||
+    (term === "вячеслава" && terms.some((word) => "липинського".startsWith(word)))
+  ));
   const searchStreet = [wantedType, searchTerms.join(" ")].filter(Boolean).join(" ");
   const results = houseNumber
-    ? await request("search/adr_address", `${searchStreet} ${houseNumber}*`, signal)
+    ? await request("search/adr_address", `${searchStreet} ${normalizeHouseNumber(houseNumber)}*`, signal)
     : await request("search/adr_street", `${searchStreet}*`, signal);
   const unique = new Map<string, AddressSuggestion>();
   const matchesStreet = (street: string) => {

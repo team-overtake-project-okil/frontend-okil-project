@@ -4,6 +4,7 @@ import { AnimatePresence, motion, useIsPresent, useReducedMotion } from "motion/
 import ArrowRight from "../../icons/arrow-right";
 import SearchIcon from "../../icons/search";
 import ClearInput from "../../icons/clear-input";
+import { addressKey } from "../../services/addressQuery";
 import type { AddressSuggestion } from "../../services/geocoding";
 import { useAddressSearch } from "./useAddressSearch";
 
@@ -186,7 +187,7 @@ export function AddressSearch({
                   !error &&
                   suggestions.map((item, index) => (
                     <div
-                      key={item.id}
+                      key={addressKey(item)}
                       id={`${inputId}-option-${index}`}
                       role="option"
                       aria-selected={activeIndex === index}

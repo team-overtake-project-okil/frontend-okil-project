@@ -20,6 +20,9 @@ export function formatStreetLabel(name: string, type?: string): string {
   if (suffix) words.pop();
   const label = (type ? labelFor(type.trim()) : undefined) ?? prefix ?? suffix;
   let streetName = words.join(" ");
+  if ((!label || label === "вул.") && /^(?:в['’ʼ`]?ячеслава\s+)?липинського$/iu.test(streetName)) {
+    return "вул. В’ячеслава Липинського";
+  }
   // Lviv providers abbreviate these two distinct streets to just «Шевченка».
   if (["вул.", "просп."].includes(label ?? "") &&
     /^(?:(?:т\.?|тараса)\s+)?шевченка$/iu.test(streetName)) {
@@ -29,5 +32,5 @@ export function formatStreetLabel(name: string, type?: string): string {
 }
 
 export function formatHouseNumber(value: string): string {
-  return value.trim().toLocaleUpperCase("uk").replace(/\s*[-–—]\s*(?=\p{L})/gu, "");
+  return value.trim().toLocaleUpperCase("uk").replace(/[‐‑–—]/gu, "-").replace(/\s*-\s*(?=\p{L})/gu, "");
 }
