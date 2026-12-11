@@ -2,6 +2,7 @@ import { CategoryScore } from "./map/CategoryScore";
 import { useMemo, useState, type ReactNode } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { MapPinIcon } from "@heroicons/react/24/outline";
+import Expand from "../icons/arrows-pointing-out";
 import { Chat, type HexChatContext } from "./Chat";
 import {
   anchorRouteColors,
@@ -299,6 +300,10 @@ export const Map = ({
     isPhone && !workspace.expanded
       ? false
       : !phoneSheet || sheetFace === "assessment" || sheetFace === "chat";
+  const expandMap = () =>
+    workspace.onToggleExpanded(
+      !workspace.expanded && isPhone ? { keepPanelClosed: true } : undefined,
+    );
   const showComparison =
     comparisonActive && (!phoneSheet || sheetFace === "comparison");
   const selectHex = (id: string | null) => {
@@ -368,6 +373,18 @@ export const Map = ({
       <div ref={workspaceRef} className="map-workspace relative isolate h-115 min-h-75 overflow-hidden rounded-3xl border border-line bg-map-canvas shadow-[0_18px_55px_#34463a0b] max-[700px]:h-105 max-[700px]:min-h-70 max-[700px]:rounded-[20px]">
         <MapToolbar
           chatOpen={chatOpen}
+          assessmentOpen={
+            panelMode === "assessment" &&
+            Boolean(workspace.selectedHexId) &&
+            !chatOpen &&
+            !comparisonActive &&
+            !workspace.panelOpen
+          }
+          onShowAssessment={() => {
+            if (comparisonActive) setComparisonActive(false);
+            if (workspace.panelOpen) workspace.closePanel();
+            setPanelMode("assessment");
+          }}
           onToggleChat={() => {
             if (chatOpen) {
               setChatOpen(false);
@@ -397,13 +414,7 @@ export const Map = ({
           onTogglePanel={workspace.onTogglePanel}
           onDismissPanel={workspace.closePanel}
           compact={phoneSheet}
-          onToggleExpanded={() =>
-            workspace.onToggleExpanded(
-              !workspace.expanded && isPhone
-                ? { keepPanelClosed: true }
-                : undefined,
-            )
-          }
+          onToggleExpanded={expandMap}
           toggleRef={toggleRef}
           expandRef={expandRef}
         />
@@ -471,6 +482,24 @@ export const Map = ({
             routesEnabled={workspace.expanded && !comparisonActive && workspace.routesEnabled}
           />
           <AnimatePresence>
+            {isPhone && !workspace.expanded && workspace.selectedHexId && (
+              <motion.button
+                type="button"
+                className="map-rating-hint"
+                aria-label="Розгорніть карту, аби побачити оцінку"
+                onClick={expandMap}
+                initial={{ opacity: 0, y: reduceMotion ? 0 : 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: reduceMotion ? 0 : 8, pointerEvents: "none" }}
+                transition={{ duration: reduceMotion ? 0 : 0.2, ease: "easeOut" }}
+              >
+                <span className="map-rating-hint-heading">
+                  <Expand aria-hidden="true" />
+                  <span>Оцінка гексагону</span>
+                </span>
+                <span className="map-rating-hint-copy">Розгорніть карту, аби побачити оцінку</span>
+              </motion.button>
+            )}
             {pickingAnchor !== null && (
               <motion.div
                 className="anchor-map-hint"
@@ -631,10 +660,10 @@ export const Map = ({
             )}
           </AnimatePresence>}
         </MapOverlay>
-        <div className="map-legend pointer-events-none absolute bottom-7 left-3 z-2 w-32 rounded-xl border border-line bg-surface px-2 py-1.5 text-[10px] text-ink shadow-[0_4px_18px_#34463a0c] max-[700px]:bottom-7 max-[700px]:left-2.5 max-[700px]:w-28 max-[700px]:text-[9px]">
+        <div className="map-legend">
           <div className="inline-text">Оцінка комфорту</div>
-          <div className="legend-ramp mt-1 h-1 min-h-1 shrink-0 rounded-full bg-[linear-gradient(90deg,#fba49e,#ffc29c,#ffe99d,#cae7ad,#a4dfbb)]" />
-          <div className="mt-1 flex justify-between text-[9px] leading-none text-muted-ink">
+          <div className="legend-ramp" />
+          <div>
             <div className="inline-text">0</div>
             <div className="inline-text">50</div>
             <div className="inline-text">100</div>

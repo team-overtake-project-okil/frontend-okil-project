@@ -693,9 +693,6 @@
   padding: 8px 12px;
   border-radius: 16px;
 }
-.map-section:not(.map-expanded) .map-legend {
-  display: none;
-}
 .map-expanded .map-toolbar > form > div {
   max-width: none;
 }
@@ -704,6 +701,9 @@
   min-height: 360px;
 }
 @include media.mobile {
+  .map-section:not(.map-expanded) .map-legend {
+    display: none;
+  }
   .map-section:not(.map-expanded) .map-workspace {
     height: min(560px, calc(100svh - 90px));
     min-height: 360px;
@@ -852,6 +852,57 @@
 }
 .map-section:not(.map-expanded).panel-open .inline-map-info {
   display: none;
+}
+.map-rating-hint {
+  position: absolute;
+  z-index: 20;
+  top: 64px;
+  left: 12px;
+  right: 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--okil-border);
+  border-radius: 24px;
+  background: var(--okil-surface);
+  box-shadow: 0 4px 24px #0002;
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+}
+.map-rating-hint-heading {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr);
+  column-gap: 8px;
+  align-items: center;
+  padding: 12px 16px 6px;
+  color: var(--okil-green);
+  font-size: 14px;
+  font-weight: 650;
+  line-height: 24px;
+}
+.map-rating-hint-heading svg {
+  width: 20px;
+  height: 20px;
+}
+.map-rating-hint-heading span {
+  color: var(--ink);
+}
+.map-rating-hint-copy {
+  padding: 0 16px 14px;
+  color: #565f58;
+  font-size: 14px;
+  font-weight: 450;
+  line-height: 1.45;
+}
+.map-rating-hint:hover {
+  background: var(--okil-green-hover-soft);
+}
+.map-rating-hint:focus-visible {
+  outline: 2px solid var(--okil-green);
+  outline-offset: 2px;
 }
 @include media.mobile {
   .map-section:not(.map-expanded) .assessment-card {
@@ -1106,8 +1157,11 @@ button.route-boarding-badge:focus-visible {
   }
 }
 
-.map-section:not(.map-expanded) .expand-map-button {
-  font-size: 12px;
-  font-weight: 600;
-  line-height: 16px;
+// Compact button on phones only; desktop keeps main's 13px / 44px button.
+@media (max-width: 700px) {
+  .map-section:not(.map-expanded) .expand-map-button {
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 16px;
+  }
 }

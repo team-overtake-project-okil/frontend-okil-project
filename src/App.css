@@ -173,6 +173,12 @@
     @apply font-sans;
     font-size-adjust: from-font;
   }
+  /* Desktop text metrics stay identical to main (no font-size-adjust). */
+  @media (min-width: 701px) {
+    html {
+      font-size-adjust: none;
+    }
+  }
 }
 
 /* Map-first experimental visual system */
@@ -470,19 +476,19 @@ button:disabled {
   @apply text-[length:11px] [line-height:1.5] text-[var(--muted-ink)];
   @apply p-[16px_0_8px];
 }
-.map-expanded .map-legend {
+.map-legend {
   @apply absolute bottom-[34px] left-[12px] [background:#ffffffed] [border:1px_solid_#dce3e4];
   @apply rounded-[8px];
   @apply w-[180px] p-[10px_12px] text-[length:11px];
   @apply pointer-events-none;
 }
-.map-expanded .map-legend > div:last-of-type {
+.map-legend > div:last-of-type {
   @apply flex justify-between text-[length:10px];
 }
-.map-expanded .legend-ramp {
+.legend-ramp {
   @apply h-[6px] rounded-[4px] [background:linear-gradient(to_right,_#c17b61,_#ddd4a2,_#36877c)];
 }
-.map-expanded .map-legend small {
+.map-legend small {
   @apply text-[var(--muted-ink)];
   @apply text-[length:10px];
 }
@@ -580,7 +586,7 @@ button:disabled {
     @apply h-[80%] rounded-[16px_16px_0_0];
     @apply z-30;
   }
-  .map-expanded .map-legend {
+  .map-legend {
     @apply top-[12px] bottom-auto w-[150px];
   }
   .info-grid {
@@ -736,13 +742,13 @@ body {
 .weights-list [data-names] .text-sm {
   @apply text-[length:14px] [font-weight:600];
 }
-.map-expanded .map-legend {
+.map-legend {
   @apply left-[16px];
   @apply bottom-[22px] w-[180px] [background:#ffffffe0] [border:0];
   @apply rounded-[16px] [backdrop-filter:blur(14px)];
   @apply [box-shadow:0_4px_24px_#0002];
 }
-.map-expanded .legend-ramp {
+.legend-ramp {
   @apply [background:linear-gradient(90deg,_#bfdcff,_#74b6ff,_#1679ed,_#174fba)];
 }
 .route-status {
@@ -916,7 +922,7 @@ body {
     @apply p-[11px_12px] text-[length:11px];
     @apply gap-[6px];
   }
-  .map-expanded .map-legend {
+  .map-legend {
     @apply top-auto bottom-[20px] left-[12px] w-[140px];
   }
   .weights-panel {
@@ -1245,11 +1251,11 @@ input:focus-visible {
 .panel-actions .text-block {
   @apply text-[var(--muted-ink)];
 }
-.map-expanded .map-legend {
+.map-legend {
   @apply rounded-[20px] p-[12px_16px];
   @apply w-[210px];
 }
-.map-expanded .legend-ramp {
+.legend-ramp {
   @apply h-[7px] [background:linear-gradient(_90deg,_#fba49e,_#ffc29c,_#ffe99d,_#cae7ad,_#a4dfbb_)];
 }
 .route-toggle {
@@ -1365,7 +1371,7 @@ input:focus-visible {
   .map-expanded .expand-map-button {
     @apply p-[11px_14px] text-[length:11px];
   }
-  .map-expanded .map-legend {
+  .map-legend {
     @apply w-[155px] text-[length:10px];
   }
   .weights-panel {
@@ -1486,7 +1492,7 @@ input:focus-visible {
 }
 
 @media (max-width: 700px) {
-  .map-expanded .map-legend {
+  .map-legend {
     @apply bottom-[44px];
   }
 }
@@ -1579,7 +1585,7 @@ input:focus-visible {
   @apply rounded-[100px]! p-[10px_16px]! [box-shadow:0_4px_18px_#34463a0c];
   @apply text-[length:12px];
 }
-.map-expanded .map-legend {
+.map-legend {
   @apply rounded-[20px];
 }
 @media (max-width: 700px) {
@@ -1628,7 +1634,7 @@ input:focus-visible {
 .panel-actions > div {
   @apply gap-[8px];
 }
-.map-expanded .legend-ramp {
+.legend-ramp {
   @apply h-[6px];
 }
 .map-updating {
@@ -1647,7 +1653,7 @@ input:focus-visible {
   @apply left-[50%];
   @apply right-auto bottom-[162px] [transform:translateX(-50%)] rounded-[100px];
 }
-.map-expanded .legend-ramp {
+.legend-ramp {
   @apply h-[5px];
 }
 .hero-hex-field .selection-halo,
@@ -2035,22 +2041,33 @@ input:focus-visible {
   -moz-osx-font-smoothing: grayscale;
 }
 
-/* Header section nav: only from lg (legacy display:flex beat `hidden lg:flex`) */
-@media (max-width: 1023.98px) {
-  .site-header .section-nav {
-    display: none;
-  }
-}
 .section-nav {
   border-color: var(--okil-border);
 }
-.section-nav button {
+html:not(.dark) .section-nav {
+  border-color: #dfe4e1;
+}
+html:not(.dark) .section-nav button {
+  color: #747e76;
+}
+/* Active / hovered item must stay ink (this unlayered rule beats the utilities). */
+html:not(.dark) .section-nav button:hover,
+html:not(.dark) .section-nav button[aria-current] {
+  color: var(--ink);
+}
+.dark .section-nav button {
   color: var(--muted-ink);
 }
+.dark .section-nav button:hover,
+.dark .section-nav button[aria-current] {
+  color: var(--ink);
+}
 
-/* Hero text */
-.hero-section .hero-description {
-  letter-spacing: normal;
+/* Hero text matches main on desktop; the compact mobile line stays looser. */
+@media (min-width: 701px) {
+  .hero-section .hero-description {
+    letter-spacing: -0.2px;
+  }
 }
 
 /* Hero search: panel, field, input, icon, button */
@@ -2083,6 +2100,36 @@ input:focus-visible {
   }
   #hero [data-search-variant="hero"] .address-search-field input {
     font-size: 14px;
+  }
+}
+/* Desktop hero search = main: white 24px panel, no field border, 12px gap,
+   17px input. The compact (#fbfcfc / 22px / 16px) look stays on phones. */
+@media (min-width: 701px) {
+  html:not(.dark) #hero [data-search-variant="hero"] .address-search-panel {
+    background-color: #fff;
+    border-radius: 24px;
+    filter: drop-shadow(0 1px 2px #34463a1a) drop-shadow(0 8px 20px #34463a22);
+  }
+  html:not(.dark) #hero [data-search-variant="hero"] .address-search-field {
+    background-color: #fff;
+    border: 0;
+    gap: 12px;
+  }
+  html:not(.dark)
+    #hero
+    [data-search-variant="hero"]
+    .address-search-panel:not(:has(.address-results))
+    .address-search-field {
+    border-radius: 24px;
+  }
+  html:not(.dark) #hero [data-search-variant="hero"] .address-search-field input {
+    font-size: 17px;
+  }
+  html:not(.dark) #hero [data-search-variant="hero"] .address-submit {
+    color: #fff;
+  }
+  html:not(.dark) .address-clear {
+    color: #8e8e93;
   }
 }
 
@@ -2175,4 +2222,183 @@ input:focus-visible {
 html,
 body {
   overflow-x: clip;
+}
+
+/* Desktop matches the pre-responsive main. Language and theme controls stay.
+   Mobile (max-width: 700px) keeps the compact layout. */
+@media (min-width: 801px) {
+  .info-section {
+    padding: 50px 40px 88px;
+  }
+  .journey-head {
+    gap: 32px;
+  }
+  .journey-head .heading-2 {
+    max-width: 680px;
+    padding-top: 12px;
+    font-size: clamp(30px, 3vw, 44px);
+    font-weight: 750;
+    line-height: 1.12;
+    letter-spacing: -1.4px;
+  }
+  .journey-cta {
+    gap: 8px;
+    padding: 12px 18px;
+    border-color: #dfe2e5;
+    background: #fff;
+  }
+  .journey-cta svg {
+    width: 16px;
+    height: 16px;
+  }
+  .journey {
+    gap: 56px;
+    padding: 64px 0 80px;
+  }
+  .journey-step {
+    grid-template-columns: 28px minmax(0, 1fr);
+    column-gap: 10px;
+  }
+  .journey-number {
+    padding: 5px 0 2px;
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.2;
+    letter-spacing: 0.04em;
+  }
+  .journey-step .heading-3 {
+    padding-bottom: 12px;
+    font-size: 22px;
+    font-weight: 650;
+    line-height: 1.2;
+    letter-spacing: -0.5px;
+  }
+  .journey-step .text-block {
+    font-size: 16px;
+    line-height: 1.6;
+  }
+  .info-section .method-note {
+    max-width: 780px;
+    padding-top: 32px;
+    line-height: 1.8;
+  }
+}
+
+@media (min-width: 701px) {
+  .map-section:not(.map-expanded) .map-heading .eyebrow {
+    display: none;
+  }
+  .map-section:not(.map-expanded) .map-heading .heading-2 {
+    padding-top: 10px;
+    font-weight: 750;
+    line-height: 1.12;
+    letter-spacing: -1.4px;
+  }
+  .map-section:not(.map-expanded) .map-heading > .text-block {
+    max-width: 380px;
+    font-size: 14px;
+    line-height: 1.75;
+  }
+  .map-section:not(.map-expanded) .map-workspace {
+    border-radius: 28px;
+  }
+  /* Inline map toolbar + "Розгорнути" button: main's 16px inset and 44px button. */
+  .map-section:not(.map-expanded) .map-toolbar {
+    top: 16px;
+    right: 16px;
+    left: 16px;
+  }
+  .map-section:not(.map-expanded) .expand-map-button {
+    min-height: 44px;
+    padding: 12px 20px;
+    gap: 8px;
+    font-size: 13px;
+    font-weight: 450;
+    line-height: 20px;
+  }
+  html:not(.dark) .map-section:not(.map-expanded) .expand-map-button {
+    color: #fff;
+  }
+  .map-section:not(.map-expanded) .expand-map-button svg {
+    width: 17px;
+    height: 17px;
+  }
+  html:not(.dark) .map-section:not(.map-expanded) .map-workspace {
+    border-color: #dfe4e0;
+    background: #e9edeb;
+  }
+
+  #footer.about-section > :first-child {
+    padding: 64px 40px 48px;
+  }
+  /* Same base text as main: `#footer > div` is 12px / muted-ink there. */
+  #footer .about-layout,
+  #footer .project-sources {
+    font-size: 12px;
+  }
+  html:not(.dark) #footer .about-layout,
+  html:not(.dark) #footer .project-sources {
+    color: var(--muted-ink);
+  }
+  #footer .about-layout {
+    grid-template-columns: minmax(260px, 0.85fr) 1.15fr;
+    gap: 72px;
+    padding-bottom: 44px;
+  }
+  #footer .about-intro .heading-2 {
+    padding: 14px 0 22px;
+    font-size: clamp(30px, 3vw, 44px);
+    font-weight: 750;
+    line-height: 1.15;
+    letter-spacing: -1.4px;
+  }
+  #footer .about-intro > .text-block:last-child {
+    font-size: 16px;
+    line-height: 1.85;
+  }
+  #footer .about-principle {
+    grid-template-columns: 32px minmax(0, 1fr);
+    gap: 12px;
+    margin: 0 -16px;
+    padding: 18px 16px;
+    border-radius: 16px;
+  }
+  #footer .about-principle .heading-3 {
+    padding-bottom: 8px;
+    font-size: 18px;
+    line-height: 1.5;
+  }
+  #footer .source-name {
+    font-size: 14px;
+    font-weight: 550;
+    line-height: 1.5;
+  }
+  #footer .source-label {
+    line-height: 1.5;
+  }
+  #footer .sources-intro .heading-3 {
+    font-size: 27px;
+    letter-spacing: -0.8px;
+  }
+  html:not(.dark) .project-credits {
+    border-top-color: #e1e6e2;
+  }
+  html:not(.dark) .project-credits .inline-text {
+    color: var(--muted-ink);
+  }
+  #footer .source-description {
+    font-size: 12px;
+    line-height: 1.65;
+  }
+}
+
+html:not(.dark) #footer .about-intro > .text-block:last-child,
+html:not(.dark) #footer .about-principle .text-block {
+  color: #4c5550;
+}
+html:not(.dark) #footer .project-sources {
+  background: #fff;
+}
+html:not(.dark) #footer .source-method {
+  background: #f7f8f9;
 }

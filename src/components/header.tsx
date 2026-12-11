@@ -107,7 +107,7 @@ export const Header = () => {
           </filter>
         </defs>
       </svg>
-      <div className="header-inner mx-auto grid h-[68px] w-full max-w-[1440px] grid-cols-[1fr_auto_1fr] items-center px-10 max-[700px]:px-4!">
+      <div className="header-inner mx-auto grid h-[68px] w-full max-w-[1440px] grid-cols-[1fr_auto_1fr] content-center items-center px-10 max-[700px]:px-4!">
         <button
           className="brand-logo col-start-1 justify-self-start"
           aria-label="На початок"
@@ -122,7 +122,7 @@ export const Header = () => {
 
         <div
           ref={navRef}
-          className="section-nav relative col-start-2 hidden items-center gap-1 justify-self-center rounded-full border border-line bg-nav p-1 max-[700px]:hidden lg:flex"
+          className="section-nav relative left-[3px] col-start-2 hidden items-center gap-1 justify-self-center rounded-full border border-line bg-nav p-1 min-[701px]:flex"
           aria-label="Розділи сторінки"
         >
           <div
@@ -135,21 +135,21 @@ export const Header = () => {
             }}
           />
           <button
-            className="relative z-1 rounded-full px-4.25 py-2 text-xs leading-5 text-muted-ink transition-colors hover:text-ink aria-[current]:text-ink"
+            className="relative z-1 rounded-full px-4.25 py-2 text-xs leading-5 transition-colors hover:text-ink aria-[current]:text-ink"
             aria-current={activeSection === "info" ? "location" : undefined}
             onClick={() => navigate("info")}
           >
             Як це працює
           </button>
           <button
-            className="relative z-1 rounded-full px-4.25 py-2 text-xs leading-5 text-muted-ink transition-colors hover:text-ink aria-[current]:text-ink"
+            className="relative z-1 rounded-full px-4.25 py-2 text-xs leading-5 transition-colors hover:text-ink aria-[current]:text-ink"
             aria-current={activeSection === "map" ? "location" : undefined}
             onClick={() => navigate("map")}
           >
             Карта
           </button>
           <button
-            className="relative z-1 rounded-full px-4.25 py-2 text-xs leading-5 text-muted-ink transition-colors hover:text-ink aria-[current]:text-ink"
+            className="relative z-1 rounded-full px-4.25 py-2 text-xs leading-5 transition-colors hover:text-ink aria-[current]:text-ink"
             aria-current={activeSection === "footer" ? "location" : undefined}
             onClick={() => navigate("footer")}
           >
@@ -157,19 +157,19 @@ export const Header = () => {
           </button>
         </div>
 
-        <div className="header-actions col-start-3 hidden items-center gap-2.5 justify-self-end max-[700px]:gap-1.5 lg:flex">
+        <div className="header-actions col-start-3 hidden items-center gap-2.5 justify-self-end min-[701px]:flex">
           <LanguageSwitch className="h-7 min-w-11 px-2.5 text-[11px]! max-[380px]:min-w-9 max-[380px]:px-2" />
           <ThemeButton />
           <button
             onClick={() => navigate("map")}
-            className="header-map-button inline-flex h-9 items-center gap-1.5 rounded-full bg-fill py-0 pr-3 pl-3.5 text-xs! leading-5 font-medium! whitespace-nowrap text-on-fill transition-colors hover:bg-fill-hover max-[700px]:gap-1.75 max-[380px]:gap-1 max-[380px]:px-2 [&_svg]:size-3.5 [&_svg]:shrink-0 [&_svg]:transition-transform hover:[&_svg]:translate-x-0.5 hover:[&_svg]:-translate-y-0.5"
+            className="header-map-button inline-flex h-9 items-center gap-1.5 rounded-full bg-fill py-0 pr-3 pl-3.5 text-xs! leading-5 font-[550]! whitespace-nowrap text-on-fill transition-colors hover:bg-fill-hover [&_svg]:size-3.5 [&_svg]:shrink-0 [&_svg]:transition-transform hover:[&_svg]:translate-x-0.5 hover:[&_svg]:-translate-y-0.5"
           >
             До карти
             <ArrowUpRight strokeWidth={2} aria-hidden="true" />
           </button>
         </div>
 
-        <div className="col-start-3 flex items-center justify-self-end lg:hidden">
+        <div className="col-start-3 flex items-center justify-self-end min-[701px]:hidden">
           <MobileNav activeSection={activeSection} />
         </div>
       </div>

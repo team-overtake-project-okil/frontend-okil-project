@@ -26,7 +26,7 @@ export function MobileNav({ activeSection }: { activeSection: string | null }) {
   const pendingSection = useRef<string | null>(null);
 
   useEffect(() => {
-    const desktop = window.matchMedia("(min-width: 1024px)");
+    const desktop = window.matchMedia("(min-width: 701px)");
     const closeOnDesktop = () => {
       if (desktop.matches) setOpen(false);
     };

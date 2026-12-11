@@ -1,5 +1,6 @@
 import {
   ChatBubbleLeftRightIcon,
+  SparklesIcon,
   Squares2X2Icon,
 } from "@heroicons/react/24/outline";
 // Панель над картою: пошук адреси, пріоритети, маршрути і розгортання
@@ -24,6 +25,8 @@ const toolsMenuMotion = {
 interface MapToolbarProps {
   chatOpen: boolean;
   onToggleChat: () => void;
+  assessmentOpen: boolean;
+  onShowAssessment: () => void;
   comparisonActive: boolean;
   onToggleComparisonPanel: () => void;
   expanded: boolean;
@@ -44,6 +47,8 @@ interface MapToolbarProps {
 export function MapToolbar({
   chatOpen,
   onToggleChat,
+  assessmentOpen,
+  onShowAssessment,
   comparisonActive,
   onToggleComparisonPanel,
   expanded,
@@ -133,6 +138,18 @@ export function MapToolbar({
                 exit={{ opacity: 0, y: reduceMotion ? 0 : -6 }}
                 transition={reduceMotion ? { duration: 0 } : toolsMenuMotion}
               >
+                <button
+                  type="button"
+                  role="menuitem"
+                  aria-expanded={assessmentOpen}
+                  onClick={() => {
+                    closeTools();
+                    onShowAssessment();
+                  }}
+                >
+                  <SparklesIcon aria-hidden="true" />
+                  Оцінка гексагону
+                </button>
                 <button
                   type="button"
                   role="menuitem"
