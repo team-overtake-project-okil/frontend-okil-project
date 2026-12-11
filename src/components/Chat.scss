@@ -369,6 +369,39 @@
   white-space: pre-wrap;
   line-height: 1.6;
 }
+.chat-question-hexagon {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  width: fit-content;
+  margin-bottom: 5px;
+  color: #d6e7dc;
+  font-size: 12px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.4;
+
+  svg {
+    flex: none;
+    width: 14px;
+    height: 14px;
+  }
+
+  span {
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+
+  &:hover {
+    color: #fff;
+  }
+
+  &:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 2px;
+    border-radius: 2px;
+  }
+}
 .chat-message-user {
   margin-left: auto;
   background: var(--focus);
