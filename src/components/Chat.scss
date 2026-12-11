@@ -1157,6 +1157,23 @@
   font-size: 14px;
   line-height: 1.45;
 }
+.assessment-card .assessment-overview-hint {
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  margin-right: 6px;
+  vertical-align: -3px;
+  color: var(--okil-green);
+  transform-origin: 30% 30%;
+  animation: assessment-overview-nudge 1.6s ease-in-out 2;
+}
+@keyframes assessment-overview-nudge {
+  0%, 100% { transform: translate(0, 0); }
+  50% { transform: translate(3px, 3px) scale(1.12); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .assessment-card .assessment-overview-hint { animation: none; }
+}
 .assessment-surface {
   display: contents;
 }

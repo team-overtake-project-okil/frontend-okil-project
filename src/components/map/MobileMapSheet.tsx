@@ -131,7 +131,7 @@ export function MobileMapSheet({
       let bottom = 0;
       panel
         .querySelectorAll<HTMLElement>(
-          ".assessment-details-toggle, .map-data-status",
+          ".assessment-details-toggle, .map-data-status, .assessment-overview-copy",
         )
         .forEach((element) => {
           if (element.offsetHeight > 0) {

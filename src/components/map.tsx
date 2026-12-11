@@ -286,7 +286,7 @@ export const Map = ({
           ? "priorities"
           : comparisonActive
             ? "comparison"
-            : panelMode === "assessment" && workspace.selectedHexId
+            : panelMode === "assessment"
               ? "assessment"
               : null;
   const showWeights =
@@ -375,7 +375,6 @@ export const Map = ({
           chatOpen={chatOpen}
           assessmentOpen={
             panelMode === "assessment" &&
-            Boolean(workspace.selectedHexId) &&
             !chatOpen &&
             !comparisonActive &&
             !workspace.panelOpen
@@ -596,6 +595,7 @@ export const Map = ({
               hidden={comparisonActive || (!workspace.expanded && !workspace.selectedHexId)}
               showOverview={workspace.expanded}
               canAsk={workspace.expanded}
+              dismissibleOverview={phoneSheet}
               selectedHexId={workspace.selectedHexId}
               assessmentData={ratings.assessmentData}
               showAssessmentSkeleton={ratings.showAssessmentSkeleton}
