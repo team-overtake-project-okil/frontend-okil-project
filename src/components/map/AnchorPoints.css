@@ -464,7 +464,7 @@
   @apply shrink-0;
 }
 .anchor-preset-body {
-  @apply min-h-[0] overflow-y-auto overscroll-contain;
+  @apply min-h-[0] overflow-y-auto overscroll-contain [scrollbar-width:none];
 }
 .anchor-preset-options {
   @apply grid grid-cols-[repeat(2,_minmax(0,_1fr))] gap-[8px];
