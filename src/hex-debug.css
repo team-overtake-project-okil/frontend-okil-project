@@ -528,7 +528,7 @@
     @apply top-[86px] w-[320px];
   }
 }
-@media (max-width: 700px) {
+@media (width < 64rem) {
   .hex-debug .debug-header {
     @apply flex-wrap gap-[8px];
   }
@@ -918,7 +918,7 @@
     @apply top-[74px];
   }
 }
-@media (max-width: 700px) {
+@media (width < 64rem) {
   .hex-debug .debug-header {
     @apply gap-[6px];
   }
@@ -949,7 +949,7 @@
   --debug-assessment-inset: 16px;
   @apply bottom-auto max-h-[calc(100dvh_-_52px)] p-[var(--debug-assessment-inset)];
 }
-@media (max-width: 700px) {
+@media (width < 64rem) {
   .hex-debug .debug-inspector:not(.showing-weights) {
     @apply bottom-[32px] max-h-[43dvh];
   }
@@ -1070,7 +1070,7 @@
     from { opacity: 0; }
   }
 }
-@media (max-width: 700px) {
+@media (width < 64rem) {
   .hex-debug .debug-inspector.showing-weights {
     @apply left-[12px];
     @apply right-auto;

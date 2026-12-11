@@ -14,11 +14,12 @@ export function useMapControlOverlap() {
     const workspace = workspaceRef.current;
     if (!workspace) return;
 
-    const panel = workspace.querySelector(".assessment-card");
-    const legend = workspace.querySelector<HTMLElement>(".map-legend");
-    if (!panel || !legend) return;
+    // The assessment card is mounted conditionally (e.g. not on a phone), so it
+    // can appear or be replaced after this effect ran and must be re-resolved.
+    let panel: HTMLElement | null = null;
+    let legend: HTMLElement | null = null;
+    let zoom: HTMLElement | null = null;
 
-    let zoom = workspace.querySelector<HTMLElement>(zoomSelector);
     const update = () => {
       if (zoom) {
         const zoomBounds = zoom.getBoundingClientRect();
@@ -30,6 +31,14 @@ export function useMapControlOverlap() {
             workspace.style.setProperty("--map-controls-bottom", offset);
           }
         }
+      }
+      if (!panel) {
+        // No card on the map: nothing can be covered.
+        for (const control of [legend, zoom]) {
+          control?.removeAttribute("data-map-obscured");
+          control?.removeAttribute("inert");
+        }
+        return;
       }
       const card = panel.getBoundingClientRect();
       const categories = workspace.closest(".map-expanded") ? null :
@@ -58,32 +67,57 @@ export function useMapControlOverlap() {
 
     const sizes = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(update);
     sizes?.observe(workspace);
-    sizes?.observe(panel);
-    sizes?.observe(legend);
+
     const observeZoom = (control: HTMLElement) => {
       sizes?.observe(control);
       const corner = control.closest(".mapboxgl-ctrl-bottom-right");
       if (corner) sizes?.observe(corner);
     };
-    if (zoom) observeZoom(zoom);
 
-    // Mapbox may insert or replace its controls after the workspace mounts.
+    // Mapbox may insert or replace its controls, and React may mount or unmount
+    // the card or legend, after the workspace mounts.
+    const resolve = () => {
+      const nextPanel = workspace.querySelector<HTMLElement>(".assessment-card");
+      if (nextPanel !== panel) {
+        if (panel) {
+          sizes?.unobserve(panel);
+          panel.removeEventListener("transitionend", update);
+        }
+        panel = nextPanel;
+        if (panel) {
+          sizes?.observe(panel);
+          panel.addEventListener("transitionend", update);
+        }
+      }
+      const nextLegend = workspace.querySelector<HTMLElement>(".map-legend");
+      if (nextLegend !== legend) {
+        if (legend) sizes?.unobserve(legend);
+        legend = nextLegend;
+        if (legend) sizes?.observe(legend);
+      }
+      if (!zoom || !workspace.contains(zoom)) {
+        if (zoom) sizes?.unobserve(zoom);
+        zoom = workspace.querySelector<HTMLElement>(zoomSelector);
+        if (zoom) observeZoom(zoom);
+      }
+    };
+
     const controls = new MutationObserver(() => {
-      if (zoom && workspace.contains(zoom)) return;
-      if (zoom) sizes?.unobserve(zoom);
-      zoom = workspace.querySelector<HTMLElement>(zoomSelector);
-      if (zoom) observeZoom(zoom);
+      resolve();
       update();
     });
     controls.observe(workspace, { childList: true, subtree: true });
-    panel.addEventListener("transitionend", update);
 
-    refresh.current = update;
+    resolve();
+    refresh.current = () => {
+      resolve();
+      update();
+    };
     window.addEventListener("resize", update);
     return () => {
       refresh.current = null;
       window.removeEventListener("resize", update);
-      panel.removeEventListener("transitionend", update);
+      panel?.removeEventListener("transitionend", update);
       controls.disconnect();
       sizes?.disconnect();
     };

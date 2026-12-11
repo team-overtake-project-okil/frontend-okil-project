@@ -448,7 +448,7 @@
 .anchor-preset-picker {
   @apply w-[min(620px,_calc(100vw_-_32px))];
 }
-@media (max-width: 700px) {
+@media (width < 64rem) {
   .anchor-preset-picker > .anchor-editor-heading {
     @apply mb-[18px];
   }
@@ -547,7 +547,7 @@
 .anchor-preset-help {
   @apply m-[18px_0] text-[length:12px] [line-height:1.6] text-[var(--muted-ink)];
 }
-@media (max-width: 700px) {
+@media (width < 64rem) {
   .anchor-preset-help {
     @apply m-[14px_0];
   }

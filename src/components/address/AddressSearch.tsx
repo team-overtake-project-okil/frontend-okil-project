@@ -116,7 +116,7 @@ export function AddressSearch({
         className={`address-search-panel relative w-full rounded-3xl bg-surface drop-shadow-[0_3px_10px_#25392d20] ${variant === "hero" ? "drop-shadow-[0_1px_2px_#34463a1a] drop-shadow-[0_8px_20px_#34463a22]" : ""} ${variant === "map" ? "max-w-100" : ""} ${isOpen ? "z-60" : ""}`}
       >
         <div
-          className={`address-search-field group flex w-full items-center border border-transparent bg-surface shadow-none has-[input[aria-invalid=true]]:outline has-[input[aria-invalid=true]]:outline-[#c75650] has-[input[aria-invalid=true]]:-outline-offset-1 ${variant === "hero" ? "min-h-14 gap-3.5 rounded-3xl py-1.5 pr-1.75 pl-5 max-[700px]:min-h-11 max-[700px]:gap-2 max-[700px]:py-0.5 max-[700px]:pr-1.25 max-[700px]:pl-3.5" : "min-h-12 gap-3 rounded-3xl px-4 py-2"} ${isOpen ? "rounded-b-none" : ""}`}
+          className={`address-search-field group flex w-full items-center border border-transparent bg-surface shadow-none has-[input[aria-invalid=true]]:outline has-[input[aria-invalid=true]]:outline-[#c75650] has-[input[aria-invalid=true]]:-outline-offset-1 ${variant === "hero" ? "min-h-14 gap-3.5 rounded-3xl py-1.5 pr-1.75 pl-5 max-lg:min-h-11 max-lg:gap-2 max-lg:py-0.5 max-lg:pr-1.25 max-lg:pl-3.5" : "min-h-12 gap-3 rounded-3xl px-4 py-2"} ${isOpen ? "rounded-b-none" : ""}`}
         >
           <span
             key={selectedAddress?.id ?? "search"}
@@ -146,7 +146,7 @@ export function AddressSearch({
             placeholder={
               variant === "hero" ? addressHintStart : "Введіть вулицю або адресу"
             }
-            className={`w-full min-w-0 bg-transparent font-sans text-ink outline-none placeholder:text-muted-ink focus-visible:outline-none ${variant === "hero" ? "text-base max-[700px]:text-sm max-[700px]:leading-5" : "text-sm"}`}
+            className={`w-full min-w-0 bg-transparent font-sans text-ink outline-none placeholder:text-muted-ink focus-visible:outline-none ${variant === "hero" ? "text-base max-lg:text-sm max-lg:leading-5" : "text-sm"}`}
             value={value}
             onChange={(event) => changeValue(event.target.value)}
             onBlur={onBlur}

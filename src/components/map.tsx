@@ -94,7 +94,7 @@ export const Map = ({
   const [anchorToPick, setPickingAnchor] = useState<string | null>(null);
   const [pickingAnchorLabel, setPickingAnchorLabel] = useState("");
   const workspace = useMapWorkspace();
-  const isPhone = useMatchMedia("(max-width: 700px)");
+  const isPhone = useMatchMedia("(width < 64rem)");
   const [applyToken, setApplyToken] = useState(0);
   const phoneSheet = workspace.expanded && isPhone;
   const chatOpen = workspace.expanded && panelMode === "chat";
@@ -339,7 +339,7 @@ export const Map = ({
     <div
       ref={sectionRef}
       id="map"
-      className={`map-section mx-auto w-full max-w-360 scroll-mt-17 bg-page px-10 pt-16 pb-18 text-ink max-[700px]:px-4 ${workspace.expanded ? "map-expanded" : ""} ${phoneSheet ? "map-phone" : ""} ${workspace.panelOpen ? "panel-open" : ""} ${comparing ? "comparison-table-open" : ""}`}
+      className={`map-section mx-auto w-full max-w-360 scroll-mt-17 bg-page px-10 pt-16 pb-18 text-ink max-lg:px-4 ${workspace.expanded ? "map-expanded" : ""} ${phoneSheet ? "map-phone" : ""} ${workspace.panelOpen ? "panel-open" : ""} ${comparing ? "comparison-table-open" : ""}`}
       role={workspace.expanded ? "dialog" : undefined}
       aria-modal={workspace.expanded ? true : undefined}
       aria-labelledby="map-heading"
@@ -354,7 +354,7 @@ export const Map = ({
         attachedContext={chatContext}
         onContextChange={setChatContext}
       />
-      <div className="map-heading flex items-end justify-between gap-5 pb-4 max-[860px]:flex-col max-[860px]:items-start max-[860px]:gap-2 max-[860px]:pb-3.5">
+      <div className="map-heading flex items-end justify-between gap-5 pb-4 max-lg:flex-col max-lg:items-start max-lg:gap-2 max-lg:pb-3.5">
         <div className="min-w-0">
           <div className="text-block eyebrow text-[10px] font-[650] tracking-[0.12em] text-[#7b877e] uppercase">досліджуйте місто</div>
           <div
@@ -366,11 +366,11 @@ export const Map = ({
             Знайдіть місце за своїми пріоритетами.
           </div>
         </div>
-        <div className="text-block max-w-90 text-[13px] leading-relaxed text-muted-ink max-[860px]:max-w-xl max-[700px]:text-xs max-[700px]:leading-snug">
+        <div className="text-block max-w-90 text-[13px] leading-relaxed text-muted-ink max-lg:max-w-xl max-lg:text-xs max-lg:leading-snug">
           Досліджуйте окіл за своїми пріоритетами. Розгорніть мапу, щоб розширити її можливості.
         </div>
       </div>
-      <div ref={workspaceRef} className="map-workspace relative isolate h-115 min-h-75 overflow-hidden rounded-3xl border border-line bg-map-canvas shadow-[0_18px_55px_#34463a0b] max-[700px]:h-105 max-[700px]:min-h-70 max-[700px]:rounded-[20px]">
+      <div ref={workspaceRef} className="map-workspace relative isolate h-115 min-h-75 overflow-hidden rounded-3xl border border-line bg-map-canvas shadow-[0_18px_55px_#34463a0b] max-lg:h-105 max-lg:min-h-70 max-lg:rounded-[20px]">
         <MapToolbar
           chatOpen={chatOpen}
           assessmentOpen={

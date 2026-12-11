@@ -391,7 +391,7 @@ it("returns to the hexagon rating from the phone tools menu", async () => {
   vi.stubGlobal(
     "matchMedia",
     vi.fn((query: string) => ({
-      matches: query.includes("max-width: 700px"),
+      matches: query.includes("width < 64rem"),
       media: query,
       addEventListener: vi.fn(),
       removeEventListener: vi.fn(),
@@ -437,7 +437,7 @@ it("asks to expand the phone map before showing a selected hexagon rating", asyn
   vi.stubGlobal(
     "matchMedia",
     vi.fn((query: string) => ({
-      matches: query.includes("max-width: 700px"),
+      matches: query.includes("width < 64rem"),
       media: query,
       addEventListener: vi.fn(),
       removeEventListener: vi.fn(),
@@ -517,7 +517,15 @@ it("replaces only В when the map action is clicked after choosing a fourth hexa
   )).toHaveLength(1);
 });
 it("switches the route origin and shows every applied destination from that hexagon", async ({ onTestFinished }) => {
-  vi.stubGlobal("matchMedia", vi.fn(() => ({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() })));
+  vi.stubGlobal(
+    "matchMedia",
+    vi.fn((query: string) => ({
+      matches: query.includes("reduce"),
+      media: query,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    })),
+  );
   const dialog = HTMLDialogElement.prototype;
   const showModal = Object.getOwnPropertyDescriptor(dialog, "showModal");
   const close = Object.getOwnPropertyDescriptor(dialog, "close");

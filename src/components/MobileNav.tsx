@@ -26,7 +26,7 @@ export function MobileNav({ activeSection }: { activeSection: string | null }) {
   const pendingSection = useRef<string | null>(null);
 
   useEffect(() => {
-    const desktop = window.matchMedia("(min-width: 701px)");
+    const desktop = window.matchMedia("(min-width: 64rem)");
     const closeOnDesktop = () => {
       if (desktop.matches) setOpen(false);
     };
@@ -81,7 +81,7 @@ export function MobileNav({ activeSection }: { activeSection: string | null }) {
                 Розділи сторінки
               </DialogTitle>
               <DialogClose className="sr-only">Закрити меню</DialogClose>
-              <div className="mx-auto flex w-full max-w-360 flex-col px-10 pt-2 max-[700px]:px-4">
+              <div className="mx-auto flex w-full max-w-360 flex-col px-10 pt-2 max-lg:px-4">
                 <nav className="flex flex-col" aria-label="Розділи сторінки">
                   {links.map(([id, label], index) => {
                     const current = sectionWhileOpen === id;
@@ -100,7 +100,7 @@ export function MobileNav({ activeSection }: { activeSection: string | null }) {
                         <span className="text-muted-ink group-aria-[current=location]:text-ink w-5 text-[11px] leading-none font-medium tracking-[0.08em] tabular-nums">
                           {String(index + 1).padStart(2, "0")}
                         </span>
-                        <span className="text-ink flex-1 text-xl leading-[1.2] font-medium tracking-[-0.03em] min-[701px]:text-2xl">
+                        <span className="text-ink flex-1 text-xl leading-[1.2] font-medium tracking-[-0.03em] lg:text-2xl">
                           {label}
                         </span>
                         <span className="size-9 shrink-0" aria-hidden="true" />
@@ -164,7 +164,7 @@ export function ThemeButton() {
   return (
     <button
       type="button"
-      className="border-line bg-nav text-ink hover:bg-wash grid size-9 place-items-center rounded-full border p-0 max-[700px]:size-8 [&_svg]:size-4"
+      className="border-line bg-nav text-ink hover:bg-wash grid size-9 place-items-center rounded-full border p-0 max-lg:size-8 [&_svg]:size-4"
       aria-label="Перемкнути тему"
     >
       <MoonIcon />

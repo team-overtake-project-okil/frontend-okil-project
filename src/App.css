@@ -174,7 +174,7 @@
     font-size-adjust: from-font;
   }
   /* Desktop text metrics stay identical to main (no font-size-adjust). */
-  @media (min-width: 701px) {
+  @media (width >= 64rem) {
     html {
       font-size-adjust: none;
     }
@@ -543,7 +543,7 @@ button:disabled {
     @apply w-[320px];
   }
 }
-@media (max-width: 700px) {
+@media (width < 64rem) {
   .desktop-nav {
     @apply hidden;
   }
@@ -875,7 +875,7 @@ body {
     @apply text-[length:48px];
   }
 }
-@media (max-width: 700px) {
+@media (width < 64rem) {
   .hero-section {
     @apply grid-cols-[1fr] p-[42px_20px_28px];
     @apply gap-[30px];
@@ -955,7 +955,7 @@ body {
 .hero-backdrop polygon:nth-child(2n) {
   @apply opacity-[0.045];
 }
-@media (max-width: 700px) {
+@media (width < 64rem) {
   .hero-backdrop {
     @apply opacity-[0.65];
   }
@@ -1298,7 +1298,7 @@ input:focus-visible {
     @apply w-[1337px];
   }
 }
-@media (max-width: 1100px) and (min-width: 701px) {
+@media (max-width: 1100px) and (width >= 64rem) {
   .hero-section {
     @apply min-h-[680px] p-[70px_32px_90px];
   }
@@ -1309,7 +1309,7 @@ input:focus-visible {
     @apply w-[1131px];
   }
 }
-@media (max-width: 700px) {
+@media (width < 64rem) {
   .header-inner {
     @apply p-[12px_20px];
     @apply h-[60px];
@@ -1408,12 +1408,12 @@ input:focus-visible {
     @apply w-[1337px];
   }
 }
-@media (max-width: 1100px) and (min-width: 701px) {
+@media (max-width: 1100px) and (width >= 64rem) {
   .hero-hex-field > svg {
     @apply w-[1131px];
   }
 }
-@media (max-width: 700px) {
+@media (width < 64rem) {
   .hero-hex-field > svg {
     @apply w-[926px];
   }
@@ -1431,6 +1431,11 @@ input:focus-visible {
   @apply relative flex items-center gap-[4px] p-[4px] [border:1px_solid_#dfe4e1];
   @apply rounded-[100px] [background:#e9edeb70];
 }
+@media (width < 64rem) {
+  .section-nav {
+    display: none;
+  }
+}
 .section-nav-pill {
   @apply absolute top-[4px] h-[calc(100%_-_8px)] rounded-[100px] [background:#fdfefd];
   @apply [box-shadow:0_1px_5px_#34463a0b];
@@ -1438,7 +1443,7 @@ input:focus-visible {
   @apply [transition:left_0.38s_cubic-bezier(0.22,_1,_0.36,_1),_width_0.38s_cubic-bezier(0.22,_1,_0.36,_1),_opacity_0.28s_ease];
 }
 .section-nav button {
-  @apply relative z-1 p-[8px_17px];
+  @apply relative z-1 p-[8px_17px] whitespace-nowrap;
   @apply rounded-[100px] text-[length:12px] [line-height:20px] text-[#747e76] [transition:color_0.18s];
 }
 .section-nav button:hover {
@@ -1469,16 +1474,13 @@ input:focus-visible {
   @apply pointer-events-none;
   @apply [background:linear-gradient(_to_bottom,_#f5f6f8_0%,_rgb(245_246_248_/_0.35)_42%,_transparent_100%_)];
 }
-@media (max-width: 700px) {
+@media (width < 64rem) {
   .brand-logo {
     @apply w-[82.5px];
     @apply h-[26.25px];
   }
   .brand-logo img {
     @apply w-[82.5px];
-  }
-  .section-nav {
-    @apply hidden;
   }
   .header-map-button {
     @apply text-[length:12px];
@@ -1491,7 +1493,7 @@ input:focus-visible {
   }
 }
 
-@media (max-width: 700px) {
+@media (width < 64rem) {
   .map-legend {
     @apply bottom-[44px];
   }
@@ -1588,7 +1590,7 @@ input:focus-visible {
 .map-legend {
   @apply rounded-[20px];
 }
-@media (max-width: 700px) {
+@media (width < 64rem) {
   .weights-panel {
     @apply w-full;
     @apply bottom-[36px] h-[44%] rounded-[22px];
@@ -1641,7 +1643,7 @@ input:focus-visible {
   @apply left-auto;
   @apply right-[64px] bottom-[172px] transform-none rounded-[14px] p-[8px_12px] text-[length:11px];
 }
-@media (max-width: 700px) {
+@media (width < 64rem) {
   :is(.weights-list > div, .anchor-section) {
     --category-block-padding: 10px;
     @apply px-[14px];
@@ -1944,7 +1946,7 @@ input:focus-visible {
 [data-search-small] .address-search-field:has(input[aria-invalid="true"]) {
   @apply [outline:1px_solid_#c75650] outline-offset-[-1px];
 }
-@media (max-width: 700px) {
+@media (width < 64rem) {
   [data-search-variant="hero"] .address-search-field {
     @apply min-h-[44px] gap-[8px] p-[2px_5px_2px_14px];
   }
@@ -2016,7 +2018,7 @@ input:focus-visible {
   transition: none;
 }
 
-@media (max-width: 700px) {
+@media (width < 64rem) {
   .mobile-nav-backdrop,
   .mobile-nav-clip {
     top: 3.75rem;
@@ -2064,7 +2066,7 @@ html:not(.dark) .section-nav button[aria-current] {
 }
 
 /* Hero text matches main on desktop; the compact mobile line stays looser. */
-@media (min-width: 701px) {
+@media (width >= 64rem) {
   .hero-section .hero-description {
     letter-spacing: -0.2px;
   }
@@ -2094,7 +2096,7 @@ html:not(.dark) .section-nav button[aria-current] {
   width: 17px;
   height: 17px;
 }
-@media (max-width: 700px) {
+@media (width < 64rem) {
   #hero [data-search-variant="hero"] .address-search-field {
     gap: 8px;
   }
@@ -2104,7 +2106,7 @@ html:not(.dark) .section-nav button[aria-current] {
 }
 /* Desktop hero search = main: white 24px panel, no field border, 12px gap,
    17px input. The compact (#fbfcfc / 22px / 16px) look stays on phones. */
-@media (min-width: 701px) {
+@media (width >= 64rem) {
   html:not(.dark) #hero [data-search-variant="hero"] .address-search-panel {
     background-color: #fff;
     border-radius: 24px;
@@ -2144,11 +2146,11 @@ html:not(.dark) .section-nav button[aria-current] {
 }
 
 /* ==========================================================================
-   Desktop (>=801px): "Від даних до рішення" + FAQ accordion use the larger
+   Desktop (lg, 64rem): "Від даних до рішення" + FAQ accordion use the larger
    sizing from main (wide padding, 32px heading, 16px questions, no row lines).
-   Below 801px the compact responsive layout stays as it is.
+   Below lg the compact mobile layout stays as it is.
    ========================================================================== */
-@media (min-width: 801px) {
+@media (width >= 64rem) {
   .info-section .info-explainer {
     grid-template-columns: minmax(280px, 0.82fr) minmax(0, 1.18fr);
     border-color: #dfe2e5;
@@ -2225,8 +2227,8 @@ body {
 }
 
 /* Desktop matches the pre-responsive main. Language and theme controls stay.
-   Mobile (max-width: 700px) keeps the compact layout. */
-@media (min-width: 801px) {
+   Mobile (width < 64rem) keeps the compact layout. */
+@media (width >= 64rem) {
   .info-section {
     padding: 50px 40px 88px;
   }
@@ -2284,7 +2286,7 @@ body {
   }
 }
 
-@media (min-width: 701px) {
+@media (width >= 64rem) {
   .map-section:not(.map-expanded) .map-heading .eyebrow {
     display: none;
   }

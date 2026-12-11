@@ -107,7 +107,7 @@ export const Header = () => {
           </filter>
         </defs>
       </svg>
-      <div className="header-inner mx-auto grid h-[68px] w-full max-w-[1440px] grid-cols-[1fr_auto_1fr] content-center items-center px-10 max-[700px]:px-4!">
+      <div className="header-inner mx-auto grid h-[68px] w-full max-w-[1440px] grid-cols-[1fr_auto_1fr] content-center items-center px-10 max-lg:px-4!">
         <button
           className="brand-logo col-start-1 justify-self-start"
           aria-label="На початок"
@@ -122,7 +122,7 @@ export const Header = () => {
 
         <div
           ref={navRef}
-          className="section-nav relative left-[3px] col-start-2 hidden items-center gap-1 justify-self-center rounded-full border border-line bg-nav p-1 min-[701px]:flex"
+          className="section-nav relative left-[3px] col-start-2 hidden items-center gap-1 justify-self-center rounded-full border border-line bg-nav p-1 lg:flex"
           aria-label="Розділи сторінки"
         >
           <div
@@ -135,21 +135,21 @@ export const Header = () => {
             }}
           />
           <button
-            className="relative z-1 rounded-full px-4.25 py-2 text-xs leading-5 transition-colors hover:text-ink aria-[current]:text-ink"
+            className="relative z-1 rounded-full px-4.25 py-2 text-xs leading-5 whitespace-nowrap transition-colors hover:text-ink aria-[current]:text-ink"
             aria-current={activeSection === "info" ? "location" : undefined}
             onClick={() => navigate("info")}
           >
             Як це працює
           </button>
           <button
-            className="relative z-1 rounded-full px-4.25 py-2 text-xs leading-5 transition-colors hover:text-ink aria-[current]:text-ink"
+            className="relative z-1 rounded-full px-4.25 py-2 text-xs leading-5 whitespace-nowrap transition-colors hover:text-ink aria-[current]:text-ink"
             aria-current={activeSection === "map" ? "location" : undefined}
             onClick={() => navigate("map")}
           >
             Карта
           </button>
           <button
-            className="relative z-1 rounded-full px-4.25 py-2 text-xs leading-5 transition-colors hover:text-ink aria-[current]:text-ink"
+            className="relative z-1 rounded-full px-4.25 py-2 text-xs leading-5 whitespace-nowrap transition-colors hover:text-ink aria-[current]:text-ink"
             aria-current={activeSection === "footer" ? "location" : undefined}
             onClick={() => navigate("footer")}
           >
@@ -157,7 +157,7 @@ export const Header = () => {
           </button>
         </div>
 
-        <div className="header-actions col-start-3 hidden items-center gap-2.5 justify-self-end min-[701px]:flex">
+        <div className="header-actions col-start-3 hidden items-center gap-2.5 justify-self-end lg:flex">
           <LanguageSwitch className="h-7 min-w-11 px-2.5 text-[11px]! max-[380px]:min-w-9 max-[380px]:px-2" />
           <ThemeButton />
           <button
@@ -169,7 +169,7 @@ export const Header = () => {
           </button>
         </div>
 
-        <div className="col-start-3 flex items-center justify-self-end min-[701px]:hidden">
+        <div className="col-start-3 flex items-center justify-self-end lg:hidden">
           <MobileNav activeSection={activeSection} />
         </div>
       </div>
