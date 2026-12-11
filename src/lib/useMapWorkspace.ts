@@ -178,9 +178,10 @@ export function useMapWorkspace() {
       }
       setPanelOpen(!panelOpen);
     },
-    onToggleExpanded: () => {
+    onToggleExpanded: (options?: { keepPanelClosed?: boolean }) => {
       if (expanded) clearStopPanel();
-      changeMapSize(!expanded, !expanded && !comparisonOpen);
+      const next = !expanded;
+      changeMapSize(next, next && !options?.keepPanelClosed && !comparisonOpen);
     },
     onExpandForDetails: () => {
       setAssessmentExpanded(true);

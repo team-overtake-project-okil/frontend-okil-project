@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, type ReactNode } from "react";
-import { ArrowPathIcon, ChatBubbleLeftRightIcon, CheckIcon, ChevronDownIcon, ExclamationTriangleIcon, SparklesIcon, XMarkIcon } from "@heroicons/react/24/outline";
+import { ArrowPathIcon, ChatBubbleLeftRightIcon, CheckIcon, ChevronDownIcon, CursorArrowRaysIcon, ExclamationTriangleIcon, SparklesIcon, XMarkIcon } from "@heroicons/react/24/outline";
 import { categoryLabels, type CategoryRating } from "../../lib/hexagonAssessment";
 import { Skeleton } from "../ui/skeleton";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "../ui/tooltip";
@@ -8,6 +8,8 @@ interface AssessmentCardProps {
   hidden?: boolean;
   showOverview?: boolean;
   canAsk: boolean;
+  /** Lets the "pick a hexagon" prompt be closed (phone sheet has no other way out). */
+  dismissibleOverview?: boolean;
   selectedHexId: string | null;
   assessmentData:
     { overall_rating: number; categories: CategoryRating[] } | undefined;
@@ -27,6 +29,7 @@ export function AssessmentCard({
   hidden,
   showOverview = true,
   canAsk,
+  dismissibleOverview = false,
   selectedHexId,
   assessmentData,
   showAssessmentSkeleton,
@@ -142,7 +145,7 @@ export function AssessmentCard({
             <SparklesIcon aria-hidden="true" />
           )}
           <h2>{title}</h2>
-          {!overview && (
+          {(!overview || dismissibleOverview) && (
             <button
               type="button"
               aria-label={chatOpen ? "Закрити чат" : "Закрити оцінки"}
@@ -153,7 +156,10 @@ export function AssessmentCard({
           )}
         </header>
         {overview && (
-          <p className="assessment-overview-copy">Оберіть гексагон на карті, щоб побачити його індекс комфорту.</p>
+          <p className="assessment-overview-copy">
+            <CursorArrowRaysIcon className="assessment-overview-hint" aria-hidden="true" />
+            Оберіть гексагон на карті, щоб побачити його індекс комфорту.
+          </p>
         )}
         <div className="assessment-summary" hidden={!selectedHexId}>
           {selectedHexId ? (

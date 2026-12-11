@@ -39,6 +39,7 @@ export function useExpandedMapFocus({
     }
     const key = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
+        if (sectionRef.current?.querySelector(":popover-open")) return;
         onEscapeRef.current();
         return;
       }

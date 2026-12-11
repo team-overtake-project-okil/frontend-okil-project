@@ -1,0 +1,691 @@
+@use "../../styles/abstracts/mixins" as media;
+
+// Phone expanded map: one row of chrome, one bottom sheet.
+// The sheet scroller ignores hits so the map stays usable above the panel.
+
+.map-section.map-expanded.map-phone {
+  --sheet-peek: clamp(200px, 36svh, 250px);
+  --sheet-toolbar: calc(max(12px, env(safe-area-inset-top)) + 52px);
+}
+
+.map-phone-legend-dock {
+  position: absolute;
+  z-index: 5;
+  bottom: calc(12px + env(safe-area-inset-bottom));
+  left: max(12px, env(safe-area-inset-left));
+  width: max-content;
+  max-width: min(148px, calc(100% - 24px));
+  pointer-events: none;
+  border: 1px solid #dfe4e0;
+  border-radius: 14px;
+  background: #fbfcfcee;
+  box-shadow: 0 4px 16px #34463a10;
+}
+
+.map-phone-legend {
+  display: grid;
+  width: 132px;
+  max-width: 100%;
+  gap: 2px;
+  align-items: center;
+  padding: 7px 10px 8px;
+  color: var(--muted-ink);
+  font-size: 10px;
+  line-height: 1.2;
+}
+
+.map-phone-legend .legend-ramp {
+  grid-column: 1 / -1;
+}
+
+.map-phone-legend-scale {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: space-between;
+  color: var(--muted-ink);
+  font-size: 9px;
+  line-height: 1;
+}
+
+.map-phone-sheet {
+  position: absolute;
+  z-index: 24;
+  inset: 0;
+  pointer-events: none;
+}
+
+.map-phone-sheet-scroller {
+  height: 100%;
+  overflow-y: auto;
+  overscroll-behavior: none;
+  scrollbar-width: none;
+  pointer-events: none;
+}
+
+.map-phone-sheet-scroller[data-dragging="true"] {
+  scroll-behavior: auto;
+}
+
+.map-phone-sheet-gap {
+  height: calc(100% - var(--sheet-peek));
+}
+
+.map-phone-sheet-panel {
+  display: flex;
+  flex-direction: column;
+  height: calc(100% - var(--sheet-toolbar));
+  overflow: hidden;
+  pointer-events: auto;
+  touch-action: none;
+  border: 1px solid #dfe4e0;
+  border-bottom: 0;
+  border-radius: 24px 24px 0 0;
+  background: #fbfcfcf5;
+  box-shadow:
+    0 -1px 0 #ffffffcc inset,
+    0 -10px 32px #34463a1a;
+  backdrop-filter: blur(18px) saturate(1.1);
+  padding-bottom: max(10px, env(safe-area-inset-bottom));
+}
+
+.map-phone-sheet-handle {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 100%;
+  min-height: 24px;
+  padding: 7px 0 0;
+  border: 0;
+  background: transparent;
+  touch-action: none;
+}
+
+// Tap target extended upwards (the area below belongs to the heading).
+.map-phone-sheet-handle {
+  position: relative;
+
+  &::before {
+    content: "";
+    position: absolute;
+    inset: -12px 0 0;
+  }
+}
+
+.map-phone-sheet-handle:focus-visible {
+  outline: 2px solid #738d79;
+  outline-offset: -4px;
+}
+
+.map-phone-sheet-grip {
+  width: 40px;
+  height: 4px;
+  border-radius: 999px;
+  background: #c9d3cc;
+  transition: background-color 0.15s;
+}
+
+.map-phone-sheet-handle:active .map-phone-sheet-grip {
+  background: #a9b8ae;
+}
+
+// Reset / Apply stay reachable when the priorities sheet is folded to its peek.
+.map-phone-sheet-peek-bar {
+  position: absolute;
+  z-index: 3;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  pointer-events: auto;
+  padding: 7px 12px max(7px, env(safe-area-inset-bottom));
+  border-top: 1px solid #e1e7e1;
+  background: #f4f7f4f8;
+  backdrop-filter: blur(14px);
+}
+
+.map-phone-peek-actions {
+  display: flex;
+  gap: 8px;
+
+  button {
+    min-height: 34px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.2;
+    transition:
+      background-color 0.18s ease,
+      color 0.18s ease,
+      border-color 0.18s ease;
+  }
+}
+
+.map-phone-peek-reset {
+  flex: none;
+  padding: 0 14px;
+  border: 1px solid #d5ddd6;
+  background: #fbfcfc;
+  color: var(--ink);
+}
+
+.map-phone-peek-apply {
+  flex: 1;
+  padding: 0 14px;
+  border: 1px solid transparent;
+  background: #2f5e49;
+  color: #fff;
+}
+
+.map-phone-peek-apply[data-dirty="false"] {
+  border-color: var(--okil-border, #d5ddd6);
+  background: #e7efe8;
+  color: #3d6a53;
+}
+
+.map-phone-peek-apply:disabled {
+  opacity: 0.5;
+}
+
+.map-phone-peek-actions button:focus-visible {
+  outline: 2px solid #738d79;
+  outline-offset: 2px;
+}
+
+.map-phone-sheet-body {
+  min-height: 0;
+  flex: 1;
+  overflow: hidden;
+}
+
+.map-phone-sheet[data-full="true"] .map-phone-sheet-body {
+  overflow: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+}
+
+.map-section.map-expanded.map-phone .map-phone-sheet-body {
+  > .assessment-card,
+  > .weights-panel,
+  > .hex-comparison {
+    position: relative;
+    inset: auto;
+    top: auto;
+    right: auto;
+    bottom: auto;
+    left: auto;
+    width: 100%;
+    max-width: none;
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    backdrop-filter: none;
+  }
+
+  > .assessment-card {
+    height: auto;
+    max-height: none;
+    overflow: visible;
+  }
+
+  > .assessment-card:not([hidden]),
+  > .assessment-card.with-chat,
+  > .weights-panel,
+  > .hex-comparison,
+  > .hex-comparison[data-open="true"] {
+    height: 100%;
+    max-height: none;
+    overflow: auto;
+  }
+
+  > .weights-panel.is-stop {
+    height: auto;
+    min-height: 100%;
+  }
+}
+
+.map-section.map-expanded.map-phone .map-toolbar {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  left: 12px;
+  right: 12px;
+  top: max(12px, env(safe-area-inset-top));
+  gap: 8px;
+}
+
+.map-section.map-expanded.map-phone
+  .map-toolbar
+  > :is(
+    .map-chat-toggle,
+    .map-compare-toggle,
+    .secondary-button,
+    .route-toggle
+  ) {
+  display: none;
+}
+
+.map-section.map-expanded.map-phone .map-toolbar > form {
+  flex: 1 1 auto;
+  order: 0;
+  width: auto;
+  min-width: 0;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+}
+
+.map-section.map-expanded.map-phone .map-toolbar .address-search-panel {
+  max-width: none;
+}
+
+.map-section.map-expanded.map-phone .map-toolbar .address-search-field {
+  min-height: 40px;
+  padding-top: 0;
+  padding-bottom: 0;
+}
+
+.map-section.map-expanded.map-phone .map-toolbar .address-search-field input {
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.map-section.map-expanded.map-phone .map-toolbar > .expand-map-button,
+.map-section.map-expanded.map-phone .map-tools-button {
+  position: relative;
+  order: 2;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  min-width: 40px;
+  min-height: 40px;
+  margin: 0;
+  padding: 0;
+  gap: 0;
+  border-radius: 50%;
+}
+
+.map-section.map-expanded.map-phone .map-toolbar > .expand-map-button {
+  order: 3;
+}
+
+.map-tools-button {
+  display: grid;
+  place-items: center;
+  border: 1px solid #dfe4e0;
+  border-radius: 50%;
+  background: #fbfcfcee;
+  color: var(--ink);
+  box-shadow: 0 4px 18px #34463a0a;
+}
+
+// Unapplied priority changes: a small badge on the rim, clear of the icon.
+.map-tools-dirty {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #2f5e49;
+  box-shadow: 0 0 0 2px #fbfcfc;
+  pointer-events: none;
+}
+
+.map-tools-button[aria-expanded="true"] .map-tools-dirty {
+  box-shadow: 0 0 0 2px #e7efe8;
+}
+
+.map-tools-button[aria-expanded="true"] {
+  background: #e7efe8;
+}
+
+.map-tools-button svg {
+  width: 18px;
+  height: 18px;
+}
+
+.map-tools-button:focus-visible {
+  outline: 2px solid #738d79;
+  outline-offset: 2px;
+}
+
+.map-section.map-phone :is(.map-tools-button, .expand-map-button):focus,
+.map-section.map-phone :is(.map-tools-button, .expand-map-button):focus-visible {
+  outline: none;
+}
+
+.map-tools {
+  position: relative;
+  flex: none;
+}
+
+.map-tools-menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 2;
+  width: min(260px, calc(100vw - 24px));
+  margin: 0;
+  padding: 6px;
+  overflow: visible;
+  border: 1px solid #dfe4e0;
+  border-radius: 16px;
+  background: #fbfcfc;
+  color: var(--ink);
+  box-shadow: 0 8px 28px #34463a1c;
+  transform-origin: top right;
+}
+
+.map-tools-menu button,
+.map-tools-menu .map-tools-route {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+}
+
+.map-tools-menu button svg,
+.map-tools-menu .map-tools-route svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+
+.map-tools-menu button:hover,
+.map-tools-menu .map-tools-route:hover {
+  background: #eef3ef;
+}
+
+.map-tools-menu button:focus-visible,
+.map-tools-menu .map-tools-route:focus-visible {
+  outline: 2px solid #738d79;
+  outline-offset: -2px;
+}
+
+.map-tools-menu button[aria-pressed="true"],
+.map-tools-menu button[aria-expanded="true"] {
+  background: #e7efe8;
+  font-weight: 600;
+}
+
+.map-section.map-expanded.map-phone .map-legend {
+  display: none;
+}
+
+.map-section.map-expanded.map-phone .mapboxgl-ctrl-top-right {
+  top: calc(var(--sheet-toolbar) + 4px);
+  right: max(12px, env(safe-area-inset-right));
+}
+
+.map-section.map-expanded.map-phone .mapboxgl-ctrl-bottom-left,
+.map-section.map-expanded.map-phone .mapboxgl-ctrl-bottom-right {
+  display: flex;
+  align-items: flex-end;
+  max-width: calc(100% - 24px);
+}
+
+.map-section.map-expanded.map-phone .mapboxgl-ctrl-bottom-left {
+  left: max(12px, env(safe-area-inset-left));
+  bottom: calc(12px + env(safe-area-inset-bottom));
+}
+
+.map-section.map-expanded.map-phone .mapboxgl-ctrl-bottom-right {
+  right: max(12px, env(safe-area-inset-right));
+  bottom: calc(12px + env(safe-area-inset-bottom));
+  flex-direction: column;
+  gap: 8px;
+}
+
+.map-section.map-expanded.map-phone .mapboxgl-ctrl-bottom-left .mapboxgl-ctrl,
+.map-section.map-expanded.map-phone .mapboxgl-ctrl-bottom-right .mapboxgl-ctrl,
+.map-section.map-expanded.map-phone a.mapboxgl-ctrl-logo,
+.map-section.map-expanded.map-phone .mapboxgl-ctrl-attrib.mapboxgl-compact {
+  float: none;
+  margin: 0;
+}
+
+.map-section.map-expanded.map-phone:has(.map-phone-legend-dock)
+  .mapboxgl-ctrl-bottom-left {
+  bottom: calc(76px + env(safe-area-inset-bottom));
+}
+
+.map-section.map-expanded.map-phone:has(.map-phone-sheet-scroller)
+  .mapboxgl-ctrl-bottom-left,
+.map-section.map-expanded.map-phone:has(.map-phone-sheet-scroller)
+  .mapboxgl-ctrl-bottom-right {
+  bottom: calc(var(--sheet-peek) + 12px);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .map-section.map-expanded.map-phone .mapboxgl-ctrl-bottom-left,
+  .map-section.map-expanded.map-phone .mapboxgl-ctrl-bottom-right {
+    transition: bottom 240ms ease;
+  }
+}
+
+.map-section.map-expanded.map-phone:has(.map-phone-sheet:not([data-full="true"]))
+  .mapboxgl-ctrl-attrib.mapboxgl-compact-show {
+  margin-bottom: 16px;
+}
+
+// Collapsed chat shows the greeting from the top, with a soft edge
+// instead of a centered block sliced by the peek.
+.map-phone-sheet[data-face="chat"]:not([data-full="true"]) {
+  .chat-welcome {
+    justify-content: flex-start;
+    min-height: 0;
+    padding-top: 8px;
+  }
+
+  .chat-messages {
+    mask-image: linear-gradient(#000 calc(100% - 40px), transparent);
+  }
+}
+
+.map-section.map-expanded.map-phone:has(.map-phone-sheet[data-full="true"])
+  .mapboxgl-ctrl-bottom-left,
+.map-section.map-expanded.map-phone:has(.map-phone-sheet[data-full="true"])
+  .mapboxgl-ctrl-bottom-right,
+.map-section.map-expanded.map-phone:has(.map-phone-sheet[data-full="true"])
+  .mapboxgl-ctrl-top-right {
+  visibility: hidden;
+}
+
+.map-section.map-expanded.map-phone .anchor-map-hint {
+  bottom: calc(64px + env(safe-area-inset-bottom));
+}
+
+// Loading / error notice sits under the toolbar, clear of the sheet and legend.
+.map-section.map-expanded.map-phone .mapbox-frame > .route-status {
+  top: calc(max(12px, env(safe-area-inset-top)) + 40px + 10px) !important;
+  bottom: auto !important;
+}
+
+// While the assessment loads the sheet cannot be opened.
+.map-phone-sheet[data-locked="true"] {
+  .map-phone-sheet-scroller {
+    overflow-y: hidden;
+  }
+
+  .map-phone-sheet-handle {
+    cursor: default;
+  }
+
+  .map-phone-sheet-grip {
+    background: #dde4df;
+  }
+
+  .assessment-details-toggle {
+    cursor: default;
+    opacity: 0.45;
+  }
+}
+
+@include media.mobile {
+  .map-section.map-expanded.map-phone .map-toolbar,
+  .map-section.map-expanded.map-phone.panel-open .map-toolbar {
+    left: 12px;
+    right: 12px;
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Priorities sheet: compact layout. Reset / Apply live in the pinned bar, so
+// the panel's own footer is hidden and the list leaves room for the bar.
+// ---------------------------------------------------------------------------
+.map-phone-sheet[data-face="priorities"] {
+  .panel-actions {
+    display: none;
+  }
+
+  .assistant-panel-heading {
+    padding: 4px 16px 6px;
+  }
+
+  .weights-face .assistant-panel-heading h2 {
+    font-size: 15px;
+    line-height: 1.4;
+  }
+
+  .weights-scroll {
+    padding-bottom: calc(46px + max(7px, env(safe-area-inset-bottom)));
+  }
+
+  :is(.weights-list > div, .anchor-section) {
+    gap: 4px;
+    padding: 8px 14px;
+  }
+
+  .weights-list [data-names] .text-sm,
+  .anchor-section .weight-category-title {
+    line-height: 1.25;
+  }
+
+  .weights-list [data-names] .text-xs,
+  .anchor-section .weight-category-description {
+    line-height: 1.3;
+  }
+}
+
+// The folded priorities sheet shows the handle, the heading, the first row
+// and the pinned bar.
+.map-section.map-expanded.map-phone:has(
+    .map-phone-sheet[data-face="priorities"]
+  ) {
+  --sheet-peek: min(var(--priorities-peek, 194px), 40svh);
+}
+
+// ---------------------------------------------------------------------------
+// Comparison sheet: compact table, actions pinned in the bottom bar.
+// ---------------------------------------------------------------------------
+.map-phone-sheet[data-face="comparison"] {
+  .hex-comparison-controls {
+    display: none;
+  }
+
+  .hex-comparison {
+    --comparison-label-width: 92px;
+    --comparison-score-width: 62px;
+    padding: 0 14px calc(46px + max(7px, env(safe-area-inset-bottom)));
+  }
+
+  .hex-comparison > .assistant-panel-heading {
+    margin-inline: -14px;
+    padding: 4px 16px 6px;
+  }
+
+  .hex-comparison .assistant-panel-heading h2 {
+    font-size: 15px;
+    line-height: 1.4;
+  }
+
+  .comparison-hint {
+    margin: 2px 0 8px;
+    font-size: 12px;
+    line-height: 1.35;
+  }
+
+  .hex-comparison[data-open="true"] .comparison-hint {
+    margin-bottom: 4px;
+  }
+
+  .hex-comparison table {
+    width: 100%;
+    min-width: var(--comparison-table-width);
+  }
+
+  .hex-comparison th,
+  .hex-comparison td {
+    padding: 4px;
+  }
+
+  .hex-comparison tbody th {
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.2;
+  }
+
+  .hex-comparison td {
+    min-width: 0;
+    font-size: 12px;
+  }
+
+  .comparison-score {
+    grid-template-rows: 16px 5px;
+    gap: 1px;
+    min-height: 22px;
+  }
+
+  .comparison-score .inline-text {
+    font-size: 13px;
+    line-height: 16px;
+  }
+
+  .comparison-score meter {
+    height: 4px;
+  }
+
+  .comparison-disabled {
+    grid-template-rows: 1fr;
+    font-size: 11px;
+  }
+
+  .hex-comparison thead .comparison-selection-tag {
+    min-height: 28px;
+    padding: 2px 6px;
+    font-size: 12px;
+  }
+
+  .hex-comparison-selection {
+    margin-top: 0;
+  }
+
+  .comparison-selection-tag {
+    min-height: 30px;
+  }
+}
+
+.map-section.map-expanded.map-phone:has(
+    .map-phone-sheet[data-face="comparison"]
+  ) {
+  --sheet-peek: min(var(--comparison-peek, 196px), 42svh);
+}
+
+// Expanded map: the exit button stays light on hover / press / focus. The old
+// green hover rule would otherwise turn it dark under a dark icon.
+.map-section.map-expanded .expand-map-button:is(:hover, :active, :focus-visible) {
+  border-color: var(--okil-border, #d5ddd6);
+  background: #eef2ee;
+  color: var(--ink);
+}
+

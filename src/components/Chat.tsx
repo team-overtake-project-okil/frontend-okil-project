@@ -516,7 +516,8 @@ export function Chat({
   }
 
   useEffect(() => {
-    if (open && host && !host.closest("[hidden]")) {
+    const phone = window.matchMedia?.("(width < 64rem)")?.matches ?? false;
+    if (open && host && !phone && !host.closest("[hidden]")) {
       inputRef.current?.focus({ preventScroll: true });
     }
   }, [open, host]);

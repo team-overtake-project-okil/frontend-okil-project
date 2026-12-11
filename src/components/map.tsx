@@ -1,7 +1,8 @@
 import { CategoryScore } from "./map/CategoryScore";
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { MapPinIcon } from "@heroicons/react/24/outline";
+import Expand from "../icons/arrows-pointing-out";
 import { Chat, type HexChatContext } from "./Chat";
 import {
   anchorRouteColors,
@@ -22,7 +23,51 @@ import { useMapControlOverlap } from "./map/useMapControlOverlap";
 import { WeightsPanel } from "./map/WeightsPanel";
 import { useMapRatings } from "../lib/useMapRatings";
 import { useMapWorkspace } from "../lib/useMapWorkspace";
+import {
+  ComparisonPeekActions,
+  MobileMapSheet,
+  PrioritiesPeekActions,
+  type MobileSheetFace,
+} from "./map/MobileMapSheet";
+import { useMatchMedia } from "../lib/useMatchMedia";
 import "./map/MapTypography.scss";
+
+function MapOverlay({
+  phone,
+  face,
+  assessmentExpanded,
+  comparisonOpen,
+  locked,
+  peekActions,
+  collapseToken,
+  onAssessmentSnap,
+  children,
+}: {
+  phone: boolean;
+  face: MobileSheetFace;
+  assessmentExpanded: boolean;
+  comparisonOpen: boolean;
+  locked: boolean;
+  peekActions: ReactNode;
+  collapseToken: number;
+  onAssessmentSnap: (expanded: boolean) => void;
+  children: ReactNode;
+}) {
+  if (!phone) return children;
+  return (
+    <MobileMapSheet
+      face={face}
+      assessmentExpanded={assessmentExpanded}
+      comparisonOpen={comparisonOpen}
+      locked={locked}
+      peekActions={peekActions}
+      collapseToken={collapseToken}
+      onAssessmentSnap={onAssessmentSnap}
+    >
+      {children}
+    </MobileMapSheet>
+  );
+}
 
 export type { Hexagon, int } from "../lib/hexagonRating";
 
@@ -54,6 +99,9 @@ export const Map = ({
   const [anchorToPick, setPickingAnchor] = useState<string | null>(null);
   const [pickingAnchorLabel, setPickingAnchorLabel] = useState("");
   const workspace = useMapWorkspace();
+  const isPhone = useMatchMedia("(width < 64rem)");
+  const [applyToken, setApplyToken] = useState(0);
+  const phoneSheet = workspace.expanded && isPhone;
   const chatOpen = workspace.expanded && panelMode === "chat";
   const comparisonActive = workspace.expanded && comparisonMode;
   const pickingAnchor = workspace.expanded ? anchorToPick : null;
@@ -233,6 +281,36 @@ export const Map = ({
       }
     : undefined;
   const assessmentExpanded = workspace.assessmentExpanded && !ratingsFailed;
+  const sheetFace: MobileSheetFace = !phoneSheet
+    ? null
+    : pickingAnchor !== null
+      ? null
+      : chatOpen
+        ? "chat"
+        : workspace.panelOpen
+          ? "priorities"
+          : comparisonActive
+            ? "comparison"
+            : panelMode === "assessment"
+              ? "assessment"
+              : null;
+  const showWeights =
+    workspace.expanded &&
+    workspace.panelOpen &&
+    pickingAnchor === null &&
+    (!phoneSheet || sheetFace === "priorities");
+  // On a phone the small (not expanded) map does not float the assessment card
+  // over the map; the card lives in the sheet of the expanded map.
+  const showAssessment =
+    isPhone && !workspace.expanded
+      ? false
+      : !phoneSheet || sheetFace === "assessment" || sheetFace === "chat";
+  const expandMap = () =>
+    workspace.onToggleExpanded(
+      !workspace.expanded && isPhone ? { keepPanelClosed: true } : undefined,
+    );
+  const showComparison =
+    comparisonActive && (!phoneSheet || sheetFace === "comparison");
   const selectHex = (id: string | null) => {
     if (hexagonFocus && id && id !== hexagonFocus.id) setHexagonFocus(null);
     if (id === null) workspace.setAssessmentExpanded(false);
@@ -267,7 +345,7 @@ export const Map = ({
     <div
       ref={sectionRef}
       id="map"
-      className={`map-section ${workspace.expanded ? "map-expanded" : ""} ${workspace.panelOpen ? "panel-open" : ""} ${comparing ? "comparison-table-open" : ""}`}
+      className={`map-section mx-auto w-full max-w-360 scroll-mt-17 bg-page px-10 pt-16 pb-18 text-ink max-lg:px-4 ${workspace.expanded ? "map-expanded" : ""} ${phoneSheet ? "map-phone" : ""} ${workspace.panelOpen ? "panel-open" : ""} ${comparing ? "comparison-table-open" : ""}`}
       role={workspace.expanded ? "dialog" : undefined}
       aria-modal={workspace.expanded ? true : undefined}
       aria-labelledby="map-heading"
@@ -283,25 +361,36 @@ export const Map = ({
         onContextChange={setChatContext}
         onHexagonLink={(id) => setHexagonFocus({ id })}
       />
-      <div className="map-heading">
-        <div>
-          <div className="text-block eyebrow uppercase">досліджуйте місто</div>
+      <div className="map-heading flex items-end justify-between gap-5 pb-4 max-lg:flex-col max-lg:items-start max-lg:gap-2 max-lg:pb-3.5">
+        <div className="min-w-0">
+          <div className="text-block eyebrow text-[10px] font-[650] tracking-[0.12em] text-[#7b877e] uppercase">досліджуйте місто</div>
           <div
             role="heading"
             aria-level={2}
-            className="heading-2"
+            className="heading-2 pt-2 text-[clamp(24px,2.2vw,34px)] leading-[1.12] font-[750] tracking-[-1px] text-ink"
             id="map-heading"
           >
             Знайдіть місце за своїми пріоритетами.
           </div>
         </div>
-        <div className="text-block">
+        <div className="text-block max-w-90 text-[13px] leading-relaxed text-muted-ink max-lg:max-w-xl max-lg:text-xs max-lg:leading-snug">
           Досліджуйте окіл за своїми пріоритетами. Розгорніть мапу, щоб розширити її можливості.
         </div>
       </div>
-      <div ref={workspaceRef} className="map-workspace">
+      <div ref={workspaceRef} className="map-workspace relative isolate h-115 min-h-75 overflow-hidden rounded-3xl border border-line bg-map-canvas shadow-[0_18px_55px_#34463a0b] max-lg:h-105 max-lg:min-h-70 max-lg:rounded-[20px]">
         <MapToolbar
           chatOpen={chatOpen}
+          assessmentOpen={
+            panelMode === "assessment" &&
+            !chatOpen &&
+            !comparisonActive &&
+            !workspace.panelOpen
+          }
+          onShowAssessment={() => {
+            if (comparisonActive) setComparisonActive(false);
+            if (workspace.panelOpen) workspace.closePanel();
+            setPanelMode("assessment");
+          }}
           onToggleChat={() => {
             if (chatOpen) {
               setChatOpen(false);
@@ -329,11 +418,13 @@ export const Map = ({
           onAddressChange={onAddressChange}
           onRoutesChange={workspace.onRoutesChange}
           onTogglePanel={workspace.onTogglePanel}
-          onToggleExpanded={workspace.onToggleExpanded}
+          onDismissPanel={workspace.closePanel}
+          compact={phoneSheet}
+          onToggleExpanded={expandMap}
           toggleRef={toggleRef}
           expandRef={expandRef}
         />
-        <div className="map-canvas" aria-busy={ratings.isFetching}>
+        <div className="map-canvas h-full w-full" aria-busy={ratings.isFetching}>
           <MapboxMap
             hexagonFocus={hexagonFocus}
             hexagons={ratings.hexagonsData}
@@ -398,6 +489,24 @@ export const Map = ({
             routesEnabled={workspace.expanded && !comparisonActive && workspace.routesEnabled}
           />
           <AnimatePresence>
+            {isPhone && !workspace.expanded && workspace.selectedHexId && (
+              <motion.button
+                type="button"
+                className="map-rating-hint"
+                aria-label="Розгорніть карту, аби побачити оцінку"
+                onClick={expandMap}
+                initial={{ opacity: 0, y: reduceMotion ? 0 : 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: reduceMotion ? 0 : 8, pointerEvents: "none" }}
+                transition={{ duration: reduceMotion ? 0 : 0.2, ease: "easeOut" }}
+              >
+                <span className="map-rating-hint-heading">
+                  <Expand aria-hidden="true" />
+                  <span>Оцінка гексагону</span>
+                </span>
+                <span className="map-rating-hint-copy">Розгорніть карту, аби побачити оцінку</span>
+              </motion.button>
+            )}
             {pickingAnchor !== null && (
               <motion.div
                 className="anchor-map-hint"
@@ -419,56 +528,146 @@ export const Map = ({
             )}
           </AnimatePresence>
         </div>
-        {workspace.expanded && workspace.panelOpen && pickingAnchor === null && (
-          <WeightsPanel
-            selectedPresetId={ratings.selectedPresetId}
-            presetModified={ratings.presetModified}
-            onSelectPreset={ratings.selectPreset}
-            personalRoutesEnabled={ratings.personalRoutesEnabled}
-            onPersonalRoutesChange={ratings.setPersonalRoutesEnabled}
-            canApply={ratings.canApply}
-            anchors={ratings.anchors}
-            onSaveAnchor={ratings.saveAnchor}
-            onRemoveAnchor={ratings.removeAnchor}
-            pickingAnchor={pickingAnchor}
-            onPickAnchor={(id, label = "") => {
-              setPickingAnchor(id);
-              setPickingAnchorLabel(label);
-            }}
-            panelRef={panelRef}
-            stop={workspace.panelStop}
-            faceStop={workspace.faceStop}
-            dirty={ratings.dirty}
-            applyReminder={applyReminder}
-            onApplyReminderEnd={() => setApplyReminder(0)}
-            togglers={ratings.togglers}
-            onTogglerChange={ratings.updateToggler}
-            onClose={workspace.closePanel}
-            onReset={ratings.handleReset}
-            onApply={ratings.handleApply}
-            onStopClose={workspace.clearStopPanel}
-          />
-        )}
-        <AssessmentCard
-          hidden={comparisonActive || (!workspace.expanded && !workspace.selectedHexId)}
-          showOverview={workspace.expanded}
-          canAsk={workspace.expanded}
-          selectedHexId={workspace.selectedHexId}
-          assessmentData={ratings.assessmentData}
-          showAssessmentSkeleton={ratings.showAssessmentSkeleton}
-          chatOpen={chatOpen}
-          isHexAttached={chatOpen && chatContext?.id === workspace.selectedHexId}
-          details={categoryDetails}
+        <MapOverlay
+          phone={phoneSheet}
+          face={sheetFace}
           assessmentExpanded={assessmentExpanded}
-          setChatOpen={setChatOpen}
-          onClose={() => chatOpen ? setChatOpen(false) : selectHex(null)}
-          ratingsFailed={assessmentFailed}
-          retryRatings={!ratings.isHexagonsError && ratings.hexagonsData.length > 0
-            ? () => void ratings.refetchAssessment()
-            : undefined}
-          setAssessmentExpanded={workspace.setAssessmentExpanded}
-          setChatHost={setChatHost}
-        />
+          comparisonOpen={workspace.comparisonOpen}
+          locked={
+            ratings.showAssessmentSkeleton ||
+            assessmentFailed ||
+            ratings.assessmentData?.overall_rating == null
+          }
+          peekActions={
+            sheetFace === "comparison" ? (
+              <ComparisonPeekActions
+                count={workspace.comparisonIds.length}
+                open={workspace.comparisonOpen}
+                onClear={clearComparison}
+                onToggle={() => {
+                  setRouteOriginId(null);
+                  workspace.onToggleComparison();
+                }}
+              />
+            ) : sheetFace === "priorities" && !workspace.panelStop ? (
+              <PrioritiesPeekActions
+                dirty={ratings.dirty}
+                canApply={ratings.canApply}
+                onReset={ratings.handleReset}
+                onApply={() => {
+                  setApplyReminder(0);
+                  ratings.handleApply();
+                  setApplyToken((token) => token + 1);
+                }}
+              />
+            ) : undefined
+          }
+          collapseToken={applyToken}
+          onAssessmentSnap={workspace.setAssessmentExpanded}
+        >
+          {showWeights && (
+            <WeightsPanel
+              selectedPresetId={ratings.selectedPresetId}
+              presetModified={ratings.presetModified}
+              onSelectPreset={ratings.selectPreset}
+              personalRoutesEnabled={ratings.personalRoutesEnabled}
+              onPersonalRoutesChange={ratings.setPersonalRoutesEnabled}
+              canApply={ratings.canApply}
+              anchors={ratings.anchors}
+              onSaveAnchor={ratings.saveAnchor}
+              onRemoveAnchor={ratings.removeAnchor}
+              pickingAnchor={pickingAnchor}
+              onPickAnchor={(id, label = "") => {
+                setPickingAnchor(id);
+                setPickingAnchorLabel(label);
+              }}
+              panelRef={panelRef}
+              stop={workspace.panelStop}
+              faceStop={workspace.faceStop}
+              dirty={ratings.dirty}
+              applyReminder={applyReminder}
+              onApplyReminderEnd={() => setApplyReminder(0)}
+              togglers={ratings.togglers}
+              onTogglerChange={ratings.updateToggler}
+              onClose={workspace.closePanel}
+              onReset={ratings.handleReset}
+              onApply={() => {
+              ratings.handleApply();
+              if (phoneSheet) setApplyToken((token) => token + 1);
+            }}
+              onStopClose={workspace.clearStopPanel}
+            />
+          )}
+          {showAssessment && (
+            <AssessmentCard
+              hidden={comparisonActive || (!workspace.expanded && !workspace.selectedHexId)}
+              showOverview={workspace.expanded}
+              canAsk={workspace.expanded}
+              dismissibleOverview={phoneSheet}
+              selectedHexId={workspace.selectedHexId}
+              assessmentData={ratings.assessmentData}
+              showAssessmentSkeleton={ratings.showAssessmentSkeleton}
+              chatOpen={chatOpen}
+              isHexAttached={chatOpen && chatContext?.id === workspace.selectedHexId}
+              details={categoryDetails}
+              assessmentExpanded={assessmentExpanded}
+              setChatOpen={setChatOpen}
+              onClose={() => chatOpen ? setChatOpen(false) : selectHex(null)}
+              ratingsFailed={assessmentFailed}
+              retryRatings={!ratings.isHexagonsError && ratings.hexagonsData.length > 0
+                ? () => void ratings.refetchAssessment()
+                : undefined}
+              setAssessmentExpanded={workspace.setAssessmentExpanded}
+              setChatHost={setChatHost}
+            />
+          )}
+          {workspace.expanded && <AnimatePresence>
+            {showComparison && (
+              <HexagonComparison
+                key="comparison"
+                ids={workspace.comparisonIds}
+                onExit={endComparison}
+                onClear={clearComparison}
+                comparison={comparison}
+                showRouteControls={ratings.appliedAnchors.length > 0}
+                routeOriginId={currentRouteOriginId}
+                onRouteOriginChange={(id) =>
+                  setRouteOriginId((current) => current === id ? null : id)
+                }
+                routePending={routePending}
+                open={workspace.comparisonOpen}
+                onToggle={() => {
+                  setRouteOriginId(null);
+                  workspace.onToggleComparison();
+                }}
+                onRemove={(id) => {
+                  const remaining = workspace.comparisonIds.filter((item) => item !== id);
+                  const data = comparison.data;
+                  if (data && remaining.length >= 2) {
+                    const rows = remaining.flatMap((item) =>
+                      data.filter((row) => row.h3_id === item),
+                    );
+                    if (rows.length === remaining.length) {
+                      const next = hexagonComparisonOptions(
+                        remaining, ratings.assessmentWeights, ratings.appliedAnchors, true,
+                      );
+                      const cached = queryClient.getQueryState(next.queryKey);
+                      if (!cached?.data || cached.dataUpdatedAt < comparison.dataUpdatedAt) {
+                        // Cache the scores; combined routes are tied to the original comparison.
+                        queryClient.setQueryData(next.queryKey, rows.map((row) => ({
+                          ...row,
+                          routes: { type: "FeatureCollection", features: [] },
+                        })), { updatedAt: comparison.dataUpdatedAt });
+                      }
+                    }
+                  }
+                  if (routeOriginId === id) setRouteOriginId(null);
+                  workspace.onRemoveComparison(id);
+                }}
+              />
+            )}
+          </AnimatePresence>}
+        </MapOverlay>
         <div className="map-legend">
           <div className="inline-text">Оцінка комфорту</div>
           <div className="legend-ramp" />
@@ -478,52 +677,6 @@ export const Map = ({
             <div className="inline-text">100</div>
           </div>
         </div>
-        {workspace.expanded && <AnimatePresence>
-          {comparisonActive && (
-            <HexagonComparison
-              key="comparison"
-              ids={workspace.comparisonIds}
-              onExit={endComparison}
-              onClear={clearComparison}
-              comparison={comparison}
-              showRouteControls={ratings.appliedAnchors.length > 0}
-              routeOriginId={currentRouteOriginId}
-              onRouteOriginChange={(id) =>
-                setRouteOriginId((current) => current === id ? null : id)
-              }
-              routePending={routePending}
-              open={workspace.comparisonOpen}
-              onToggle={() => {
-                setRouteOriginId(null);
-                workspace.onToggleComparison();
-              }}
-              onRemove={(id) => {
-                const remaining = workspace.comparisonIds.filter((item) => item !== id);
-                const data = comparison.data;
-                if (data && remaining.length >= 2) {
-                  const rows = remaining.flatMap((item) =>
-                    data.filter((row) => row.h3_id === item),
-                  );
-                  if (rows.length === remaining.length) {
-                    const next = hexagonComparisonOptions(
-                      remaining, ratings.assessmentWeights, ratings.appliedAnchors, true,
-                    );
-                    const cached = queryClient.getQueryState(next.queryKey);
-                    if (!cached?.data || cached.dataUpdatedAt < comparison.dataUpdatedAt) {
-                      // Cache the scores; combined routes are tied to the original comparison.
-                      queryClient.setQueryData(next.queryKey, rows.map((row) => ({
-                        ...row,
-                        routes: { type: "FeatureCollection", features: [] },
-                      })), { updatedAt: comparison.dataUpdatedAt });
-                    }
-                  }
-                }
-                if (routeOriginId === id) setRouteOriginId(null);
-                workspace.onRemoveComparison(id);
-              }}
-            />
-          )}
-        </AnimatePresence>}
       </div>
     </div>
   );

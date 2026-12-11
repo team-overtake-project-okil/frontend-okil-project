@@ -205,9 +205,17 @@ export function useMapboxMap({
       container: containerRef.current,
       accessToken: mapboxToken,
       style: "mapbox://styles/mapbox/light-v11",
+      language: "uk",
+      locale: {
+        "Map.Title": "Карта",
+        "NavigationControl.ZoomIn": "Збільшити",
+        "NavigationControl.ZoomOut": "Зменшити",
+        "AttributionControl.ToggleAttribution": "Джерела карти",
+        "LogoControl.Title": "Сторінка Mapbox",
+      },
       customAttribution: [
         '<a href="https://api.visicom.ua/" target="_blank" rel="noopener noreferrer">© Visicom</a>',
-        'Powered by <a href="https://www.geoapify.com/" target="_blank" rel="noopener noreferrer">Geoapify</a>',
+        'На основі <a href="https://www.geoapify.com/" target="_blank" rel="noopener noreferrer">Geoapify</a>',
       ],
       projection: "mercator",
       center: [LVIV_LNG, LVIV_LAT],
@@ -273,6 +281,14 @@ export function useMapboxMap({
       "bottom-right",
     );
 
+    const localizeAttribution = () => {
+      const link = map.getContainer().querySelector(".mapbox-improve-map");
+      if (link && link.textContent !== "Покращити карту") {
+        link.textContent = "Покращити карту";
+      }
+    };
+    map.on("idle", localizeAttribution);
+
     map.on("click", (event) => {
       if (anchorPickRef.current) {
         const { lat, lng } = event.lngLat;
@@ -306,6 +322,7 @@ export function useMapboxMap({
 
     return () => {
       window.removeEventListener("mouseup", onMouseUp);
+      map.off("idle", localizeAttribution);
       resize.disconnect();
       ratingsSkeletonRef.current?.dispose();
       ratingsSkeletonRef.current = null;

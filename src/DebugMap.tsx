@@ -80,6 +80,7 @@ export default function DebugMap(props: Props) {
       container: host.current,
       accessToken: import.meta.env.VITE_MAPBOX_TOKEN,
       style: "mapbox://styles/mapbox/light-v11",
+      language: "uk",
       center: valid ? [cam[0], cam[1]] : [24.0316, 49.8429],
       zoom: valid ? cam[2] : 13,
       projection: "mercator",

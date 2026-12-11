@@ -387,6 +387,124 @@ it("hides each map control only while the assessment overlaps its resting positi
   await check(false, false);
 });
 
+it("returns to the hexagon rating from the phone tools menu", async () => {
+  vi.stubGlobal(
+    "matchMedia",
+    vi.fn((query: string) => ({
+      matches: query.includes("width < 64rem"),
+      media: query,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    })),
+  );
+  vi.stubGlobal(
+    "ResizeObserver",
+    class {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    },
+  );
+  const user = setup();
+  await user.click(screen.getByRole("button", { name: "Розгорнути" }));
+  await user.click(screen.getByRole("button", { name: "Вибрати тестову ділянку" }));
+  expect(await screen.findByRole("heading", { name: "Оцінка гексагону" })).toBeTruthy();
+
+  const openTools = () => user.click(screen.getByRole("button", { name: "Інструменти мапи" }));
+  await openTools();
+  await user.click(screen.getByRole("menuitem", { name: "Порівняти" }));
+  expect(screen.queryByRole("heading", { name: "Оцінка гексагону" })).toBeNull();
+  expect(screen.getByRole("heading", { name: "Порівняти гексагони" })).toBeTruthy();
+
+  await openTools();
+  const rating = screen.getByRole("menuitem", { name: "Оцінка гексагону" });
+  expect(rating.getAttribute("aria-expanded")).toBe("false");
+  await user.click(rating);
+  expect(screen.getByRole("heading", { name: "Оцінка гексагону" })).toBeTruthy();
+  expect(screen.queryByRole("heading", { name: "Порівняти гексагони" })).toBeNull();
+
+  await openTools();
+  await user.click(screen.getByRole("menuitem", { name: "Помічник Okil" }));
+  expect(screen.getByRole("heading", { name: "Помічник Окіл" })).toBeTruthy();
+  await openTools();
+  expect(screen.getByRole("menuitem", { name: "Оцінка гексагону" }).getAttribute("aria-expanded")).toBe("false");
+  await user.click(screen.getByRole("menuitem", { name: "Оцінка гексагону" }));
+  expect(screen.getByRole("heading", { name: "Оцінка гексагону" })).toBeTruthy();
+  expect(screen.queryByRole("heading", { name: "Помічник Окіл" })).toBeNull();
+});
+
+it("asks to expand the phone map before showing a selected hexagon rating", async () => {
+  vi.stubGlobal(
+    "matchMedia",
+    vi.fn((query: string) => ({
+      matches: query.includes("width < 64rem"),
+      media: query,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    })),
+  );
+  vi.stubGlobal(
+    "ResizeObserver",
+    class {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    },
+  );
+  const user = setup();
+  await user.click(screen.getByRole("button", { name: "Вибрати тестову ділянку" }));
+  expect(screen.queryByRole("heading", { name: "Оцінка гексагону" })).toBeNull();
+  await user.click(screen.getByRole("button", { name: "Розгорніть карту, аби побачити оцінку" }));
+  expect(await screen.findByRole("heading", { name: "Оцінка гексагону" })).toBeTruthy();
+  await waitFor(() => {
+    expect(screen.queryByRole("button", { name: "Розгорніть карту, аби побачити оцінку" })).toBeNull();
+  });
+});
+
+it("opens the pick-a-hexagon prompt from the phone tools menu without a selected hexagon", async () => {
+  vi.stubGlobal(
+    "matchMedia",
+    vi.fn((query: string) => ({
+      matches: query.includes("width < 64rem"),
+      media: query,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    })),
+  );
+  vi.stubGlobal(
+    "ResizeObserver",
+    class {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    },
+  );
+  const user = setup();
+  await user.click(screen.getByRole("button", { name: "Розгорнути" }));
+  const openTools = () => user.click(screen.getByRole("button", { name: "Інструменти мапи" }));
+
+  await openTools();
+  await user.click(screen.getByRole("menuitem", { name: "Пріоритети" }));
+  expect(document.getElementById("weights-panel")).not.toBeNull();
+
+  await openTools();
+  await user.click(screen.getByRole("menuitem", { name: "Оцінка гексагону" }));
+  expect(document.getElementById("weights-panel")).toBeNull();
+  expect(screen.getByRole("heading", { name: "Оцінка гексагону" })).toBeTruthy();
+  expect(screen.getByText(/Оберіть гексагон на карті/)).toBeTruthy();
+
+  await user.click(screen.getByRole("button", { name: "Закрити оцінки" }));
+  expect(screen.queryByRole("heading", { name: "Оцінка гексагону" })).toBeNull();
+
+  await openTools();
+  await user.click(screen.getByRole("menuitem", { name: "Оцінка гексагону" }));
+  await user.click(screen.getByRole("button", { name: "Вибрати тестову ділянку" }));
+  expect(screen.queryByText(/Оберіть гексагон на карті/)).toBeNull();
+  await waitFor(() => {
+    expect(document.querySelector(".assessment-score-result")).not.toBeNull();
+  });
+});
+
 it("switches between assessment, comparison, and chat without stacking panels", async () => {
   const user = setup();
   await user.click(screen.getByRole("button", { name: "Розгорнути" }));
@@ -443,7 +561,15 @@ it("replaces only В when the map action is clicked after choosing a fourth hexa
   )).toHaveLength(1);
 });
 it("switches the route origin and shows every applied destination from that hexagon", async ({ onTestFinished }) => {
-  vi.stubGlobal("matchMedia", vi.fn(() => ({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() })));
+  vi.stubGlobal(
+    "matchMedia",
+    vi.fn((query: string) => ({
+      matches: query.includes("reduce"),
+      media: query,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    })),
+  );
   const dialog = HTMLDialogElement.prototype;
   const showModal = Object.getOwnPropertyDescriptor(dialog, "showModal");
   const close = Object.getOwnPropertyDescriptor(dialog, "close");
