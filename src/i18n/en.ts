@@ -124,7 +124,9 @@ export const en: DeepString<Messages> = {
   partners: {
     title: "Partners",
     department: "Department of Artificial Intelligence",
+    departmentHref: "https://aidept.com.ua/en",
     university: "Lviv Polytechnic National University",
+    universityHref: "https://lpnu.ua/en",
   },
   address: {
     label: "Full street name and building number",
@@ -332,6 +334,10 @@ export const en: DeepString<Messages> = {
         main: "Polytechnic, main building",
         "building-4": "Polytechnic, building 4",
       },
+      addresses: {
+        main: "Stepana Bandery Street, 12",
+        "building-4": "Mytropolyta Andreia Street, 5",
+      },
     },
     franko: {
       title: "Ivan Franko University student",
@@ -341,6 +347,11 @@ export const en: DeepString<Messages> = {
         physics: "Ivan Franko University, faculty of physics",
         library: "Ivan Franko University, research library",
       },
+      addresses: {
+        main: "Universytetska Street, 1",
+        physics: "Kyryla i Mefodiia Street, 8",
+        library: "Mykhaila Drahomanova Street, 5",
+      },
     },
     ucu: {
       title: "UCU student",
@@ -349,6 +360,10 @@ export const en: DeepString<Messages> = {
         kozelnytska: "UCU, Kozelnytska",
         sventsitskoho: "UCU, Sventsitskoho",
       },
+      addresses: {
+        kozelnytska: "Kozelnytska Street, 2A",
+        sventsitskoho: "Ilariona Sventsitskoho Street, 17",
+      },
     },
     medical: {
       title: "Medical university student",
@@ -356,6 +371,10 @@ export const en: DeepString<Messages> = {
       places: {
         main: "Medical university, main building",
         dentistry: "Medical university, dental center",
+      },
+      addresses: {
+        main: "Pekarska Street, 69",
+        dentistry: "Pekarska Street, 69A",
       },
     },
     center: {
@@ -366,6 +385,11 @@ export const en: DeepString<Messages> = {
         opera: "Opera House",
         potocki: "Potocki Palace",
       },
+      addresses: {
+        rynok: "Rynok Square, 1",
+        opera: "Svobody Avenue, 28",
+        potocki: "Mykolaia Kopernyka Street, 15",
+      },
     },
     travel: {
       title: "Often traveling",
@@ -373,6 +397,10 @@ export const en: DeepString<Messages> = {
       places: {
         railway: "Main railway station",
         bus: "Stryiskyi bus station",
+      },
+      addresses: {
+        railway: "Dvirtseva Square, 1",
+        bus: "Stryiska Street, 109",
       },
     },
   },

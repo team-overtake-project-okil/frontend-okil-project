@@ -51,6 +51,28 @@ export function presetPointLabel(t: TFunction, presetId: string, pointId: string
   return fallback;
 }
 
+export function presetPointAddress(t: TFunction, presetId: string, pointId: string, fallback: string) {
+  if (!isPresetId(presetId)) return fallback;
+  const preset = mobilityPresets.find((item) => item.id === presetId);
+  const point = preset?.points.find((item) => item.id === pointId);
+  if (!point) return fallback;
+  if (presetId === "polytechnic" && pointId === "main") return t("presets.polytechnic.addresses.main");
+  if (presetId === "polytechnic" && pointId === "building-4") return t("presets.polytechnic.addresses.building-4");
+  if (presetId === "franko" && pointId === "main") return t("presets.franko.addresses.main");
+  if (presetId === "franko" && pointId === "physics") return t("presets.franko.addresses.physics");
+  if (presetId === "franko" && pointId === "library") return t("presets.franko.addresses.library");
+  if (presetId === "ucu" && pointId === "kozelnytska") return t("presets.ucu.addresses.kozelnytska");
+  if (presetId === "ucu" && pointId === "sventsitskoho") return t("presets.ucu.addresses.sventsitskoho");
+  if (presetId === "medical" && pointId === "main") return t("presets.medical.addresses.main");
+  if (presetId === "medical" && pointId === "dentistry") return t("presets.medical.addresses.dentistry");
+  if (presetId === "center" && pointId === "rynok") return t("presets.center.addresses.rynok");
+  if (presetId === "center" && pointId === "opera") return t("presets.center.addresses.opera");
+  if (presetId === "center" && pointId === "potocki") return t("presets.center.addresses.potocki");
+  if (presetId === "travel" && pointId === "railway") return t("presets.travel.addresses.railway");
+  if (presetId === "travel" && pointId === "bus") return t("presets.travel.addresses.bus");
+  return fallback;
+}
+
 /** Preset names follow the UI language until the user renames the place. */
 export function displayPlaceLabel(t: TFunction, anchor: Pick<MobilityAnchor, "id" | "label" | "source">) {
   if (anchor.source !== "preset") return anchor.label;
@@ -61,4 +83,19 @@ export function displayPlaceLabel(t: TFunction, anchor: Pick<MobilityAnchor, "id
     ?.points.find((item) => item.id === pointId);
   if (!original || original.label !== anchor.label) return anchor.label;
   return presetPointLabel(t, presetId, pointId, anchor.label);
+}
+
+/** Preset addresses follow the UI language until the user replaces the place. */
+export function displayPlaceAddress(
+  t: TFunction,
+  anchor: Pick<MobilityAnchor, "id" | "address" | "source">,
+) {
+  if (!anchor.address || anchor.source !== "preset") return anchor.address;
+  const [, presetId, pointId] = anchor.id.split(":");
+  if (!presetId || !pointId || !isPresetId(presetId)) return anchor.address;
+  const original = mobilityPresets
+    .find((item) => item.id === presetId)
+    ?.points.find((item) => item.id === pointId);
+  if (!original || original.address !== anchor.address) return anchor.address;
+  return presetPointAddress(t, presetId, pointId, anchor.address);
 }

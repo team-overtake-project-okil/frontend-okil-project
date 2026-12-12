@@ -10,7 +10,7 @@ import {
   XMarkIcon,
 } from "@heroicons/react/24/outline";
 import { mobilityPresets } from "../../lib/mobilityPresets";
-import { presetDescription, presetPointLabel, presetTitle } from "../../i18n/places";
+import { presetDescription, presetPointAddress, presetPointLabel, presetTitle } from "../../i18n/places";
 import { useAnimatedDialog } from "../../lib/useAnimatedDialog";
 
 interface MobilityPresetPickerProps {
@@ -140,7 +140,7 @@ export function MobilityPresetPicker({
                       transition={{ duration: reducedMotion ? 0 : 0.16, delay: reducedMotion ? 0 : index * 0.035 }}
                     >
                       <strong>{presetPointLabel(t, preset.id, point.id, point.label)}</strong>
-                      <span>{point.address}</span>
+                      <span>{presetPointAddress(t, preset.id, point.id, point.address)}</span>
                     </motion.li>
                   ))}
                 </ul>

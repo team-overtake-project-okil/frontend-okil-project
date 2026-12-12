@@ -118,7 +118,9 @@ export const uk = {
   partners: {
     title: "Партнери",
     department: "Artificial Intelligence, кафедра СШІ",
+    departmentHref: "https://aidept.com.ua/uk",
     university: "Національний університет «Львівська політехніка»",
+    universityHref: "https://lpnu.ua/",
   },
   address: {
     label: "Повна назва вулиці та номер будинку",
@@ -321,6 +323,10 @@ export const uk = {
         main: "Політехніка, Головний корпус",
         "building-4": "Політехніка, 4-й корпус",
       },
+      addresses: {
+        main: "вул. Степана Бандери, 12",
+        "building-4": "вул. Митрополита Андрея, 5",
+      },
     },
     franko: {
       title: "Студент ЛНУ",
@@ -330,6 +336,11 @@ export const uk = {
         physics: "ЛНУ, фізичний факультет",
         library: "ЛНУ, наукова бібліотека",
       },
+      addresses: {
+        main: "вул. Університетська, 1",
+        physics: "вул. Кирила і Мефодія, 8",
+        library: "вул. Михайла Драгоманова, 5",
+      },
     },
     ucu: {
       title: "Студент УКУ",
@@ -338,6 +349,10 @@ export const uk = {
         kozelnytska: "УКУ, Козельницька",
         sventsitskoho: "УКУ, Свєнціцького",
       },
+      addresses: {
+        kozelnytska: "вул. Козельницька, 2А",
+        sventsitskoho: "вул. Іларіона Свєнціцького, 17",
+      },
     },
     medical: {
       title: "Студент ЛНМУ",
@@ -345,6 +360,10 @@ export const uk = {
       places: {
         main: "ЛНМУ, головний корпус",
         dentistry: "ЛНМУ, стоматологічний центр",
+      },
+      addresses: {
+        main: "вул. Пекарська, 69",
+        dentistry: "вул. Пекарська, 69А",
       },
     },
     center: {
@@ -355,6 +374,11 @@ export const uk = {
         opera: "Оперний театр",
         potocki: "Палац Потоцьких",
       },
+      addresses: {
+        rynok: "пл. Ринок, 1",
+        opera: "просп. Свободи, 28",
+        potocki: "вул. Миколая Коперника, 15",
+      },
     },
     travel: {
       title: "Часто подорожую",
@@ -362,6 +386,10 @@ export const uk = {
       places: {
         railway: "Головний залізничний вокзал",
         bus: "Автовокзал «Стрийський»",
+      },
+      addresses: {
+        railway: "пл. Двірцева, 1",
+        bus: "вул. Стрийська, 109",
       },
     },
   },

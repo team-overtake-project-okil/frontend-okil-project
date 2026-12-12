@@ -22,7 +22,7 @@ import { MAX_ANCHORS, type MobilityAnchor } from "../../lib/mobilityAnchors";
 import type { AddressSuggestion } from "../../services/geocoding";
 import { Switch } from "../ui/switch";
 import { MobilityPresetPicker } from "./MobilityPresetPicker";
-import { displayPlaceLabel, presetTitle } from "../../i18n/places";
+import { displayPlaceAddress, displayPlaceLabel, presetTitle } from "../../i18n/places";
 import { useAnimatedDialog } from "../../lib/useAnimatedDialog";
 import "./AnchorPoints.css";
 
@@ -256,7 +256,7 @@ export function AnchorPoints({
                 <div className="anchor-details">
                   <strong>{displayPlaceLabel(t, point)}</strong>
                   <span>
-                    {point.address ??
+                    {displayPlaceAddress(t, point) ??
                       (point.source === "preset"
                         ? t("map.fromSet")
                         : point.source === "default"

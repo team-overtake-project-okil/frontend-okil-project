@@ -26,7 +26,7 @@ export function PartnerStrip() {
           </a>
         </li>
         <li>
-          <a className="partner-strip-link" href="https://aidept.com.ua/uk">
+          <a className="partner-strip-link" href={t("partners.departmentHref")}>
             <img
               className="partner-strip-department"
               src={department}
@@ -39,7 +39,7 @@ export function PartnerStrip() {
           </a>
         </li>
         <li>
-          <a className="partner-strip-link" href="https://lpnu.ua/">
+          <a className="partner-strip-link" href={t("partners.universityHref")}>
             <img
               src={university}
               loading="lazy"
