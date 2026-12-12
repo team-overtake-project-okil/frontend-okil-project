@@ -104,7 +104,7 @@ export const Map = ({
   const [anchorToPick, setPickingAnchor] = useState<string | null>(null);
   const [pickingAnchorLabel, setPickingAnchorLabel] = useState("");
   const workspace = useMapWorkspace();
-  const isPhone = useMatchMedia("(width < 64rem)");
+  const isPhone = useMatchMedia("(width < 900px)");
   const [applyToken, setApplyToken] = useState(0);
   const phoneSheet = workspace.expanded && isPhone;
   const chatOpen = workspace.expanded && panelMode === "chat";
@@ -768,9 +768,10 @@ export const Map = ({
                   comparison={comparison}
                   showRouteControls={ratings.appliedAnchors.length > 0}
                   routeOriginId={currentRouteOriginId}
-                  onRouteOriginChange={(id) =>
-                    setRouteOriginId((current) => (current === id ? null : id))
-                  }
+                  onRouteOriginChange={(id) => {
+                    setRouteOriginId((current) => (current === id ? null : id));
+                    if (phoneSheet) setApplyToken((token) => token + 1);
+                  }}
                   routePending={routePending}
                   open={workspace.comparisonOpen}
                   onToggle={() => {

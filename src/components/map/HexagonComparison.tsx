@@ -223,7 +223,10 @@ export function HexagonComparison({
                         aria-pressed={routeOriginId === id}
                         disabled={loading || routePending}
                         aria-busy={routePending && routeOriginId === id}
-                        onClick={() => onRouteOriginChange(id)}
+                        onClick={(event) => {
+                          event.currentTarget.blur();
+                          onRouteOriginChange(id);
+                        }}
                       >
                         <span
                           className="comparison-selection-hexagon"

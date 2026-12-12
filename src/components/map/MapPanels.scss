@@ -341,11 +341,14 @@
   color: var(--ink);
 }
 @media (max-width: 1100px) and (min-width: 701px) {
-  .map-expanded .map-toolbar {
-    flex-wrap: wrap;
-  }
   .map-expanded .map-toolbar > .route-toggle {
     margin-left: 0;
+  }
+}
+/* From 900px the labeled controls stay on one row. Below that the phone sheet uses the compact tools button. */
+@media (width >= 900px) {
+  .map-section.map-expanded .map-toolbar {
+    flex-wrap: nowrap;
   }
 }
 @include media.mobile {
@@ -1056,18 +1059,50 @@ button.route-boarding-badge:focus-visible {
 .mapbox-frame .mapboxgl-ctrl-bottom-right {
   z-index: 13;
 }
+
+// The full credit plate sits in the map corner. Zoom keeps the same inset,
+// so the collapsed "i" (a different element) is not moved.
+.mapbox-frame .mapboxgl-ctrl-bottom-right:has(> .mapboxgl-ctrl-attrib:not(.mapboxgl-compact)) {
+  right: 0;
+  bottom: 0;
+}
+
+.mapbox-frame .mapboxgl-ctrl-bottom-right:has(> .mapboxgl-ctrl-attrib:not(.mapboxgl-compact))
+  > .mapboxgl-ctrl-group {
+  margin: 0 12px 8px 0;
+}
+
+.mapbox-frame .mapboxgl-ctrl-attrib:not(.mapboxgl-compact) {
+  margin: 0;
+  border-radius: 14px 0 0 0 !important;
+}
 .mapbox-frame .mapboxgl-ctrl-attrib.mapboxgl-compact {
   box-sizing: border-box;
-  width: 28px;
-  height: 28px;
+  // Same width, edge and gutter as the zoom buttons above it.
+  width: 32px;
+  height: 32px;
   min-height: 0;
-  margin: 0 2px 14px 0;
+  margin: 0 10px 10px 0;
   padding: 0;
   border: 1px solid var(--line);
   border-radius: 50%;
   background: #fff;
   box-shadow: 0 2px 10px #34463a1a;
   overflow: hidden;
+}
+// Mapbox shrinks the logo to a 23px box on maps up to 250px wide; the wordmark
+// is a viewBox-only SVG, so it gets squeezed into that box instead of cropped.
+// Keep the regular 88px wordmark at every width.
+.mapbox-frame a.mapboxgl-ctrl-logo.mapboxgl-compact {
+  width: 88px;
+}
+
+// Below lg the logo sits closer to the bottom edge of the inline map
+// (Mapbox's default -4px plus the 10px control gutter leaves 6px; this leaves 2px).
+@media (width < 64rem) {
+  .mapbox-frame .mapboxgl-ctrl-bottom-left .mapboxgl-ctrl-logo {
+    margin-bottom: -8px;
+  }
 }
 .mapbox-frame .mapboxgl-ctrl-attrib.mapboxgl-compact::after {
   content: none;

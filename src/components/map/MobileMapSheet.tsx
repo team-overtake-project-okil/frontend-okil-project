@@ -21,7 +21,7 @@ interface MobileMapSheetProps {
   locked?: boolean;
   /** Compact action row pinned to the bottom of the priorities / comparison sheet (open, dragged or folded). */
   peekActions?: ReactNode;
-  /** Changing this value folds the priorities sheet back to its peek (after Apply). */
+  /** Changing this value folds the sheet back to its peek (after Apply, or after choosing a comparison route). */
   collapseToken?: number;
   onAssessmentSnap: (expanded: boolean) => void;
   children: ReactNode;
@@ -58,6 +58,9 @@ export function MobileMapSheet({
   const panelRef = useRef<HTMLElement>(null);
   const driven = useRef(false);
   const dragged = useRef(false);
+  // Stays set after a programmatic fold so a focused control inside the sheet
+  // cannot scroll itself back into view and pop the sheet open again.
+  const [pinnedClosed, setPinnedClosed] = useState(false);
   const desiredFull =
     face === "priorities" ||
     face === "chat" ||
@@ -71,6 +74,7 @@ export function MobileMapSheet({
     comparisonOpen,
     locked: lockedAssessment,
   });
+  let nextPinned = pinnedClosed;
   if (
     face !== synced.face ||
     (face === "assessment" &&
@@ -85,14 +89,20 @@ export function MobileMapSheet({
       locked: lockedAssessment,
     });
     setFull(desiredFull);
+    if (desiredFull) nextPinned = false;
   }
 
-  // After Apply the sheet folds to its peek so the updated map is visible.
+  // After Apply, or after choosing which hexagon's routes to draw, the sheet
+  // folds to its peek so the map stays visible.
   const [seenCollapseToken, setSeenCollapseToken] = useState(collapseToken);
   if (collapseToken !== seenCollapseToken) {
     setSeenCollapseToken(collapseToken);
-    if (face === "priorities") setFull(false);
+    if (face === "priorities" || face === "comparison") {
+      nextPinned = true;
+      setFull(false);
+    }
   }
+  if (nextPinned !== pinnedClosed) setPinnedClosed(nextPinned);
 
   // A sheet that was left open while a new assessment starts loading folds
   // back, so it does not pop open on its own once the data arrives.
@@ -210,6 +220,15 @@ export function MobileMapSheet({
     const scroller = scrollerRef.current;
     if (!scroller || !face) return;
     const apply = () => {
+      if (pinnedClosed) {
+        driven.current = false;
+        if (scroller.scrollTop > 1) {
+          driven.current = true;
+          scroller.scrollTop = 0;
+        }
+        if (fullRef.current) setFull(false);
+        return;
+      }
       if (driven.current) {
         driven.current = false;
         return;
@@ -222,7 +241,7 @@ export function MobileMapSheet({
     };
     scroller.addEventListener("scrollend", apply);
     return () => scroller.removeEventListener("scrollend", apply);
-  }, [face, lockedAssessment, onAssessmentSnap]);
+  }, [face, lockedAssessment, onAssessmentSnap, pinnedClosed]);
 
   if (!face) {
     return (
@@ -303,6 +322,7 @@ export function MobileMapSheet({
               window.removeEventListener("pointermove", move);
               window.removeEventListener("pointerup", up);
               if (!moved) return;
+              setPinnedClosed(false);
               const next = scroller.scrollTop > max() * 0.5;
               driven.current = true;
               setFull(next);
@@ -327,6 +347,7 @@ export function MobileMapSheet({
                 dragged.current = false;
                 return;
               }
+              setPinnedClosed(false);
               toggle();
             }}
           >

@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { ArrowPathIcon, ChatBubbleLeftRightIcon, CheckIcon, ChevronDownIcon, CursorArrowRaysIcon, ExclamationTriangleIcon, SparklesIcon, XMarkIcon } from "@heroicons/react/24/outline";
+import { ArrowPathIcon, ChatBubbleLeftRightIcon, CheckIcon, ChevronDownIcon, ExclamationTriangleIcon, SparklesIcon, XMarkIcon } from "@heroicons/react/24/outline";
 import { categoryLabels, type CategoryRating } from "../../lib/hexagonAssessment";
 import { Skeleton } from "../ui/skeleton";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "../ui/tooltip";
@@ -157,7 +157,6 @@ export function AssessmentCard({
         </header>
         {overview && (
           <p className="assessment-overview-copy">
-            <CursorArrowRaysIcon className="assessment-overview-hint" aria-hidden="true" />
             {t("map.pickHex")}
           </p>
         )}
