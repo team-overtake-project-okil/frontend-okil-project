@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Slider } from "../ui/slider";
 import { Switch } from "../ui/switch";
 import { cn } from "cn";
@@ -14,18 +15,18 @@ type TogglerCardProps = {
   onOnChange: (on: boolean) => void;
 };
 
-const LEVELS: Record<number, string> = {
-  0: "не важливо",
-  20: "базово",
-  40: "важливіше",
-  60: "важливо",
-  80: "дуже важливо",
-  100: "критично",
-};
+const levelKeys = {
+  0: "map.level.0",
+  20: "map.level.20",
+  40: "map.level.40",
+  60: "map.level.60",
+  80: "map.level.80",
+  100: "map.level.100",
+} as const;
 
-function levelLabel(value: number) {
+function snappedLevel(value: number) {
   const snapped = Math.round(Math.min(100, Math.max(0, value)) / 20) * 20;
-  return LEVELS[snapped];
+  return levelKeys[snapped as keyof typeof levelKeys];
 }
 
 export function LevelLabel({ label }: { label: string }) {
@@ -77,6 +78,7 @@ export const TogglerCard = ({
   onValueChange,
   onOnChange,
 }: TogglerCardProps) => {
+  const { t } = useTranslation();
   const disabled = !locked && !on;
 
   return (
@@ -99,7 +101,7 @@ export const TogglerCard = ({
 
         <div>
           {locked ? (
-            <div className="inline-text locked-label">Постійно</div>
+            <div className="inline-text locked-label">{t("map.always")}</div>
           ) : (
             <Switch
               aria-label={title}
@@ -134,7 +136,8 @@ export function CategoryWeightSlider({
   title: string;
   onValueChange: (value: number) => void;
 }) {
-  const label = levelLabel(value);
+  const { t } = useTranslation();
+  const label = t(snappedLevel(value));
 
   const handleTrackPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     if (disabled) return;
@@ -162,7 +165,7 @@ export function CategoryWeightSlider({
           max={100}
           step={20}
           min={locked ? 20 : 0}
-          aria-label={`Важливість: ${title}`}
+          aria-label={t("map.importance", { title })}
           disabled={disabled}
         />
       </div>

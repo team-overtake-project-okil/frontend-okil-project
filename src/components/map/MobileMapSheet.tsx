@@ -7,6 +7,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { useTranslation } from "react-i18next";
 import "./MobileMapSheet.scss";
 
 export type MobileSheetFace =
@@ -27,9 +28,10 @@ interface MobileMapSheetProps {
 }
 
 function Legend() {
+  const { t } = useTranslation();
   return (
     <div className="map-phone-legend">
-      <div className="inline-text">Оцінка комфорту</div>
+      <div className="inline-text">{t("map.comfort")}</div>
       <div className="legend-ramp h-1.5 rounded-full bg-[linear-gradient(90deg,#fba49e,#ffc29c,#ffe99d,#cae7ad,#a4dfbb)]" />
       <div className="map-phone-legend-scale">
         <span>0</span>
@@ -50,6 +52,7 @@ export function MobileMapSheet({
   onAssessmentSnap,
   children,
 }: MobileMapSheetProps) {
+  const { t } = useTranslation();
   const lockedAssessment = locked && face === "assessment";
   const scrollerRef = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLElement>(null);
@@ -251,12 +254,12 @@ export function MobileMapSheet({
           className="map-phone-sheet-panel"
           aria-label={
             face === "chat"
-              ? "Помічник Okil"
+              ? t("map.sheetAssistant")
               : face === "priorities"
-                ? "Пріоритети"
+                ? t("map.sheetPriorities")
                 : face === "comparison"
-                  ? "Порівняння"
-                  : "Оцінка ділянки"
+                  ? t("map.sheetComparison")
+                  : t("map.sheetScore")
           }
           onClickCapture={(event) => {
             if (
@@ -318,7 +321,7 @@ export function MobileMapSheet({
             aria-expanded={full}
             aria-disabled={lockedAssessment || undefined}
             aria-controls="map-phone-sheet-panel"
-            aria-label={full ? "Згорнути панель" : "Розгорнути панель"}
+            aria-label={full ? t("map.collapseSheet") : t("map.expandSheet")}
             onClick={() => {
               if (dragged.current) {
                 dragged.current = false;
@@ -350,14 +353,15 @@ export function PrioritiesPeekActions({
   onReset: () => void;
   onApply: () => void;
 }) {
+  const { t } = useTranslation();
   return (
     <div
       className="map-phone-peek-actions"
       role="group"
-      aria-label="Дії з пріоритетами"
+      aria-label={t("map.priorityActions")}
     >
       <button type="button" className="map-phone-peek-reset" onClick={onReset}>
-        Скинути
+        {t("common.reset")}
       </button>
       <button
         type="button"
@@ -366,7 +370,7 @@ export function PrioritiesPeekActions({
         disabled={!canApply}
         onClick={onApply}
       >
-        Застосувати
+        {t("common.apply")}
       </button>
     </div>
   );
@@ -383,11 +387,12 @@ export function ComparisonPeekActions({
   onClear: () => void;
   onToggle: () => void;
 }) {
+  const { t } = useTranslation();
   return (
     <div
       className="map-phone-peek-actions"
       role="group"
-      aria-label="Дії з порівнянням"
+      aria-label={t("map.comparisonActions")}
     >
       {count > 0 ? (
         <button
@@ -395,7 +400,7 @@ export function ComparisonPeekActions({
           className="map-phone-peek-reset"
           onClick={onClear}
         >
-          Очистити
+          {t("common.clear")}
         </button>
       ) : null}
       <button
@@ -406,7 +411,7 @@ export function ComparisonPeekActions({
         aria-expanded={open}
         onClick={onToggle}
       >
-        {open ? "Згорнути" : "Порівняти"}
+        {open ? t("common.collapse") : t("common.compare")}
       </button>
     </div>
   );

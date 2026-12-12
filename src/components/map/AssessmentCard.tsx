@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, type ReactNode } from "react";
+import { useTranslation } from "react-i18next";
 import { ArrowPathIcon, ChatBubbleLeftRightIcon, CheckIcon, ChevronDownIcon, CursorArrowRaysIcon, ExclamationTriangleIcon, SparklesIcon, XMarkIcon } from "@heroicons/react/24/outline";
 import { categoryLabels, type CategoryRating } from "../../lib/hexagonAssessment";
 import { Skeleton } from "../ui/skeleton";
@@ -45,6 +46,7 @@ export function AssessmentCard({
   setChatHost,
 }: AssessmentCardProps)
 {
+  const { t } = useTranslation();
   const cardRef = useRef<HTMLElement>(null);
   const restingSize = useRef<DOMRect | null>(null);
   const resizeAnimation = useRef<Animation | null>(null);
@@ -113,20 +115,18 @@ export function AssessmentCard({
   const visibleScore = ratingsFailed ? "--" : assessmentData?.overall_rating ?? "--";
   const overview = !chatOpen && !selectedHexId;
   const showRatingsError = Boolean(!chatOpen && selectedHexId && ratingsFailed && retryRatings);
-  const title = chatOpen
-    ? "Помічник Окіл"
-    : "Оцінка гексагону";
+  const title = chatOpen ? t("map.assistantTitle") : t("map.hexScore");
   const askButton = (
     <button
       type="button"
       className={`assessment-ask assessment-ask-inline${isHexAttached ? " is-attached" : ""}`}
-      aria-label={isHexAttached ? "Гексагон додано" : undefined}
+      aria-label={isHexAttached ? t("map.attached") : undefined}
       disabled={isHexAttached || showAssessmentSkeleton || ratingsFailed || !assessmentData}
       onClick={() => setChatOpen(true)}
     >
       <span className="assessment-ask-state" key={isHexAttached ? "attached" : "ask"}>
         {isHexAttached ? <CheckIcon aria-hidden="true" /> : <ChatBubbleLeftRightIcon aria-hidden="true" />}
-        {isHexAttached ? "Додано" : "Додати в чат"}
+        {isHexAttached ? t("map.added") : t("map.addToChat")}
       </span>
     </button>
   );
@@ -148,7 +148,7 @@ export function AssessmentCard({
           {(!overview || dismissibleOverview) && (
             <button
               type="button"
-              aria-label={chatOpen ? "Закрити чат" : "Закрити оцінки"}
+              aria-label={chatOpen ? t("map.closeChat") : t("map.closeScores")}
               onClick={onClose}
             >
               <XMarkIcon aria-hidden="true" />
@@ -158,14 +158,14 @@ export function AssessmentCard({
         {overview && (
           <p className="assessment-overview-copy">
             <CursorArrowRaysIcon className="assessment-overview-hint" aria-hidden="true" />
-            Оберіть гексагон на карті, щоб побачити його індекс комфорту.
+            {t("map.pickHex")}
           </p>
         )}
         <div className="assessment-summary" hidden={!selectedHexId}>
           {selectedHexId ? (
             <>
               {showAssessmentSkeleton && !ratingsFailed ? (
-                <div key={selectedHexId} className="assessment-score-skeleton" role="status" aria-label="Завантаження оцінки">
+                <div key={selectedHexId} className="assessment-score-skeleton" role="status" aria-label={t("map.loadingScore")}>
                   <Skeleton className="assessment-placeholder assessment-placeholder-number" aria-hidden="true" />
                   <div className="assessment-placeholder-caption" aria-hidden="true">
                     <Skeleton className="assessment-placeholder" />
@@ -179,8 +179,8 @@ export function AssessmentCard({
                     {visibleScore}
                   </div>
                   <div className="inline-text">
-                    Індекс комфорту
-                    <br />зі 100
+                    {t("map.comfortIndex")}
+                    <br />{t("map.outOf100")}
                   </div>
                 </div>
               )}
@@ -189,7 +189,7 @@ export function AssessmentCard({
                   <Tooltip>
                     <TooltipTrigger render={askButton} />
                     <TooltipContent sideOffset={8} className="assessment-context-tooltip">
-                      Додає цей гексагон до контексту розмови
+                      {t("map.addContextHint")}
                     </TooltipContent>
                   </Tooltip>
                 </TooltipProvider>
@@ -201,7 +201,7 @@ export function AssessmentCard({
           <div id="assessment-category-content" className="assessment-content" data-expanded={assessmentExpanded}>
             <div className="assessment-category-scroll" inert={!assessmentExpanded} aria-hidden={!assessmentExpanded}>
               {showAssessmentSkeleton && !ratingsFailed ? (
-                <div key={selectedHexId} className="assessment-categories-skeleton" role="status" aria-label="Завантаження категорій">
+                <div key={selectedHexId} className="assessment-categories-skeleton" role="status" aria-label={t("map.loadingCategories")}>
                   {categoryLabels.map(([key]) => (
                     <div key={key} className="assessment-category-skeleton" aria-hidden="true">
                       <div className="assessment-category-skeleton-heading">
@@ -220,13 +220,13 @@ export function AssessmentCard({
           <button
             type="button"
             className="assessment-details-toggle"
-            aria-label="Категорії"
+            aria-label={t("map.categories")}
             aria-controls="assessment-category-content"
             aria-expanded={assessmentExpanded}
             disabled={ratingsFailed}
             onClick={() => setAssessmentExpanded(!assessmentExpanded)}
           >
-            <span>{assessmentExpanded ? "Згорнути категорії" : "Показати категорії"}</span>
+            <span>{assessmentExpanded ? t("map.hideCategories") : t("map.showCategories")}</span>
             <ChevronDownIcon aria-hidden="true" />
           </button>
         )}
@@ -240,11 +240,11 @@ export function AssessmentCard({
         <div className="map-data-status">
           <div className="map-data-heading">
             <ExclamationTriangleIcon aria-hidden="true" />
-            <p role="alert">Не вдалося завантажити оцінки.</p>
+            <p role="alert">{t("map.scoresFailed")}</p>
           </div>
           <button type="button" className="map-data-retry" onClick={retryRatings}>
             <ArrowPathIcon aria-hidden="true" />
-            Спробувати знову
+            {t("map.tryAgain")}
           </button>
         </div>
       )}

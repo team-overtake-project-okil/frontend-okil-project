@@ -5,6 +5,7 @@ import {
 } from "@heroicons/react/24/outline";
 // Панель над картою: пошук адреси, пріоритети, маршрути і розгортання
 import { useEffect, useRef, useState, type Ref } from "react";
+import { useTranslation } from "react-i18next";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import BusIcon from "../../icons/bus";
 import CompareHexagonsIcon from "../../icons/compare-hexagons";
@@ -65,6 +66,7 @@ export function MapToolbar({
   toggleRef,
   expandRef,
 }: MapToolbarProps) {
+  const { t } = useTranslation();
   const [toolsOpen, setToolsOpen] = useState(false);
   const reduceMotion = useReducedMotion();
   const toolsRef = useRef<HTMLDivElement>(null);
@@ -101,11 +103,7 @@ export function MapToolbar({
             aria-expanded={toolsOpen}
             aria-haspopup="menu"
             aria-controls="map-tools-menu"
-            aria-label={
-              dirty
-                ? "Інструменти мапи, є незастосовані зміни"
-                : "Інструменти мапи"
-            }
+            aria-label={dirty ? t("map.toolsDirty") : t("map.tools")}
             data-dirty={dirty ? "true" : undefined}
             onClick={() => setToolsOpen((open) => !open)}
           >
@@ -148,7 +146,7 @@ export function MapToolbar({
                   }}
                 >
                   <SparklesIcon aria-hidden="true" />
-                  Оцінка гексагону
+                  {t("map.hexScore")}
                 </button>
                 <button
                   type="button"
@@ -161,7 +159,7 @@ export function MapToolbar({
                   }}
                 >
                   <SlidersHorizontal aria-hidden="true" />
-                  Пріоритети{dirty ? " •" : ""}
+                  {t("map.priorities")}{dirty ? " •" : ""}
                 </button>
                 <button
                   type="button"
@@ -175,7 +173,7 @@ export function MapToolbar({
                   }}
                 >
                   <CompareHexagonsIcon aria-hidden="true" />
-                  Порівняти
+                  {t("common.compare")}
                 </button>
                 <button
                   type="button"
@@ -188,7 +186,7 @@ export function MapToolbar({
                   }}
                 >
                   <ChatBubbleLeftRightIcon aria-hidden="true" />
-                  Помічник Okil
+                  {t("map.assistant")}
                 </button>
               </motion.div>
             )}
@@ -205,11 +203,11 @@ export function MapToolbar({
         >
           <SlidersHorizontal aria-hidden="true" />
           <span className="priorities-label">
-            Пріоритети
+            {t("map.priorities")}
             <span
               className={`priorities-mark ${dirty ? "is-on" : ""}`}
               aria-hidden={dirty ? undefined : true}
-              aria-label={dirty ? "Є незастосовані зміни" : undefined}
+              aria-label={dirty ? t("map.unsaved") : undefined}
             >
               <span>
                 <span className="priorities-mark-dot">•</span>
@@ -228,7 +226,7 @@ export function MapToolbar({
             onClick={onToggleChat}
           >
             <ChatBubbleLeftRightIcon aria-hidden="true" />
-            <span>Помічник Okil</span>
+            <span>{t("map.assistant")}</span>
           </button>
           <button
             type="button"
@@ -237,7 +235,7 @@ export function MapToolbar({
             onClick={onToggleComparisonPanel}
           >
             <CompareHexagonsIcon aria-hidden="true" />
-            <span>Порівняти</span>
+            <span>{t("common.compare")}</span>
           </button>
         </>
       )}
@@ -248,19 +246,19 @@ export function MapToolbar({
             checked={routesEnabled}
             onChange={(event) => onRoutesChange(event.target.checked)}
           />{" "}
-          <BusIcon aria-hidden="true" /> Маршрути
+          <BusIcon aria-hidden="true" /> {t("map.routes")}
         </label>
       )}
       <button
         ref={expandRef}
         className={`expand-map-button ml-auto inline-flex min-h-9 shrink-0 items-center justify-center gap-2 rounded-full px-3.5 py-2.5 text-xs font-semibold max-[420px]:gap-1.5 max-[420px]:px-3 max-[420px]:text-[11px] [&_svg]:size-3.5 [&_svg]:shrink-0 ${expanded ? "map-exit bg-primary text-white hover:bg-okil-hover" : "bg-fill text-on-fill hover:bg-fill-hover"}`}
-        aria-label={expanded ? "Повернутися до сторінки" : "Розгорнути"}
-        title={expanded ? "Повернутися до сторінки" : "Розгорнути"}
+        aria-label={expanded ? t("map.backToPage") : t("map.expand")}
+        title={expanded ? t("map.backToPage") : t("map.expand")}
         aria-expanded={expanded}
         onClick={onToggleExpanded}
       >
         {expanded ? <Minimize2 /> : <Expand />}{" "}
-        {!expanded && "Розгорнути"}
+        {!expanded && t("map.expand")}
       </button>
     </div>
   );

@@ -1,4 +1,5 @@
 import {
+  useCallback,
   useEffect,
   useEffectEvent,
   useLayoutEffect,
@@ -21,6 +22,8 @@ import type { ClearChatHistoryControls } from "./ClearChatHistory";
 import { ClearChatHistoryButton } from "./ClearChatHistoryButton";
 import { ChatAnswer } from "./ChatAnswer";
 import { activateHexagonLink, linkedHexagonId } from "../lib/hexagonLink";
+import { useTranslation } from "react-i18next";
+import i18n from "../i18n";
 
 function WandSparklesIcon(props: SVGProps<SVGSVGElement>) {
   return (
@@ -63,6 +66,16 @@ type ChatAssessment = {
 
 const TOKEN_KEY = "okil.chat.token";
 const CHAT_URL = chatWebSocketUrl();
+
+type ChatPhase =
+  | "connecting"
+  | "newSession"
+  | "ready"
+  | "accepted"
+  | "preparing"
+  | "sending"
+  | "disconnected"
+  | "tooLong";
 
 type Turn = {
   requestId: string;
@@ -151,16 +164,17 @@ function turnWithPrompt(turn: Turn, prompt: unknown): Turn {
   return nextPrompt ? { ...next, nextPrompt } : next;
 }
 
-const HEX_CONTEXT_PREFIX = /^Ділянка Львова \(H3: ([^)]+)\)\.([^\r\n]*)\r?\n\r?\n/;
+const HEX_CONTEXT_PREFIX = /^(?:Ділянка Львова|An area of Lviv) \(H3: ([^)]+)\)\.([^\r\n]*)\r?\n\r?\n/;
 
 function ChatQuestion({ question, onHexagonLink }: {
   question: string;
   onHexagonLink?: (id: string) => void;
 }) {
+  const { t } = useTranslation();
   const prefix = HEX_CONTEXT_PREFIX.exec(question);
   const text = prefix ? question.slice(prefix[0].length) : question;
   const href = prefix ? `/?hex=${prefix[1]}#map` : "";
-  const score = prefix && /^ Оцінка комфорту: (\d+(?:\.\d+)?)\/100\./.exec(prefix[2])?.[1];
+  const score = prefix && /(?:Оцінка комфорту|Comfort score): (\d+(?:\.\d+)?)\/100\./.exec(prefix[2])?.[1];
 
   return (
     <div className="chat-message chat-message-user">
@@ -171,7 +185,7 @@ function ChatQuestion({ question, onHexagonLink }: {
           onClick={(event) => activateHexagonLink(event, onHexagonLink)}
         >
           <MapPinIcon aria-hidden="true" />
-          <span>Гексагон: {score}/100</span>
+          <span>{t("chat.hexLink", { score })}</span>
         </a>
       )}
       <div className="text-block chat-message-text">{text.trim() ? text : question}</div>
@@ -272,6 +286,7 @@ export function Chat({
   onHexagonLink?: (id: string) => void;
   renderClearHistory?: (controls: ClearChatHistoryControls) => ReactNode;
 } & ChatAssessment) {
+  const { t } = useTranslation();
   const [attempt, setAttempt] = useState(0);
   const [started, setStarted] = useState(false);
   if (open && !started) setStarted(true);
@@ -310,8 +325,19 @@ export function Chat({
   }, [text, open, host]);
   const [ready, setReady] = useState(false);
   const [waiting, setWaiting] = useState(false);
-  const [status, setStatus] = useState("Підключаємося…");
+  const [phase, setPhase] = useState<ChatPhase>("connecting");
+  const [serverStatus, setServerStatus] = useState<string | null>(null);
   const resetContext = useEffectEvent(() => onContextChange(null));
+  const showPhase = useCallback((next: ChatPhase) => {
+    setServerStatus(null);
+    setPhase(next);
+  }, []);
+  const disconnectAfterClearFailure = useCallback((socket: WebSocket) => {
+    setReady(false);
+    setWaiting(false);
+    showPhase("disconnected");
+    socket.close();
+  }, [showPhase]);
   const assessmentForRetry = useEffectEvent((requestId: string): ChatAssessment => {
     const sent = sentAssessment.current;
     return sent?.requestId === requestId
@@ -353,7 +379,7 @@ export function Chat({
         setWaiting(false);
         setClearing(false);
         setReady(false);
-        setStatus("Створюємо нову сесію…");
+        showPhase("newSession");
         pending.resolve();
         socket.send(JSON.stringify({ type: "session.open" }));
         return;
@@ -389,15 +415,15 @@ export function Chat({
             }
           }
           setReady(true);
-          setStatus("Чат готовий");
+          showPhase("ready");
           break;
 
         case "message.accepted":
-          setStatus("Запит прийнято");
+          showPhase("accepted");
           break;
 
         case "answer.status":
-          setStatus("Готуємо відповідь…");
+          showPhase("preparing");
           break;
 
         case "answer.delta":
@@ -420,7 +446,7 @@ export function Chat({
             ),
           );
           setWaiting(false);
-          setStatus("Чат готовий");
+          showPhase("ready");
           break;
 
         case "error":
@@ -432,7 +458,7 @@ export function Chat({
             setText("");
             resetContext();
             setReady(false);
-            setStatus("Створюємо нову сесію…");
+            showPhase("newSession");
             socket.send(JSON.stringify({ type: "session.open" }));
           } else {
             setTurns((current) =>
@@ -442,7 +468,8 @@ export function Chat({
                   : turn,
               ),
             );
-            setStatus(event.requestId ? "Чат готовий" : event.message);
+            if (event.requestId) showPhase("ready");
+            else setServerStatus(event.message);
           }
           break;
       }
@@ -450,29 +477,22 @@ export function Chat({
 
     socket.onclose = () => {
       clearTimeout(refresh);
-      rejectClear("Зв’язок втрачено. Перепідключися та спробуй ще раз.");
+      rejectClear(i18n.t("chat.lostRetry"));
       setReady(false);
       setWaiting(false);
-      setStatus("Зв’язок втрачено. Спробуй підключитися знову.");
+      showPhase("disconnected");
     };
 
     return () => {
       clearTimeout(refresh);
-      rejectClear("Чат відключено. Спробуй ще раз після підключення.");
+      rejectClear(i18n.t("chat.closed"));
       socket.onopen = null;
       socket.onmessage = null;
       socket.onclose = null;
       socketRef.current = null;
       socket.close();
     };
-  }, [attempt, started]);
-
-  function disconnectAfterClearFailure(socket: WebSocket) {
-    setReady(false);
-    setWaiting(false);
-    setStatus("Зв’язок втрачено. Спробуй підключитися знову.");
-    socket.close();
-  }
+  }, [attempt, started, disconnectAfterClearFailure, showPhase]);
 
   function rejectClear(message: string) {
     const pending = clearRef.current;
@@ -492,14 +512,14 @@ export function Chat({
       clearRef.current ||
       socket?.readyState !== WebSocket.OPEN
     ) {
-      return Promise.reject(new Error("Чат ще не готовий до очищення."));
+      return Promise.reject(new Error(i18n.t("chat.notReady")));
     }
     const requestId = crypto.randomUUID();
     setClearing(true);
     return new Promise<void>((resolve, reject) => {
       const timer = setTimeout(() => {
         rejectClear(
-          "Немає підтвердження очищення. Перепідключися та спробуй ще раз.",
+          i18n.t("chat.clearUnconfirmed"),
         );
         disconnectAfterClearFailure(socket);
       }, 10_000);
@@ -509,7 +529,7 @@ export function Chat({
           JSON.stringify({ type: "session.clear", requestId, sessionToken }),
         );
       } catch {
-        rejectClear("Не вдалося надіслати запит очищення. Спробуй ще раз.");
+        rejectClear(i18n.t("chat.clearSendFailed"));
         disconnectAfterClearFailure(socket);
       }
     });
@@ -541,7 +561,7 @@ export function Chat({
   function reconnect() {
     setReady(false);
     setWaiting(false);
-    setStatus("Підключаємося…");
+    showPhase("connecting");
     setAttempt((value) => value + 1);
   }
 
@@ -567,13 +587,17 @@ export function Chat({
 
     const requestId = crypto.randomUUID();
     const contextText = context
-      ? `Ділянка Львова (H3: ${context.id}). Оцінка комфорту: ${context.score}/100. Категорії: ${context.categories.map((item) => `${item.title}: ${item.score}/100`).join("; ")}.\n\n`
+      ? i18n.t("chat.context", {
+          id: context.id,
+          score: context.score,
+          categories: context.categories
+            .map((item) => `${item.title}: ${item.score}/100`)
+            .join("; "),
+        })
       : "";
     const message = contextText + question;
     if (message.length > 4000) {
-      setStatus(
-        "Запитання разом із даними ділянки перевищує 4000 символів. Скороти текст.",
-      );
+      showPhase("tooLong");
       return;
     }
     const settings = { assessmentWeights, appliedAnchors };
@@ -583,7 +607,7 @@ export function Chat({
     setTurns((current) => [...current, { requestId, question: message, live: true }]);
     setText("");
     setWaiting(true);
-    setStatus("Надсилаємо…");
+    showPhase("sending");
   }
 
   const followUp =
@@ -598,23 +622,36 @@ export function Chat({
   if (followUp && followUp !== displayedFollowUp) {
     setDisplayedFollowUp(followUp);
   }
-  const disconnected = !ready && !waiting && status.startsWith("Зв’язок");
+  const disconnected = phase === "disconnected";
   const showError =
     Boolean(CHAT_URL) &&
-    ![
-      "Підключаємося…",
-      "Чат готовий",
-      "Запит прийнято",
-      "Готуємо відповідь…",
-      "Створюємо нову сесію…",
-      "Надсилаємо…",
-    ].includes(status);
+    (serverStatus !== null || phase === "disconnected" || phase === "tooLong");
+  const notice =
+    serverStatus ??
+    (phase === "disconnected"
+      ? t("chat.lost")
+      : phase === "tooLong"
+        ? t("chat.tooLong")
+        : phase === "connecting"
+          ? t("chat.phase.connecting")
+          : phase === "newSession"
+            ? t("chat.phase.newSession")
+            : phase === "ready"
+              ? t("chat.phase.ready")
+              : phase === "accepted"
+                ? t("chat.phase.accepted")
+                : phase === "preparing"
+                  ? t("chat.phase.preparing")
+                  : t("chat.phase.sending"));
+  const suggestionKeys = context
+    ? (["chat.suggest.impact", "chat.suggest.weak", "chat.suggest.balance"] as const)
+    : (["chat.suggest.choose", "chat.suggest.scores"] as const);
   const panel = (
     <div
       id="okil-chat"
       className="chat-panel"
       role="region"
-      aria-label="Чат із помічником"
+      aria-label={t("chat.region")}
       hidden={!open}
       onKeyDown={(event) => {
         if (event.key === "Escape") {
@@ -626,10 +663,10 @@ export function Chat({
       <div className={showError ? "chat-connection" : "sr-only"}>
         <div className="chat-connection-body">
           <div className="chat-connection-notice">
-            <span role="status">{disconnected ? "Зв'язок втрачено." : CHAT_URL ? status : ""}</span>
+            <span role="status">{disconnected ? t("chat.lost") : CHAT_URL ? notice : ""}</span>
             {disconnected && (
               <button type="button" onClick={reconnect} className="chat-reconnect">
-                <ArrowPathIcon aria-hidden="true" /> Повторити спробу
+                <ArrowPathIcon aria-hidden="true" /> {t("chat.retryConnection")}
               </button>
             )}
           </div>
@@ -650,7 +687,7 @@ export function Chat({
           ref={messagesRef}
           className="chat-messages"
           role="log"
-          aria-label="Історія розмови"
+          aria-label={t("chat.history")}
           aria-live="polite"
           aria-relevant="additions text"
         >
@@ -660,38 +697,26 @@ export function Chat({
                 <span className="chat-ai-icon">
                   <SparklesIcon aria-hidden="true" />
                 </span>
-                <span>AI-помічник Окіл</span>
+                <span>{t("chat.welcomeMark")}</span>
               </div>
               <div role="heading" aria-level={3} className="chat-welcome-title">
-                Запитай про місто
+                {t("chat.welcomeTitle")}
               </div>
               <div className="text-block chat-welcome-text">
-                {context
-                  ? "Запитай про оцінки й особливості прикріпленої ділянки."
-                  : "Про райони, транспорт і місця поруч. Для запитання про ділянку скористайся кнопкою «Запитати про цю ділянку»."}
+                {context ? t("chat.welcomeWithHex") : t("chat.welcomeWithout")}
               </div>
-              <div className="chat-suggestions" aria-label="Приклади запитань">
-                {(context
-                  ? [
-                      "Що найбільше впливає на цю оцінку?",
-                      "Які слабкі сторони цієї ділянки?",
-                      "Наскільки збалансовані оцінки категорій?",
-                    ]
-                  : [
-                      "Як обрати ділянку для життя?",
-                      "Що означають оцінки категорій?",
-                    ]
-                ).map((question) => (
+              <div className="chat-suggestions" aria-label={t("chat.suggestions")}>
+                {suggestionKeys.map((question) => (
                   <button
                     key={question}
                     type="button"
                     disabled={!ready || waiting || clearing}
                     onClick={() => {
-                      submitQuestion(question);
+                      submitQuestion(t(question));
                       inputRef.current?.focus();
                     }}
                   >
-                    {question}
+                    {t(question)}
                   </button>
                 ))}
               </div>
@@ -711,7 +736,7 @@ export function Chat({
               )}
               {(turn.answer !== undefined || turn.partial !== undefined) && (
                 <div className="chat-message chat-message-assistant">
-                  <span className="chat-author">Помічник Окіл</span>
+                  <span className="chat-author">{t("chat.author")}</span>
                   <div className="text-block chat-message-text">
               {turn.answer !== undefined ? (
                 <ChatAnswer content={turn.answer} onHexagonLink={onHexagonLink} />
@@ -734,7 +759,7 @@ export function Chat({
               <span />
               <span />
               <span />
-              <span className="chat-typing-label">Звіряємо дані проєкту…</span>
+              <span className="chat-typing-label">{t("chat.checking")}</span>
             </div>
           )}
         </div>
@@ -756,25 +781,25 @@ export function Chat({
               <div className="chat-context">
                 <div>
                   <span className="chat-context-title">
-                    Про цей гексагон: {displayedContext.score}/100
+                    {t("chat.aboutHex", { score: displayedContext.score })}
                   </span>
                   <span className="chat-context-id">{displayedContext.id}</span>
                 </div>
                 <button
                   type="button"
                   disabled={!context}
-                  aria-label="Прибрати ділянку з контексту"
+                  aria-label={t("chat.removeContext")}
                   onClick={() => onContextChange(null)}
                 >
                   ✕
                 </button>
                 {displayedContext.id !== selectedContext?.id && (
                   <span className="chat-context-note">
-                    Контекст цього запитання збережено
+                    {t("chat.contextKept")}
                   </span>
                 )}
                 <div className="text-block chat-context-hint">
-                  Дані цієї ділянки буде додано до запитання.
+                  {t("chat.contextHint")}
                 </div>
               </div>
             )}
@@ -783,9 +808,9 @@ export function Chat({
         <div className="chat-input-row">
           <textarea
             id="chat-question"
-            aria-label="Твоє запитання"
+            aria-label={t("chat.question")}
             ref={inputRef}
-            placeholder="Напиши запитання…"
+            placeholder={t("chat.placeholder")}
             rows={1}
             value={text}
             maxLength={4000}
@@ -807,7 +832,7 @@ export function Chat({
           <button
             type="submit"
             className="chat-send disabled:cursor-default!"
-            aria-label="Надіслати запитання"
+            aria-label={t("chat.send")}
             disabled={!ready || waiting || clearing || !text.trim()}
           >
             <PaperAirplaneIcon aria-hidden="true" />
@@ -829,7 +854,7 @@ export function Chat({
                 <button
                   type="button"
                   disabled={!followUp}
-                  aria-label={`Надіслати підказку: ${displayedFollowUp}`}
+                  aria-label={t("chat.sendHint", { hint: displayedFollowUp })}
                   onClick={() => {
                     if (!followUp) return;
                     submitQuestion(followUp);

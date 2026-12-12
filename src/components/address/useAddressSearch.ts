@@ -34,8 +34,8 @@ export function useAddressSearch({
   const [isOpen, setIsOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [isConfirming, setIsConfirming] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [validation, setValidation] = useState<string | null>(null);
+  const [error, setError] = useState<"failed" | null>(null);
+  const [validation, setValidation] = useState<"house" | null>(null);
   const [addressInvalid, setAddressInvalid] = useState(false);
   const [activeKey, setActiveKey] = useState<string | null>(null);
   const activeIndex = activeKey === null ? -1 : suggestions.findIndex((item) => addressKey(item) === activeKey);
@@ -145,7 +145,7 @@ export function useAddressSearch({
       setAddressInvalid(results.length === 0);
     } catch {
       if (!active.signal.aborted)
-        setError("Не вдалося виконати пошук. Спробуйте ще раз.");
+        setError("failed");
     } finally {
       if (controller.current === active) {
         pendingQuery.current = null;
@@ -209,7 +209,7 @@ export function useAddressSearch({
     }
     inputRef.current?.focus();
     if (!hasHouse) {
-      setValidation("Додайте номер будинку, щоб знайти точну адресу");
+      setValidation("house");
       inputRef.current?.focus();
       return;
     }

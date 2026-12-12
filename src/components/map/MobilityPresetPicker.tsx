@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import {
   AcademicCapIcon,
@@ -9,6 +10,7 @@ import {
   XMarkIcon,
 } from "@heroicons/react/24/outline";
 import { mobilityPresets } from "../../lib/mobilityPresets";
+import { presetDescription, presetPointLabel, presetTitle } from "../../i18n/places";
 import { useAnimatedDialog } from "../../lib/useAnimatedDialog";
 
 interface MobilityPresetPickerProps {
@@ -24,6 +26,7 @@ export function MobilityPresetPicker({
   onSelect,
   onClose,
 }: MobilityPresetPickerProps) {
+  const { t } = useTranslation();
   const { dialogRef, closeDialog } = useAnimatedDialog(true);
   const [choice, setChoice] = useState(selectedPresetId);
   const reducedMotion = useReducedMotion();
@@ -55,13 +58,13 @@ export function MobilityPresetPicker({
     >
       <div className="anchor-editor-heading">
         <div>
-          <h3 id="preset-picker-title">Куди ви найчастіше їздите?</h3>
-          <p>Оберіть стартовий набір або додайте свої місця.</p>
+          <h3 id="preset-picker-title">{t("map.presetQuestion")}</h3>
+          <p>{t("map.presetLead")}</p>
         </div>
         <button
           type="button"
           className="anchor-icon"
-          aria-label="Закрити вибір набору"
+          aria-label={t("map.closePreset")}
           onClick={() => closeDialog(onClose)}
         >
           <XMarkIcon />
@@ -71,7 +74,7 @@ export function MobilityPresetPicker({
         <div
           className="anchor-preset-options"
           role="group"
-          aria-label="Набори місць"
+          aria-label={t("map.placeSets")}
         >
           {mobilityPresets.map((item) => {
             const Icon =
@@ -90,8 +93,8 @@ export function MobilityPresetPicker({
               >
                 <Icon className="anchor-preset-symbol" aria-hidden="true" />
                 <span>
-                  <strong>{item.title}</strong>
-                  <small>{item.description}</small>
+                  <strong>{presetTitle(t, item.id)}</strong>
+                  <small>{presetDescription(t, item.id)}</small>
                 </span>
                 <CheckIcon className="anchor-preset-check" aria-hidden="true" />
               </button>
@@ -108,11 +111,9 @@ export function MobilityPresetPicker({
               aria-hidden="true"
             />
             <span>
-              <strong>Власний вибір</strong>
+              <strong>{t("presets.custom.title")}</strong>
               <small>
-                {hasPlaces
-                  ? "Залиште поточні точки та налаштуйте під себе"
-                  : "Дім, робота та інші важливі для вас місця"}
+                {hasPlaces ? t("map.keepPlaces") : t("map.ownPlaces")}
               </small>
             </span>
             <CheckIcon className="anchor-preset-check" aria-hidden="true" />
@@ -129,7 +130,7 @@ export function MobilityPresetPicker({
               transition={{ duration: reducedMotion ? 0 : 0.24, ease: [0.22, 0.82, 0.24, 1] }}
             >
               <div className="anchor-preset-preview">
-                <h4>Місця в наборі · {preset.points.length}</h4>
+                <h4>{t("map.placesInSet", { count: preset.points.length })}</h4>
                 <ul>
                   {preset.points.map((point, index) => (
                     <motion.li
@@ -138,7 +139,7 @@ export function MobilityPresetPicker({
                       animate={{ opacity: 1, y: 0 }}
                       transition={{ duration: reducedMotion ? 0 : 0.16, delay: reducedMotion ? 0 : index * 0.035 }}
                     >
-                      <strong>{point.label}</strong>
+                      <strong>{presetPointLabel(t, preset.id, point.id, point.label)}</strong>
                       <span>{point.address}</span>
                     </motion.li>
                   ))}
@@ -148,9 +149,7 @@ export function MobilityPresetPicker({
           )}
         </AnimatePresence>
         <p className="anchor-preset-help">
-          {hasPlaces && preset
-            ? "Цей набір замінить поточні точки. Після вибору їх можна змінити."
-            : "Кожну точку можна змінити чи видалити, а також додати свої."}
+          {hasPlaces && preset ? t("map.replaceSet") : t("map.editSet")}
         </p>
       </div>
       <div className="anchor-editor-actions">
@@ -159,7 +158,7 @@ export function MobilityPresetPicker({
           className="secondary-button"
           onClick={() => closeDialog(onClose)}
         >
-          Назад
+          {t("common.back")}
         </button>
         <button
           type="button"
@@ -169,7 +168,7 @@ export function MobilityPresetPicker({
             if (choice) closeDialog(() => onSelect(choice));
           }}
         >
-          {choice === "custom" ? "Налаштувати місця" : "Використати набір"}
+          {choice === "custom" ? t("map.customize") : t("map.useSet")}
         </button>
       </div>
     </dialog>
