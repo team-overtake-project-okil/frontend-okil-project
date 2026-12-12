@@ -20,6 +20,7 @@ export const en: DeepString<Messages> = {
     add: "Add",
     language: "Choose language",
     theme: "Switch theme",
+    notifications: "Notifications",
   },
   nav: {
     home: "Back to top",
@@ -227,6 +228,7 @@ export const en: DeepString<Messages> = {
       security: "Always included",
     },
     explain: "Explanation: {{title}}",
+    explanationsUnavailable: "Explanations aren’t available in English yet",
     noData: "No data",
     off: "Off",
     noExplanation: "There’s no explanation for this yet.",

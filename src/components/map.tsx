@@ -32,6 +32,7 @@ import {
 } from "./map/MobileMapSheet";
 import { useMatchMedia } from "../lib/useMatchMedia";
 import { categoryName, comparisonLetter } from "../i18n/labels";
+import { Toaster } from "./ui/toast";
 import { displayPlaceLabel } from "../i18n/places";
 import "./map/MapTypography.scss";
 
@@ -114,7 +115,9 @@ export const Map = ({
   const { sectionRef, expandRef, panelRef, toggleRef } = workspace.refs;
   const comparing = comparisonActive && workspace.comparisonOpen;
   const queryClient = useQueryClient();
-  const ratings = useMapRatings(comparisonActive ? null : workspace.selectedHexId);
+  const ratings = useMapRatings(
+    comparisonActive ? null : workspace.selectedHexId,
+  );
   const comparison = useQuery(
     hexagonComparisonOptions(
       workspace.comparisonIds,
@@ -137,10 +140,13 @@ export const Map = ({
       ratings.appliedAnchors,
     ),
     retry: false,
-    staleTime: (query) => query.state.data?.routes?.features.length ? Infinity : 0,
+    staleTime: (query) =>
+      query.state.data?.routes?.features.length ? Infinity : 0,
   });
   const selectedComparisonRoutes = comparisonRoutes.data?.routes;
-  const hasComparisonRoutes = Boolean(selectedComparisonRoutes?.features.length);
+  const hasComparisonRoutes = Boolean(
+    selectedComparisonRoutes?.features.length,
+  );
   const routePending = !hasComparisonRoutes && comparisonRoutes.isFetching;
   const clearComparison = () => {
     setRouteOriginId(null);
@@ -151,20 +157,36 @@ export const Map = ({
     setComparisonActive(false);
   };
   const rawAssessmentRoutes = comparing
-    ? selectedComparisonRoutes ?? null
-    : !comparisonActive && ratings.personalRoutesEnabled && ratings.appliedRoutesEnabled
-      ? ratings.assessmentData?.routes ?? null
+    ? (selectedComparisonRoutes ?? null)
+    : !comparisonActive &&
+        ratings.personalRoutesEnabled &&
+        ratings.appliedRoutesEnabled
+      ? (ratings.assessmentData?.routes ?? null)
       : null;
-  const assessmentRoutes = useMemo(() => styleDestinationRoutes(rawAssessmentRoutes), [rawAssessmentRoutes]);
-  const routeColors = useMemo(() => anchorRouteColors(assessmentRoutes), [assessmentRoutes]);
-  const [routeFocus, setRouteFocus] = useState<{ routes: typeof assessmentRoutes; index: number } | null>(null);
-  const focusedRouteIndex = routeFocus?.routes === assessmentRoutes ? routeFocus?.index : undefined;
+  const assessmentRoutes = useMemo(
+    () => styleDestinationRoutes(rawAssessmentRoutes),
+    [rawAssessmentRoutes],
+  );
+  const routeColors = useMemo(
+    () => anchorRouteColors(assessmentRoutes),
+    [assessmentRoutes],
+  );
+  const [routeFocus, setRouteFocus] = useState<{
+    routes: typeof assessmentRoutes;
+    index: number;
+  } | null>(null);
+  const focusedRouteIndex =
+    routeFocus?.routes === assessmentRoutes ? routeFocus?.index : undefined;
   const visibleAssessmentRoutes = useMemo(() => {
-    if (!rawAssessmentRoutes || focusedRouteIndex === undefined) return assessmentRoutes;
+    if (!rawAssessmentRoutes || focusedRouteIndex === undefined)
+      return assessmentRoutes;
     const selected = rawAssessmentRoutes.features.filter(
       ({ properties }) => properties.anchor_index === focusedRouteIndex,
     );
-    const sectionKey = ({ route_index, section_index }: (typeof selected)[number]["properties"]) =>
+    const sectionKey = ({
+      route_index,
+      section_index,
+    }: (typeof selected)[number]["properties"]) =>
       `${route_index}:${section_index}`;
     const fullSections = new Set(
       selected
@@ -174,20 +196,33 @@ export const Map = ({
     return styleDestinationRoutes({
       ...rawAssessmentRoutes,
       features: selected
-        .filter(({ properties }) =>
-          properties.line_style === "label_only" || !fullSections.has(sectionKey(properties)),
+        .filter(
+          ({ properties }) =>
+            properties.line_style === "label_only" ||
+            !fullSections.has(sectionKey(properties)),
         )
-        .map((feature) => feature.properties.line_style === "label_only"
-          ? { ...feature, properties: { ...feature.properties, line_style: "solid" } }
-          : feature),
+        .map((feature) =>
+          feature.properties.line_style === "label_only"
+            ? {
+                ...feature,
+                properties: { ...feature.properties, line_style: "solid" },
+              }
+            : feature,
+        ),
     });
   }, [assessmentRoutes, focusedRouteIndex, rawAssessmentRoutes]);
   const anchorPoints = useMemo(() => {
     if (!comparing && !ratings.personalRoutesEnabled) return [];
     const anchors = comparing ? ratings.appliedAnchors : ratings.anchors;
-    const focusedAnchor = focusedRouteIndex === undefined ? undefined : ratings.appliedAnchors[focusedRouteIndex];
+    const focusedAnchor =
+      focusedRouteIndex === undefined
+        ? undefined
+        : ratings.appliedAnchors[focusedRouteIndex];
     const displayedAnchors = focusedAnchor
-      ? [...anchors.filter((anchor) => anchor.id !== focusedAnchor.id), focusedAnchor]
+      ? [
+          ...anchors.filter((anchor) => anchor.id !== focusedAnchor.id),
+          focusedAnchor,
+        ]
       : anchors;
     const withLabel = (anchor: (typeof anchors)[number]) => ({
       ...anchor,
@@ -201,7 +236,11 @@ export const Map = ({
           applied.lat === anchor.lat &&
           applied.lng === anchor.lng,
       );
-      return { ...withLabel(anchor), routeColor: routeColors.get(index), routeIndex: routeColors.has(index) ? index : undefined };
+      return {
+        ...withLabel(anchor),
+        routeColor: routeColors.get(index),
+        routeIndex: routeColors.has(index) ? index : undefined,
+      };
     });
   }, [
     routeColors,
@@ -248,46 +287,81 @@ export const Map = ({
     );
   };
   const mapRatingsFailed = ratings.isHexagonsError && !ratings.isFetching;
-  const assessmentFailed = ratings.isAssessmentError && !ratings.showAssessmentSkeleton;
+  const assessmentFailed =
+    ratings.isAssessmentError && !ratings.showAssessmentSkeleton;
   const ratingsFailed = mapRatingsFailed || assessmentFailed;
-  const mobilityApplied = workspace.expanded && ratings.appliedRoutesEnabled &&
-    (ratings.personalRoutesEnabled || (comparing && currentRouteOriginId !== null));
+  const mobilityApplied =
+    workspace.expanded &&
+    ratings.appliedRoutesEnabled &&
+    (ratings.personalRoutesEnabled ||
+      (comparing && currentRouteOriginId !== null));
   const loadingMapData = ratings.isFetching;
-  const comparisonRatingsFailed = comparing && !comparison.isFetching && (
-    comparison.isError ||
-    (comparison.isSuccess && workspace.comparisonIds.some((id) =>
-      !comparison.data.some((item) => item.h3_id === id),
-    ))
-  );
+  const comparisonRatingsFailed =
+    comparing &&
+    !comparison.isFetching &&
+    (comparison.isError ||
+      (comparison.isSuccess &&
+        workspace.comparisonIds.some(
+          (id) => !comparison.data.some((item) => item.h3_id === id),
+        )));
   const hasMapStatusError = mapRatingsFailed || comparisonRatingsFailed;
-  const destinationPending = routePending || Boolean(
-    mobilityApplied && !comparisonActive && workspace.selectedHexId && ratings.isAssessmentFetching,
-  );
-  const comparisonRouteFailed = comparing && Boolean(currentRouteOriginId) &&
-    !hasComparisonRoutes && !routePending && (comparisonRoutes.isError || comparisonRoutes.isSuccess);
-  const destinationFailed = comparisonRouteFailed || Boolean(
-    mobilityApplied && !comparisonActive && workspace.selectedHexId &&
-    ratings.assessmentData && !ratings.isAssessmentFetching && !ratings.isAssessmentError &&
-    !rawAssessmentRoutes?.features.length,
-  );
-  const destinationStatus: DestinationRouteStatus | undefined = loadingMapData || hasMapStatusError || destinationPending || destinationFailed
-    ? {
-        state: loadingMapData || (!hasMapStatusError && destinationPending) ? "loading" : "error",
-        message: loadingMapData
-          ? mobilityApplied ? t("map.loadingScoresRoutes") : t("map.loadingScores")
-          : hasMapStatusError ? t("map.scoresFailed")
-            : destinationPending ? t("map.loadingPlaceRoutes")
-              : t("map.placeRoutesFailed"),
-        onRetry: () => {
-          if (mapRatingsFailed) void ratings.refetch();
-          if (comparisonRatingsFailed) void comparison.refetch();
-          if (comparisonRouteFailed) void comparisonRoutes.refetch();
-          if ((mapRatingsFailed && assessmentFailed) || (destinationFailed && !comparisonRouteFailed)) {
-            void ratings.refetchAssessment();
-          }
-        },
-      }
-    : undefined;
+  const destinationPending =
+    routePending ||
+    Boolean(
+      mobilityApplied &&
+      !comparisonActive &&
+      workspace.selectedHexId &&
+      ratings.isAssessmentFetching,
+    );
+  const comparisonRouteFailed =
+    comparing &&
+    Boolean(currentRouteOriginId) &&
+    !hasComparisonRoutes &&
+    !routePending &&
+    (comparisonRoutes.isError || comparisonRoutes.isSuccess);
+  const destinationFailed =
+    comparisonRouteFailed ||
+    Boolean(
+      mobilityApplied &&
+      !comparisonActive &&
+      workspace.selectedHexId &&
+      ratings.assessmentData &&
+      !ratings.isAssessmentFetching &&
+      !ratings.isAssessmentError &&
+      !rawAssessmentRoutes?.features.length,
+    );
+  const destinationStatus: DestinationRouteStatus | undefined =
+    loadingMapData ||
+    hasMapStatusError ||
+    destinationPending ||
+    destinationFailed
+      ? {
+          state:
+            loadingMapData || (!hasMapStatusError && destinationPending)
+              ? "loading"
+              : "error",
+          message: loadingMapData
+            ? mobilityApplied
+              ? t("map.loadingScoresRoutes")
+              : t("map.loadingScores")
+            : hasMapStatusError
+              ? t("map.scoresFailed")
+              : destinationPending
+                ? t("map.loadingPlaceRoutes")
+                : t("map.placeRoutesFailed"),
+          onRetry: () => {
+            if (mapRatingsFailed) void ratings.refetch();
+            if (comparisonRatingsFailed) void comparison.refetch();
+            if (comparisonRouteFailed) void comparisonRoutes.refetch();
+            if (
+              (mapRatingsFailed && assessmentFailed) ||
+              (destinationFailed && !comparisonRouteFailed)
+            ) {
+              void ratings.refetchAssessment();
+            }
+          },
+        }
+      : undefined;
   const assessmentExpanded = workspace.assessmentExpanded && !ratingsFailed;
   const sheetFace: MobileSheetFace = !phoneSheet
     ? null
@@ -326,7 +400,9 @@ export const Map = ({
       workspace.setOpenCategory(null);
     }
     workspace.setSelectedHexId(id);
-    setPanelMode((mode) => mode === "chat" ? "chat" : id ? "assessment" : null);
+    setPanelMode((mode) =>
+      mode === "chat" ? "chat" : id ? "assessment" : null,
+    );
   };
   const categoryDetails =
     workspace.selectedHexId &&
@@ -338,7 +414,9 @@ export const Map = ({
             <CategoryScore
               key={key}
               title={categoryName(t, key)}
-              item={ratings.assessmentData?.categories.find((item) => item.category === key)}
+              item={ratings.assessmentData?.categories.find(
+                (item) => item.category === key,
+              )}
               open={
                 workspace.openCategory?.hexId === workspace.selectedHexId &&
                 workspace.openCategory?.category === key
@@ -353,7 +431,7 @@ export const Map = ({
     <div
       ref={sectionRef}
       id="map"
-      className={`map-section mx-auto w-full max-w-360 scroll-mt-17 bg-page px-10 pt-16 pb-18 text-ink max-lg:px-4 ${workspace.expanded ? "map-expanded" : ""} ${phoneSheet ? "map-phone" : ""} ${workspace.panelOpen ? "panel-open" : ""} ${comparing ? "comparison-table-open" : ""}`}
+      className={`map-section bg-page text-ink mx-auto w-full max-w-360 scroll-mt-17 px-10 pt-16 pb-18 max-lg:px-4 ${workspace.expanded ? "map-expanded" : ""} ${phoneSheet ? "map-phone" : ""} ${workspace.panelOpen ? "panel-open" : ""} ${comparing ? "comparison-table-open" : ""}`}
       role={workspace.expanded ? "dialog" : undefined}
       aria-modal={workspace.expanded ? true : undefined}
       aria-labelledby="map-heading"
@@ -371,21 +449,26 @@ export const Map = ({
       />
       <div className="map-heading flex items-end justify-between gap-5 pb-4 max-lg:flex-col max-lg:items-start max-lg:gap-2 max-lg:pb-3.5">
         <div className="min-w-0">
-          <div className="text-block eyebrow text-[10px] font-[650] tracking-[0.12em] text-[#7b877e] uppercase">{t("map.exploreEyebrow")}</div>
+          <div className="text-block eyebrow text-[10px] font-[650] tracking-[0.12em] text-[#7b877e] uppercase">
+            {t("map.exploreEyebrow")}
+          </div>
           <div
             role="heading"
             aria-level={2}
-            className="heading-2 pt-2 text-[clamp(24px,2.2vw,34px)] leading-[1.12] font-[750] tracking-[-1px] text-ink"
+            className="heading-2 text-ink pt-2 text-[clamp(24px,2.2vw,34px)] leading-[1.12] font-[750] tracking-[-1px]"
             id="map-heading"
           >
             {t("map.exploreTitle")}
           </div>
         </div>
-        <div className="text-block max-w-90 text-[13px] leading-relaxed text-muted-ink max-lg:max-w-xl max-lg:text-xs max-lg:leading-snug">
+        <div className="text-block text-muted-ink max-w-90 text-[13px] leading-relaxed max-lg:max-w-xl max-lg:text-xs max-lg:leading-snug">
           {t("map.exploreLead")}
         </div>
       </div>
-      <div ref={workspaceRef} className="map-workspace relative isolate h-115 min-h-75 overflow-hidden rounded-3xl border border-line bg-map-canvas shadow-[0_18px_55px_#34463a0b] max-lg:h-105 max-lg:min-h-70 max-lg:rounded-[20px]">
+      <div
+        ref={workspaceRef}
+        className="map-workspace border-line bg-map-canvas relative isolate h-115 min-h-75 overflow-hidden rounded-3xl border shadow-[0_18px_55px_#34463a0b] max-lg:h-105 max-lg:min-h-70 max-lg:rounded-[20px]"
+      >
         <MapToolbar
           chatOpen={chatOpen}
           assessmentOpen={
@@ -432,7 +515,10 @@ export const Map = ({
           toggleRef={toggleRef}
           expandRef={expandRef}
         />
-        <div className="map-canvas h-full w-full" aria-busy={ratings.isFetching}>
+        <div
+          className="map-canvas h-full w-full"
+          aria-busy={ratings.isFetching}
+        >
           <MapboxMap
             hexagonFocus={hexagonFocus}
             hexagons={ratings.hexagonsData}
@@ -449,21 +535,29 @@ export const Map = ({
             }
             comparisonActionLabel={
               workspace.atComparisonLimit
-                ? t("map.addInstead", { letter: comparisonLetter(t, comparisonLabels.length - 1) })
+                ? t("map.addInstead", {
+                    letter: comparisonLetter(t, comparisonLabels.length - 1),
+                  })
                 : undefined
             }
             clearSelectionKey={clearSelectionKey}
             searchedLocation={searchedLocation}
             heroMapArrival={heroMapArrival}
             selectedHexId={workspace.selectedHexId}
-            assessmentRoutes={workspace.expanded ? visibleAssessmentRoutes : null}
+            assessmentRoutes={
+              workspace.expanded ? visibleAssessmentRoutes : null
+            }
             destinationStatus={destinationStatus}
             focusedRouteIndex={focusedRouteIndex}
-            onRouteFocusChange={(index) => setRouteFocus((current) =>
-              index === null || (current?.routes === assessmentRoutes && current?.index === index)
-                ? null
-                : { routes: assessmentRoutes, index },
-            )}
+            onRouteFocusChange={(index) =>
+              setRouteFocus((current) =>
+                index === null ||
+                (current?.routes === assessmentRoutes &&
+                  current?.index === index)
+                  ? null
+                  : { routes: assessmentRoutes, index },
+              )
+            }
             anchorPoints={workspace.expanded ? anchorPoints : undefined}
             onAnchorPick={
               pickingAnchor !== null
@@ -486,15 +580,26 @@ export const Map = ({
                 : null
             }
             onHexSelect={(id) => {
-              if (workspace.expanded && id && !comparisonActive && ratings.dirty && ratings.canApply) {
-                if (!workspace.panelOpen || workspace.panelStop) workspace.onTogglePanel();
+              if (
+                workspace.expanded &&
+                id &&
+                !comparisonActive &&
+                ratings.dirty &&
+                ratings.canApply
+              ) {
+                if (!workspace.panelOpen || workspace.panelStop)
+                  workspace.onTogglePanel();
                 setApplyReminder((current) => current + 1);
               }
               selectHex(id);
             }}
-            onStopInPanel={workspace.expanded ? workspace.takeStopInPanel : undefined}
+            onStopInPanel={
+              workspace.expanded ? workspace.takeStopInPanel : undefined
+            }
             onStopPanelDismiss={workspace.clearStopPanel}
-            routesEnabled={workspace.expanded && !comparisonActive && workspace.routesEnabled}
+            routesEnabled={
+              workspace.expanded && !comparisonActive && workspace.routesEnabled
+            }
           />
           <AnimatePresence>
             {isPhone && !workspace.expanded && workspace.selectedHexId && (
@@ -505,14 +610,23 @@ export const Map = ({
                 onClick={expandMap}
                 initial={{ opacity: 0, y: reduceMotion ? 0 : 8 }}
                 animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: reduceMotion ? 0 : 8, pointerEvents: "none" }}
-                transition={{ duration: reduceMotion ? 0 : 0.2, ease: "easeOut" }}
+                exit={{
+                  opacity: 0,
+                  y: reduceMotion ? 0 : 8,
+                  pointerEvents: "none",
+                }}
+                transition={{
+                  duration: reduceMotion ? 0 : 0.2,
+                  ease: "easeOut",
+                }}
               >
                 <span className="map-rating-hint-heading">
                   <Expand aria-hidden="true" />
                   <span>{t("map.hexScore")}</span>
                 </span>
-                <span className="map-rating-hint-copy">{t("map.expandHint")}</span>
+                <span className="map-rating-hint-copy">
+                  {t("map.expandHint")}
+                </span>
               </motion.button>
             )}
             {pickingAnchor !== null && (
@@ -520,8 +634,15 @@ export const Map = ({
                 className="anchor-map-hint"
                 initial={{ opacity: 0, y: reduceMotion ? 0 : 10 }}
                 animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: reduceMotion ? 0 : 10, pointerEvents: "none" }}
-                transition={{ duration: reduceMotion ? 0 : 0.2, ease: "easeOut" }}
+                exit={{
+                  opacity: 0,
+                  y: reduceMotion ? 0 : 10,
+                  pointerEvents: "none",
+                }}
+                transition={{
+                  duration: reduceMotion ? 0 : 0.2,
+                  ease: "easeOut",
+                }}
               >
                 <span className="anchor-map-hint-icon">
                   <MapPinIcon aria-hidden="true" />
@@ -600,15 +721,18 @@ export const Map = ({
               onClose={workspace.closePanel}
               onReset={ratings.handleReset}
               onApply={() => {
-              ratings.handleApply();
-              if (phoneSheet) setApplyToken((token) => token + 1);
-            }}
+                ratings.handleApply();
+                if (phoneSheet) setApplyToken((token) => token + 1);
+              }}
               onStopClose={workspace.clearStopPanel}
             />
           )}
           {showAssessment && (
             <AssessmentCard
-              hidden={comparisonActive || (!workspace.expanded && !workspace.selectedHexId)}
+              hidden={
+                comparisonActive ||
+                (!workspace.expanded && !workspace.selectedHexId)
+              }
               showOverview={workspace.expanded}
               canAsk={workspace.expanded}
               dismissibleOverview={phoneSheet}
@@ -616,65 +740,86 @@ export const Map = ({
               assessmentData={ratings.assessmentData}
               showAssessmentSkeleton={ratings.showAssessmentSkeleton}
               chatOpen={chatOpen}
-              isHexAttached={chatOpen && chatContext?.id === workspace.selectedHexId}
+              isHexAttached={
+                chatOpen && chatContext?.id === workspace.selectedHexId
+              }
               details={categoryDetails}
               assessmentExpanded={assessmentExpanded}
               setChatOpen={setChatOpen}
-              onClose={() => chatOpen ? setChatOpen(false) : selectHex(null)}
+              onClose={() => (chatOpen ? setChatOpen(false) : selectHex(null))}
               ratingsFailed={assessmentFailed}
-              retryRatings={!ratings.isHexagonsError && ratings.hexagonsData.length > 0
-                ? () => void ratings.refetchAssessment()
-                : undefined}
+              retryRatings={
+                !ratings.isHexagonsError && ratings.hexagonsData.length > 0
+                  ? () => void ratings.refetchAssessment()
+                  : undefined
+              }
               setAssessmentExpanded={workspace.setAssessmentExpanded}
               setChatHost={setChatHost}
             />
           )}
-          {workspace.expanded && <AnimatePresence>
-            {showComparison && (
-              <HexagonComparison
-                key="comparison"
-                ids={workspace.comparisonIds}
-                onExit={endComparison}
-                onClear={clearComparison}
-                comparison={comparison}
-                showRouteControls={ratings.appliedAnchors.length > 0}
-                routeOriginId={currentRouteOriginId}
-                onRouteOriginChange={(id) =>
-                  setRouteOriginId((current) => current === id ? null : id)
-                }
-                routePending={routePending}
-                open={workspace.comparisonOpen}
-                onToggle={() => {
-                  setRouteOriginId(null);
-                  workspace.onToggleComparison();
-                }}
-                onRemove={(id) => {
-                  const remaining = workspace.comparisonIds.filter((item) => item !== id);
-                  const data = comparison.data;
-                  if (data && remaining.length >= 2) {
-                    const rows = remaining.flatMap((item) =>
-                      data.filter((row) => row.h3_id === item),
+          {workspace.expanded && (
+            <AnimatePresence>
+              {showComparison && (
+                <HexagonComparison
+                  key="comparison"
+                  ids={workspace.comparisonIds}
+                  onExit={endComparison}
+                  onClear={clearComparison}
+                  comparison={comparison}
+                  showRouteControls={ratings.appliedAnchors.length > 0}
+                  routeOriginId={currentRouteOriginId}
+                  onRouteOriginChange={(id) =>
+                    setRouteOriginId((current) => (current === id ? null : id))
+                  }
+                  routePending={routePending}
+                  open={workspace.comparisonOpen}
+                  onToggle={() => {
+                    setRouteOriginId(null);
+                    workspace.onToggleComparison();
+                  }}
+                  onRemove={(id) => {
+                    const remaining = workspace.comparisonIds.filter(
+                      (item) => item !== id,
                     );
-                    if (rows.length === remaining.length) {
-                      const next = hexagonComparisonOptions(
-                        remaining, ratings.assessmentWeights, ratings.appliedAnchors, true,
+                    const data = comparison.data;
+                    if (data && remaining.length >= 2) {
+                      const rows = remaining.flatMap((item) =>
+                        data.filter((row) => row.h3_id === item),
                       );
-                      const cached = queryClient.getQueryState(next.queryKey);
-                      if (!cached?.data || cached.dataUpdatedAt < comparison.dataUpdatedAt) {
-                        // Cache the scores; combined routes are tied to the original comparison.
-                        queryClient.setQueryData(next.queryKey, rows.map((row) => ({
-                          ...row,
-                          routes: { type: "FeatureCollection", features: [] },
-                        })), { updatedAt: comparison.dataUpdatedAt });
+                      if (rows.length === remaining.length) {
+                        const next = hexagonComparisonOptions(
+                          remaining,
+                          ratings.assessmentWeights,
+                          ratings.appliedAnchors,
+                          true,
+                        );
+                        const cached = queryClient.getQueryState(next.queryKey);
+                        if (
+                          !cached?.data ||
+                          cached.dataUpdatedAt < comparison.dataUpdatedAt
+                        ) {
+                          // Cache the scores; combined routes are tied to the original comparison.
+                          queryClient.setQueryData(
+                            next.queryKey,
+                            rows.map((row) => ({
+                              ...row,
+                              routes: {
+                                type: "FeatureCollection",
+                                features: [],
+                              },
+                            })),
+                            { updatedAt: comparison.dataUpdatedAt },
+                          );
+                        }
                       }
                     }
-                  }
-                  if (routeOriginId === id) setRouteOriginId(null);
-                  workspace.onRemoveComparison(id);
-                }}
-              />
-            )}
-          </AnimatePresence>}
+                    if (routeOriginId === id) setRouteOriginId(null);
+                    workspace.onRemoveComparison(id);
+                  }}
+                />
+              )}
+            </AnimatePresence>
+          )}
         </MapOverlay>
         <div className="map-legend">
           <div className="inline-text">{t("map.comfort")}</div>
@@ -686,6 +831,7 @@ export const Map = ({
           </div>
         </div>
       </div>
+      <Toaster />
     </div>
   );
 };
