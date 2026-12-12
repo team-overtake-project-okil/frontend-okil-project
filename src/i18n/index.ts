@@ -9,7 +9,8 @@ export type Locale = (typeof locales)[number];
 const STORAGE_KEY = "okil.lang";
 
 function savedLocale(): Locale | null {
-  if (import.meta.env.MODE === "test" || typeof localStorage === "undefined") return null;
+  if (import.meta.env.MODE === "test" || typeof localStorage === "undefined")
+    return null;
   try {
     const value = localStorage.getItem(STORAGE_KEY);
     return value === "en" || value === "uk" ? value : null;
@@ -42,7 +43,8 @@ void i18n.use(initReactI18next).init({
 
 i18n.on("languageChanged", (language) => {
   applyDocumentLanguage(language);
-  if (import.meta.env.MODE === "test" || typeof localStorage === "undefined") return;
+  if (import.meta.env.MODE === "test" || typeof localStorage === "undefined")
+    return;
   try {
     localStorage.setItem(STORAGE_KEY, localeOf(language));
   } catch {

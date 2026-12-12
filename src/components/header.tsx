@@ -4,6 +4,7 @@ import ArrowUpRight from "../icons/arrow-up-right";
 import headerLogo from "../assets/header_logo.png";
 import { scrollToSection } from "../lib/scroll";
 import { LanguageSwitch, MobileNav, ThemeButton } from "./MobileNav";
+import { StableLabel } from "./StableLabel";
 
 const sectionIds = ["hero", "info", "map", "footer"] as const;
 
@@ -141,21 +142,21 @@ export const Header = () => {
             aria-current={activeSection === "info" ? "location" : undefined}
             onClick={() => navigate("info")}
           >
-            {t("nav.how")}
+            <StableLabel i18nKey="nav.how" />
           </button>
           <button
             className="relative z-1 rounded-full px-4.25 py-2 text-xs leading-5 whitespace-nowrap transition-colors hover:text-ink aria-[current]:text-ink"
             aria-current={activeSection === "map" ? "location" : undefined}
             onClick={() => navigate("map")}
           >
-            {t("nav.map")}
+            <StableLabel i18nKey="nav.map" />
           </button>
           <button
             className="relative z-1 rounded-full px-4.25 py-2 text-xs leading-5 whitespace-nowrap transition-colors hover:text-ink aria-[current]:text-ink"
             aria-current={activeSection === "footer" ? "location" : undefined}
             onClick={() => navigate("footer")}
           >
-            {t("nav.about")}
+            <StableLabel i18nKey="nav.about" />
           </button>
         </div>
 
@@ -166,7 +167,7 @@ export const Header = () => {
             onClick={() => navigate("map")}
             className="header-map-button inline-flex h-9 items-center gap-1.5 rounded-full bg-fill py-0 pr-3 pl-3.5 text-xs! leading-5 font-[550]! whitespace-nowrap text-on-fill transition-colors hover:bg-fill-hover [&_svg]:size-3.5 [&_svg]:shrink-0 [&_svg]:transition-transform hover:[&_svg]:translate-x-0.5 hover:[&_svg]:-translate-y-0.5"
           >
-            {t("nav.toMap")}
+            <StableLabel i18nKey="nav.toMap" />
             <ArrowUpRight strokeWidth={2} aria-hidden="true" />
           </button>
         </div>

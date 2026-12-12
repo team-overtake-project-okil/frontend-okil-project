@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import ArrowUpRight from "../icons/arrow-up-right";
 import BurgerMenu from "../icons/burger-menu";
 import XMark from "../icons/x-mark";
+import { changeLanguageSmoothly } from "../i18n/changeLanguage";
 import { scrollToSection } from "../lib/scroll";
 import {
   Dialog,
@@ -82,7 +83,9 @@ export function MobileNav({ activeSection }: { activeSection: string | null }) {
               <DialogTitle className="sr-only" render={<h1 />}>
                 {t("nav.sections")}
               </DialogTitle>
-              <DialogClose className="sr-only">{t("nav.closeMenu")}</DialogClose>
+              <DialogClose className="sr-only">
+                {t("nav.closeMenu")}
+              </DialogClose>
               <div className="mx-auto flex w-full max-w-360 flex-col px-10 pt-2 max-lg:px-4">
                 <nav className="flex flex-col" aria-label={t("nav.sections")}>
                   {links.map(([id, label], index) => {
@@ -137,34 +140,71 @@ export function MobileNav({ activeSection }: { activeSection: string | null }) {
   );
 }
 
+// With view transitions the thumb is morphed by the browser (see App.css);
+// a CSS transition would only start after the "new" snapshot was taken.
+const viewTransitions =
+  typeof document !== "undefined" && "startViewTransition" in document;
+
 export function LanguageSwitch({ className = "" }: { className?: string }) {
   const { t, i18n } = useTranslation();
-  const current = i18n.resolvedLanguage?.startsWith("en") || i18n.language.startsWith("en") ? "en" : "uk";
+  const current =
+    i18n.resolvedLanguage?.startsWith("en") || i18n.language.startsWith("en")
+      ? "en"
+      : "uk";
   const choose = (language: "uk" | "en") => {
-    if (language !== current) void i18n.changeLanguage(language);
+    if (language !== current) changeLanguageSmoothly(language);
   };
+  const groupRef = useRef<HTMLDivElement>(null);
+  const [thumb, setThumb] = useState<{ left: number; width: number } | null>(
+    null,
+  );
+  // Measured instead of assuming equal button widths, so the thumb always
+  // lands exactly under the active option at any size.
+  useLayoutEffect(() => {
+    const group = groupRef.current;
+    if (!group) return;
+    const place = () => {
+      const active = group.querySelector<HTMLButtonElement>(
+        "[aria-pressed=true]",
+      );
+      if (active) {
+        setThumb({ left: active.offsetLeft, width: active.offsetWidth });
+      }
+    };
+    place();
+    window.addEventListener("resize", place);
+    return () => window.removeEventListener("resize", place);
+  }, [current]);
+
+  const option = (language: "uk" | "en", label: string) => (
+    <button
+      type="button"
+      className={`relative z-1 rounded-full font-semibold! tracking-[0.04em] transition-colors duration-300 ${language === "uk" ? "[view-transition-name:lang-uk]" : "[view-transition-name:lang-en]"} ${current === language ? "text-ink" : "text-muted-ink hover:text-ink"} ${className}`}
+      aria-pressed={current === language}
+      onClick={() => choose(language)}
+    >
+      {label}
+    </button>
+  );
+
   return (
     <div
-      className="border-line bg-nav flex items-center gap-0.5 rounded-full border p-0.75"
+      ref={groupRef}
+      className="border-line bg-nav relative flex items-center gap-0.5 rounded-full border p-0.75"
       role="group"
       aria-label={t("common.language")}
     >
-      <button
-        type="button"
-        className={`rounded-full font-semibold! tracking-[0.04em] transition-colors ${current === "uk" ? "bg-chip-strong text-ink shadow-nav" : "text-muted-ink hover:text-ink"} ${className}`}
-        aria-pressed={current === "uk"}
-        onClick={() => choose("uk")}
-      >
-        УКР
-      </button>
-      <button
-        type="button"
-        className={`rounded-full font-semibold! tracking-[0.04em] transition-colors ${current === "en" ? "bg-chip-strong text-ink shadow-nav" : "text-muted-ink hover:text-ink"} ${className}`}
-        aria-pressed={current === "en"}
-        onClick={() => choose("en")}
-      >
-        ENG
-      </button>
+      <span
+        aria-hidden="true"
+        className={`bg-chip-strong shadow-nav pointer-events-none absolute top-0.75 bottom-0.75 rounded-full [view-transition-name:lang-thumb] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${thumb && !viewTransitions ? "transition-[left,width,opacity] duration-300" : ""}`}
+        style={{
+          left: thumb?.left ?? 0,
+          width: thumb?.width ?? 0,
+          opacity: thumb ? 1 : 0,
+        }}
+      />
+      {option("uk", "УКР")}
+      {option("en", "ENG")}
     </div>
   );
 }
