@@ -1,5 +1,6 @@
 import { CategoryScore } from "./map/CategoryScore";
 import { useMemo, useState, type ReactNode } from "react";
+import { useTranslation } from "react-i18next";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { MapPinIcon } from "@heroicons/react/24/outline";
 import Expand from "../icons/arrows-pointing-out";
@@ -30,6 +31,8 @@ import {
   type MobileSheetFace,
 } from "./map/MobileMapSheet";
 import { useMatchMedia } from "../lib/useMatchMedia";
+import { categoryName, comparisonLetter } from "../i18n/labels";
+import { displayPlaceLabel } from "../i18n/places";
 import "./map/MapTypography.scss";
 
 function MapOverlay({
@@ -86,6 +89,7 @@ export const Map = ({
   onAddressChange,
   clearSelectionKey,
 }: MapProps) => {
+  const { t } = useTranslation();
   const reduceMotion = useReducedMotion();
   const [panelMode, setPanelMode] = useState<"assessment" | "chat" | null>(
     null,
@@ -185,7 +189,11 @@ export const Map = ({
     const displayedAnchors = focusedAnchor
       ? [...anchors.filter((anchor) => anchor.id !== focusedAnchor.id), focusedAnchor]
       : anchors;
-    if (routeColors.size === 0) return anchors;
+    const withLabel = (anchor: (typeof anchors)[number]) => ({
+      ...anchor,
+      label: displayPlaceLabel(t, anchor),
+    });
+    if (routeColors.size === 0) return anchors.map(withLabel);
     return displayedAnchors.map((anchor) => {
       const index = ratings.appliedAnchors.findIndex(
         (applied) =>
@@ -193,7 +201,7 @@ export const Map = ({
           applied.lat === anchor.lat &&
           applied.lng === anchor.lng,
       );
-      return { ...anchor, routeColor: routeColors.get(index), routeIndex: routeColors.has(index) ? index : undefined };
+      return { ...withLabel(anchor), routeColor: routeColors.get(index), routeIndex: routeColors.has(index) ? index : undefined };
     });
   }, [
     routeColors,
@@ -202,6 +210,7 @@ export const Map = ({
     ratings.anchors,
     ratings.appliedAnchors,
     ratings.personalRoutesEnabled,
+    t,
   ]);
 
   const selectedChatContext = useMemo<HexChatContext | null>(() => {
@@ -218,9 +227,7 @@ export const Map = ({
       categories: ratings.assessmentData.categories
         .filter((item) => item.enabled)
         .map((item) => ({
-          title:
-            categoryLabels.find(([key]) => key === item.category)?.[1] ??
-            item.category,
+          title: categoryName(t, item.category),
           score: item.score,
         })),
     };
@@ -229,6 +236,7 @@ export const Map = ({
     ratings.assessmentData,
     ratings.showAssessmentSkeleton,
     ratings.isAssessmentError,
+    t,
   ]);
   const setChatOpen = (open: boolean) => {
     if (open) {
@@ -266,10 +274,10 @@ export const Map = ({
     ? {
         state: loadingMapData || (!hasMapStatusError && destinationPending) ? "loading" : "error",
         message: loadingMapData
-          ? mobilityApplied ? "Завантажуємо оцінки і маршрути…" : "Завантажуємо оцінки гексагонів…"
-          : hasMapStatusError ? "Не вдалося завантажити оцінки."
-            : destinationPending ? "Завантажуємо маршрути до ваших місць…"
-              : "Не вдалося прокласти маршрут до місць.",
+          ? mobilityApplied ? t("map.loadingScoresRoutes") : t("map.loadingScores")
+          : hasMapStatusError ? t("map.scoresFailed")
+            : destinationPending ? t("map.loadingPlaceRoutes")
+              : t("map.placeRoutesFailed"),
         onRetry: () => {
           if (mapRatingsFailed) void ratings.refetch();
           if (comparisonRatingsFailed) void comparison.refetch();
@@ -326,10 +334,10 @@ export const Map = ({
     !ratings.isAssessmentError ? (
       <div key={workspace.selectedHexId} className="assessment-category-body">
         <div className="assessment-details">
-          {categoryLabels.map(([key, title]) => (
+          {categoryLabels.map(([key]) => (
             <CategoryScore
               key={key}
-              title={title}
+              title={categoryName(t, key)}
               item={ratings.assessmentData?.categories.find((item) => item.category === key)}
               open={
                 workspace.openCategory?.hexId === workspace.selectedHexId &&
@@ -363,18 +371,18 @@ export const Map = ({
       />
       <div className="map-heading flex items-end justify-between gap-5 pb-4 max-lg:flex-col max-lg:items-start max-lg:gap-2 max-lg:pb-3.5">
         <div className="min-w-0">
-          <div className="text-block eyebrow text-[10px] font-[650] tracking-[0.12em] text-[#7b877e] uppercase">досліджуйте місто</div>
+          <div className="text-block eyebrow text-[10px] font-[650] tracking-[0.12em] text-[#7b877e] uppercase">{t("map.exploreEyebrow")}</div>
           <div
             role="heading"
             aria-level={2}
             className="heading-2 pt-2 text-[clamp(24px,2.2vw,34px)] leading-[1.12] font-[750] tracking-[-1px] text-ink"
             id="map-heading"
           >
-            Знайдіть місце за своїми пріоритетами.
+            {t("map.exploreTitle")}
           </div>
         </div>
         <div className="text-block max-w-90 text-[13px] leading-relaxed text-muted-ink max-lg:max-w-xl max-lg:text-xs max-lg:leading-snug">
-          Досліджуйте окіл за своїми пріоритетами. Розгорніть мапу, щоб розширити її можливості.
+          {t("map.exploreLead")}
         </div>
       </div>
       <div ref={workspaceRef} className="map-workspace relative isolate h-115 min-h-75 overflow-hidden rounded-3xl border border-line bg-map-canvas shadow-[0_18px_55px_#34463a0b] max-lg:h-105 max-lg:min-h-70 max-lg:rounded-[20px]">
@@ -441,7 +449,7 @@ export const Map = ({
             }
             comparisonActionLabel={
               workspace.atComparisonLimit
-                ? `Додати замість ${comparisonLabels[comparisonLabels.length - 1]}`
+                ? t("map.addInstead", { letter: comparisonLetter(t, comparisonLabels.length - 1) })
                 : undefined
             }
             clearSelectionKey={clearSelectionKey}
@@ -468,7 +476,7 @@ export const Map = ({
                       label:
                         pickingAnchorLabel ||
                         previous?.label ||
-                        `Місце на карті ${ratings.anchors.length + 1}`,
+                        t("map.placeOnMap", { n: ratings.anchors.length + 1 }),
                       lat,
                       lng,
                       source: "map",
@@ -493,7 +501,7 @@ export const Map = ({
               <motion.button
                 type="button"
                 className="map-rating-hint"
-                aria-label="Розгорніть карту, аби побачити оцінку"
+                aria-label={t("map.expandHint")}
                 onClick={expandMap}
                 initial={{ opacity: 0, y: reduceMotion ? 0 : 8 }}
                 animate={{ opacity: 1, y: 0 }}
@@ -502,9 +510,9 @@ export const Map = ({
               >
                 <span className="map-rating-hint-heading">
                   <Expand aria-hidden="true" />
-                  <span>Оцінка гексагону</span>
+                  <span>{t("map.hexScore")}</span>
                 </span>
-                <span className="map-rating-hint-copy">Розгорніть карту, аби побачити оцінку</span>
+                <span className="map-rating-hint-copy">{t("map.expandHint")}</span>
               </motion.button>
             )}
             {pickingAnchor !== null && (
@@ -519,10 +527,10 @@ export const Map = ({
                   <MapPinIcon aria-hidden="true" />
                 </span>
                 <span className="anchor-map-hint-text" role="status">
-                  Оберіть місце на карті
+                  {t("map.pickPlace")}
                 </span>
                 <button type="button" onClick={() => setPickingAnchor(null)}>
-                  Скасувати
+                  {t("common.cancel")}
                 </button>
               </motion.div>
             )}
@@ -669,7 +677,7 @@ export const Map = ({
           </AnimatePresence>}
         </MapOverlay>
         <div className="map-legend">
-          <div className="inline-text">Оцінка комфорту</div>
+          <div className="inline-text">{t("map.comfort")}</div>
           <div className="legend-ramp" />
           <div>
             <div className="inline-text">0</div>

@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import ArrowUpRight from "../icons/arrow-up-right";
 import headerLogo from "../assets/header_logo.png";
 import { scrollToSection } from "../lib/scroll";
@@ -7,6 +8,7 @@ import { LanguageSwitch, MobileNav, ThemeButton } from "./MobileNav";
 const sectionIds = ["hero", "info", "map", "footer"] as const;
 
 export const Header = () => {
+  const { t, i18n } = useTranslation();
   const [activeSection, setActiveSection] = useState<string | null>(null);
   const scrollTarget = useRef<number | undefined>(undefined);
   const navRef = useRef<HTMLDivElement>(null);
@@ -34,7 +36,7 @@ export const Header = () => {
     placePill();
     window.addEventListener("resize", placePill);
     return () => window.removeEventListener("resize", placePill);
-  }, [activeSection]);
+  }, [activeSection, i18n.language]);
 
   useEffect(() => {
     const releaseTarget = () => {
@@ -110,11 +112,11 @@ export const Header = () => {
       <div className="header-inner mx-auto grid h-[68px] w-full max-w-[1440px] grid-cols-[1fr_auto_1fr] content-center items-center px-10 max-lg:px-4!">
         <button
           className="brand-logo col-start-1 justify-self-start"
-          aria-label="На початок"
+          aria-label={t("nav.home")}
           onClick={() => navigate("hero")}
         >
           <img
-            alt="OKIL — на початок"
+            alt={t("nav.logo")}
             src={headerLogo}
             className="h-auto w-20 cursor-pointer object-contain"
           />
@@ -123,7 +125,7 @@ export const Header = () => {
         <div
           ref={navRef}
           className="section-nav relative left-[3px] col-start-2 hidden items-center gap-1 justify-self-center rounded-full border border-line bg-nav p-1 lg:flex"
-          aria-label="Розділи сторінки"
+          aria-label={t("nav.sections")}
         >
           <div
             className="section-nav-pill pointer-events-none absolute top-1 h-[calc(100%-8px)] rounded-full bg-chip-strong shadow-nav transition-[left,width,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
@@ -139,21 +141,21 @@ export const Header = () => {
             aria-current={activeSection === "info" ? "location" : undefined}
             onClick={() => navigate("info")}
           >
-            Як це працює
+            {t("nav.how")}
           </button>
           <button
             className="relative z-1 rounded-full px-4.25 py-2 text-xs leading-5 whitespace-nowrap transition-colors hover:text-ink aria-[current]:text-ink"
             aria-current={activeSection === "map" ? "location" : undefined}
             onClick={() => navigate("map")}
           >
-            Карта
+            {t("nav.map")}
           </button>
           <button
             className="relative z-1 rounded-full px-4.25 py-2 text-xs leading-5 whitespace-nowrap transition-colors hover:text-ink aria-[current]:text-ink"
             aria-current={activeSection === "footer" ? "location" : undefined}
             onClick={() => navigate("footer")}
           >
-            Про проєкт
+            {t("nav.about")}
           </button>
         </div>
 
@@ -164,7 +166,7 @@ export const Header = () => {
             onClick={() => navigate("map")}
             className="header-map-button inline-flex h-9 items-center gap-1.5 rounded-full bg-fill py-0 pr-3 pl-3.5 text-xs! leading-5 font-[550]! whitespace-nowrap text-on-fill transition-colors hover:bg-fill-hover [&_svg]:size-3.5 [&_svg]:shrink-0 [&_svg]:transition-transform hover:[&_svg]:translate-x-0.5 hover:[&_svg]:-translate-y-0.5"
           >
-            До карти
+            {t("nav.toMap")}
             <ArrowUpRight strokeWidth={2} aria-hidden="true" />
           </button>
         </div>

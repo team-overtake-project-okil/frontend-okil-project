@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import ArrowUpRight from "../icons/arrow-up-right";
 import BurgerMenu from "../icons/burger-menu";
 import XMark from "../icons/x-mark";
@@ -14,12 +15,13 @@ import {
 } from "./ui/dialog";
 
 const links = [
-  ["info", "Як це працює"],
-  ["map", "Карта"],
-  ["footer", "Про проєкт"],
+  ["info", "nav.how"],
+  ["map", "nav.map"],
+  ["footer", "nav.about"],
 ] as const;
 
 export function MobileNav({ activeSection }: { activeSection: string | null }) {
+  const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const [sectionWhileOpen, setSectionWhileOpen] = useState(activeSection);
   const popupRef = useRef<HTMLDivElement>(null);
@@ -64,7 +66,7 @@ export function MobileNav({ activeSection }: { activeSection: string | null }) {
       <DialogTrigger
         type="button"
         className="text-ink grid size-9 place-items-center"
-        aria-label={open ? "Закрити меню" : "Відкрити меню"}
+        aria-label={open ? t("nav.closeMenu") : t("nav.openMenu")}
       >
         {open ? <XMark /> : <BurgerMenu />}
       </DialogTrigger>
@@ -78,11 +80,11 @@ export function MobileNav({ activeSection }: { activeSection: string | null }) {
           >
             <div className="mobile-nav-panel bg-page flex h-auto w-full flex-col overflow-y-auto overscroll-contain rounded-b-4xl">
               <DialogTitle className="sr-only" render={<h1 />}>
-                Розділи сторінки
+                {t("nav.sections")}
               </DialogTitle>
-              <DialogClose className="sr-only">Закрити меню</DialogClose>
+              <DialogClose className="sr-only">{t("nav.closeMenu")}</DialogClose>
               <div className="mx-auto flex w-full max-w-360 flex-col px-10 pt-2 max-lg:px-4">
-                <nav className="flex flex-col" aria-label="Розділи сторінки">
+                <nav className="flex flex-col" aria-label={t("nav.sections")}>
                   {links.map(([id, label], index) => {
                     const current = sectionWhileOpen === id;
                     return (
@@ -101,7 +103,7 @@ export function MobileNav({ activeSection }: { activeSection: string | null }) {
                           {String(index + 1).padStart(2, "0")}
                         </span>
                         <span className="text-ink flex-1 text-xl leading-[1.2] font-medium tracking-[-0.03em] lg:text-2xl">
-                          {label}
+                          {t(label)}
                         </span>
                         <span className="size-9 shrink-0" aria-hidden="true" />
                       </button>
@@ -118,7 +120,7 @@ export function MobileNav({ activeSection }: { activeSection: string | null }) {
                     onClick={() => navigate("map")}
                     className="bg-fill text-on-fill hover:bg-fill-hover inline-flex h-12 items-center justify-center gap-2 rounded-full px-5 text-sm! font-medium!"
                   >
-                    До карти
+                    {t("nav.toMap")}
                     <ArrowUpRight
                       strokeWidth={2}
                       aria-hidden="true"
@@ -136,23 +138,30 @@ export function MobileNav({ activeSection }: { activeSection: string | null }) {
 }
 
 export function LanguageSwitch({ className = "" }: { className?: string }) {
+  const { t, i18n } = useTranslation();
+  const current = i18n.resolvedLanguage?.startsWith("en") || i18n.language.startsWith("en") ? "en" : "uk";
+  const choose = (language: "uk" | "en") => {
+    if (language !== current) void i18n.changeLanguage(language);
+  };
   return (
     <div
       className="border-line bg-nav flex items-center gap-0.5 rounded-full border p-0.75"
       role="group"
-      aria-label="Перемикання мови"
+      aria-label={t("common.language")}
     >
       <button
         type="button"
-        className={`bg-chip-strong text-ink shadow-nav rounded-full font-semibold! tracking-[0.04em] ${className}`}
-        aria-pressed="true"
+        className={`rounded-full font-semibold! tracking-[0.04em] transition-colors ${current === "uk" ? "bg-chip-strong text-ink shadow-nav" : "text-muted-ink hover:text-ink"} ${className}`}
+        aria-pressed={current === "uk"}
+        onClick={() => choose("uk")}
       >
         УКР
       </button>
       <button
         type="button"
-        className={`text-muted-ink hover:text-ink rounded-full font-semibold! tracking-[0.04em] transition-colors ${className}`}
-        aria-pressed="false"
+        className={`rounded-full font-semibold! tracking-[0.04em] transition-colors ${current === "en" ? "bg-chip-strong text-ink shadow-nav" : "text-muted-ink hover:text-ink"} ${className}`}
+        aria-pressed={current === "en"}
+        onClick={() => choose("en")}
       >
         ENG
       </button>
@@ -161,11 +170,12 @@ export function LanguageSwitch({ className = "" }: { className?: string }) {
 }
 
 export function ThemeButton() {
+  const { t } = useTranslation();
   return (
     <button
       type="button"
       className="border-line bg-nav text-ink hover:bg-wash grid size-9 place-items-center rounded-full border p-0 max-lg:size-8 [&_svg]:size-4"
-      aria-label="Перемкнути тему"
+      aria-label={t("common.theme")}
     >
       <MoonIcon />
     </button>

@@ -1,5 +1,6 @@
 // Бічна панель карти: ваги категорій і, замість них, маршрути вибраної зупинки
 import type { Ref } from "react";
+import { useTranslation } from "react-i18next";
 import { motion, MotionConfig } from "motion/react";
 import AdjustmentsHorizontal from "../../icons/adjustments-horizontal";
 import XMark from "../../icons/x-mark";
@@ -10,6 +11,7 @@ import {
   type TogglerStates,
 } from "../../lib/assessmentWeights";
 import { categoryLabels } from "../../lib/hexagonAssessment";
+import { categoryHelp, categoryName } from "../../i18n/labels";
 import type { HexStopProperties } from "../../lib/useStopsByHex";
 import { StopRoutesFace } from "./StopRoutesFace";
 import { AnchorPoints, type AnchorPointsProps } from "./AnchorPoints";
@@ -22,17 +24,6 @@ const faceTransition = {
   opacity: { duration: 0.38, ease: "easeOut" },
   filter: { duration: 0.38, ease: "easeOut" },
 } as const;
-
-const categoryDescriptions = [
-  "Зупинки та транспорт",
-  "Повсякденні послуги",
-  "Медична інфраструктура",
-  "Навчальні заклади",
-  "Місця для відпочинку",
-  "Спортивна інфраструктура",
-  "Заклади харчування",
-  "Завжди враховується",
-];
 
 interface WeightsPanelProps extends AnchorPointsProps {
   panelRef: Ref<HTMLDivElement>;
@@ -75,12 +66,13 @@ export function WeightsPanel({
   presetModified,
   onSelectPreset,
 }: WeightsPanelProps) {
+  const { t } = useTranslation();
   return (
     <div
       ref={panelRef}
       id="weights-panel"
       className={`weights-panel ${stop ? "is-stop" : ""}`}
-      aria-label={stop ? "Маршрути зупинки" : "Пріоритети"}
+      aria-label={stop ? t("map.stopRoutes") : t("map.priorities")}
     >
       <MotionConfig reducedMotion="user">
         <div className="panel-deck">
@@ -99,7 +91,7 @@ export function WeightsPanel({
             <header className="assistant-panel-heading">
               <AdjustmentsHorizontal aria-hidden="true" />
               <h2 className="priorities-label">
-                Пріоритети
+                {t("map.priorities")}
                 <span className={`priorities-mark ${dirty ? "is-on" : ""}`} aria-hidden="true">
                   <span><span className="priorities-mark-dot">•</span></span>
                 </span>
@@ -107,7 +99,7 @@ export function WeightsPanel({
               <button
                 type="button"
                 className="weights-close"
-                aria-label="Закрити налаштування"
+                aria-label={t("map.closeSettings")}
                 onClick={onClose}
               >
                 <XMark aria-hidden="true" />
@@ -131,7 +123,7 @@ export function WeightsPanel({
                 onPickAnchor={onPickAnchor}
               />
               <div className="weights-list">
-                {categoryLabels.map(([, title], index) => {
+                {categoryLabels.map(([key], index) => {
                   if (index === 0) return null;
                   const id = togglerIds[index];
                   return (
@@ -141,8 +133,8 @@ export function WeightsPanel({
                       locked={lockedTogglerIds.has(id)}
                       value={togglers[id].value}
                       on={togglers[id].on}
-                      title={title}
-                      description={categoryDescriptions[index]}
+                      title={categoryName(t, key)}
+                      description={categoryHelp(t, key)}
                       onValueChange={(value) => onTogglerChange(id, { value })}
                       onOnChange={(on) => onTogglerChange(id, { on })}
                     />
@@ -153,14 +145,14 @@ export function WeightsPanel({
             <div className="panel-actions">
               <div className="text-block" role="status">
                 {!canApply
-                  ? "Додайте місце для своїх маршрутів"
+                  ? t("map.addPlaceForRoutes")
                   : dirty
-                    ? "Є незастосовані зміни"
-                    : "Пріоритети застосовано"}
+                    ? t("map.unsaved")
+                    : t("map.prioritiesApplied")}
               </div>
               <div>
                 <button className="secondary-button" onClick={onReset}>
-                  Скинути
+                  {t("common.reset")}
                 </button>
                 <button
                   className="primary-button weights-apply"
@@ -173,7 +165,7 @@ export function WeightsPanel({
                   data-apply-reminder={dirty && applyReminder > 0}
                   onAnimationEnd={onApplyReminderEnd}
                 >
-                  Застосувати
+                  {t("common.apply")}
                 </button>
               </div>
             </div>

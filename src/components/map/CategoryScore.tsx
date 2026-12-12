@@ -1,4 +1,5 @@
 import { useId, type CSSProperties } from "react";
+import { useTranslation } from "react-i18next";
 import { motion, useReducedMotion } from "motion/react";
 import { comfortColor } from "../../lib/palette";
 import ChevronRight from "../../icons/chevron-right";
@@ -12,13 +13,14 @@ type Props = {
 };
 
 export function CategoryScore({ title, item, open, onToggle }: Props) {
+  const { t } = useTranslation();
   const id = useId();
   const reduceMotion = useReducedMotion();
   const score = item?.enabled ? item.score : 0;
   return (
     <div className="category-score">
       <button type="button" className="category-toggle" id={`${id}-trigger`}
-        aria-label={`Пояснення: ${title}`} aria-expanded={open}
+        aria-label={t("map.explain", { title })} aria-expanded={open}
         aria-controls={`${id}-panel`} onClick={onToggle}>
         <span className="category-summary">
           <span className="inline-text category-title">
@@ -30,7 +32,7 @@ export function CategoryScore({ title, item, open, onToggle }: Props) {
             </motion.span>
           </span>
           <span className="inline-text category-value">
-            {!item ? "Немає даних" : !item.enabled ? "Вимкнено" : item.score}
+            {!item ? t("map.noData") : !item.enabled ? t("map.off") : item.score}
           </span>
         </span>
         <meter className="sr-only" min="0" max="100" value={score} aria-label={title} />
@@ -50,7 +52,7 @@ export function CategoryScore({ title, item, open, onToggle }: Props) {
           {categoryExplanation(item)}
           {item && !item.enabled && (
             <div className="text-block">
-              Не враховується в загальній оцінці.
+              {t("map.notInScore")}
             </div>
           )}
         </div>

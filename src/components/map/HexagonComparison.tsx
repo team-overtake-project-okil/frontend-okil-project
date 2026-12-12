@@ -1,5 +1,6 @@
 import { XMarkIcon } from "@heroicons/react/24/outline";
 import { useId, type CSSProperties } from "react";
+import { useTranslation } from "react-i18next";
 import { AnimatePresence, motion, useIsPresent, useReducedMotion } from "motion/react";
 import type { UseQueryResult } from "@tanstack/react-query";
 import {
@@ -9,6 +10,7 @@ import {
   type HexagonAssessment,
 } from "../../lib/hexagonAssessment";
 import { comfortColor } from "../../lib/palette";
+import { categoryName, comparisonLetter } from "../../i18n/labels";
 import CompareHexagonsIcon from "../../icons/compare-hexagons";
 import { Skeleton } from "../ui/skeleton";
 import "./HexagonComparison.scss";
@@ -64,6 +66,7 @@ export function HexagonComparison({
   onToggle,
   onRemove,
 }: HexagonComparisonProps) {
+  const { t } = useTranslation();
   const tableId = useId();
   const reducedMotion = useReducedMotion();
   const present = useIsPresent();
@@ -77,7 +80,7 @@ export function HexagonComparison({
 
   const loading = comparison.isPending || (comparison.isError && comparison.isFetching);
   const selectedCount = (
-    <span className="anchor-count" aria-label={`${ids.length} із ${comparisonLabels.length} ділянок`}>
+    <span className="anchor-count" aria-label={t("map.ofAreas", { count: ids.length, total: comparisonLabels.length })}>
       {ids.length}/{comparisonLabels.length}
     </span>
   );
@@ -86,12 +89,12 @@ export function HexagonComparison({
       type="button"
       className="comparison-selection-tag"
       style={{ "--hex-color": comparisonColors[index] } as CSSProperties}
-      aria-label={`Прибрати ділянку ${comparisonLabels[index]}`}
-      title={`Прибрати ділянку ${comparisonLabels[index]}`}
+      aria-label={t("map.removeArea", { label: comparisonLetter(t, index) })}
+      title={t("map.removeArea", { label: comparisonLetter(t, index) })}
       onClick={() => onRemove(id)}
     >
       <span className="comparison-selection-hexagon" aria-hidden="true" />
-      <span>{comparisonLabels[index]}</span>
+      <span>{comparisonLetter(t, index)}</span>
       <XMarkIcon className="comparison-selection-remove" aria-hidden="true" />
     </button>
   );
@@ -108,19 +111,17 @@ export function HexagonComparison({
       className="hex-comparison"
       data-open={open}
       style={{ "--comparison-count": ids.length } as CSSProperties}
-      aria-label="Порівняння ділянок"
+      aria-label={t("map.comparisonLabel")}
     >
       <header className="assistant-panel-heading panel-corner-heading">
         <CompareHexagonsIcon aria-hidden="true" />
-        <h2>Порівняти гексагони</h2>
-        <button type="button" aria-label="Завершити порівняння" onClick={onExit}>
+        <h2>{t("map.compareHexes")}</h2>
+        <button type="button" aria-label={t("map.endComparison")} onClick={onExit}>
           <XMarkIcon aria-hidden="true" />
         </button>
       </header>
       <p key={open ? "expanded" : "selection"} className="comparison-hint">
-        {open
-          ? "Оцінки комфорту вибраних гексагонів за категоріями."
-          : "Додайте 2–3 гексагони з мапи, щоб порівняти їхні оцінки й маршрути."}
+        {open ? t("map.comparisonOpen") : t("map.comparisonClosed")}
       </p>
       {!open && (
         <div className="hex-comparison-selection">
@@ -147,7 +148,7 @@ export function HexagonComparison({
         hidden={!open}
         tabIndex={open ? 0 : undefined}
         role="region"
-        aria-label="Таблиця оцінок ділянок"
+        aria-label={t("map.scoreTable")}
         aria-busy={open && loading}
       >
         {open && (
@@ -158,7 +159,7 @@ export function HexagonComparison({
             </colgroup>
             <thead>
               <tr>
-                <th scope="col">Категорія</th>
+                <th scope="col">{t("map.category")}</th>
                 {ids.map((id, index) => (
                   <motion.th scope="col" key={id} layout={reducedMotion ? false : "position"}
                     transition={{ layout: layoutTransition }}>
@@ -169,7 +170,7 @@ export function HexagonComparison({
             </thead>
             <tbody>
               <tr>
-                <th scope="row">Загальна оцінка</th>
+                <th scope="row">{t("map.overall")}</th>
                 {columns.map((column, index) => (
                   <td key={ids[index]}>
                     {loading ? (
@@ -182,14 +183,14 @@ export function HexagonComparison({
                   </td>
                 ))}
               </tr>
-              {categoryLabels.map(([category, label]) => {
+              {categoryLabels.map(([category]) => {
                 const items = columns.map((column) =>
                   column?.categories.find((rating) => rating.category === category),
                 );
 
                 return (
                   <tr key={category}>
-                    <th scope="row">{label}</th>
+                    <th scope="row">{categoryName(t, category)}</th>
                     {items.map((item, index) => (
                       <td key={ids[index]}>
                         {loading ? (
@@ -197,11 +198,11 @@ export function HexagonComparison({
                         ) : !comparison.isSuccess || !columns[index] ? (
                           "—"
                         ) : !item ? (
-                          "Немає даних"
+                          t("map.noData")
                         ) : item.enabled ? (
                           <ComparisonScore value={item.score} />
                         ) : (
-                          <div className="comparison-score comparison-disabled">Вимкнено</div>
+                          <div className="comparison-score comparison-disabled">{t("map.off")}</div>
                         )}
                       </td>
                     ))}
@@ -212,13 +213,13 @@ export function HexagonComparison({
             {showRouteControls && (
               <tfoot>
                 <tr>
-                  <th scope="row">Маршрути</th>
+                  <th scope="row">{t("map.routes")}</th>
                   {ids.map((id, index) => (
                     <td key={id}>
                       <button
                         type="button"
                         className="comparison-route-origin"
-                        aria-label={`Маршрути з гексагону ${comparisonLabels[index]}`}
+                        aria-label={t("map.routesFrom", { letter: comparisonLetter(t, index) })}
                         aria-pressed={routeOriginId === id}
                         disabled={loading || routePending}
                         aria-busy={routePending && routeOriginId === id}
@@ -229,7 +230,7 @@ export function HexagonComparison({
                           style={{ "--hex-color": comparisonColors[index] } as CSSProperties}
                           aria-hidden="true"
                         />
-                        {comparisonLabels[index]}
+                        {comparisonLetter(t, index)}
                       </button>
                     </td>
                   ))}
@@ -242,7 +243,7 @@ export function HexagonComparison({
       <div className="hex-comparison-controls">
         {ids.length > 0 && (
           <button type="button" className="secondary-button comparison-clear" onClick={onClear}>
-            Очистити
+            {t("common.clear")}
           </button>
         )}
         <button
@@ -253,7 +254,7 @@ export function HexagonComparison({
           aria-controls={tableId}
           onClick={onToggle}
         >
-          {open ? "Згорнути" : "Порівняти"}
+          {open ? t("common.collapse") : t("common.compare")}
         </button>
       </div>
     </motion.div>

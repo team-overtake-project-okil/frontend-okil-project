@@ -1,12 +1,14 @@
 import department from "../assets/artificial-intelligence.webp";
 import clarityScribe from "../assets/clarityscribe.webp";
 import university from "../assets/lviv-polytechnic.webp";
+import { useTranslation } from "react-i18next";
 import "./PartnerStrip.css";
 
 export function PartnerStrip() {
+  const { t } = useTranslation();
   return (
     <section className="partner-strip" aria-labelledby="partner-strip-title">
-      <h2 id="partner-strip-title">Партнери</h2>
+      <h2 id="partner-strip-title">{t("partners.title")}</h2>
       <ul className="partner-strip-list">
         <li>
           <a
@@ -32,7 +34,7 @@ export function PartnerStrip() {
               decoding="async"
               width="214"
               height="66"
-              alt="Artificial Intelligence, кафедра СШІ"
+              alt={t("partners.department")}
             />
           </a>
         </li>
@@ -44,7 +46,7 @@ export function PartnerStrip() {
               decoding="async"
               width="265"
               height="74"
-              alt="Національний університет «Львівська політехніка»"
+              alt={t("partners.university")}
             />
           </a>
         </li>

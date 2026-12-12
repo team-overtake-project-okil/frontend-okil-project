@@ -7,12 +7,10 @@ const examples = [
   "Наукова 12",
   "Данила Апостола 11",
 ];
-export const addressHintStart = "Наприклад: ";
-const addressHintFocused = "Введіть вулицю або адресу";
-
 export function useAddressHint(
   ref: RefObject<HTMLInputElement | null>,
   enabled: boolean,
+  copy: { start: string; focused: string },
 ) {
   useEffect(() => {
     const input = ref.current;
@@ -25,7 +23,7 @@ export function useAddressHint(
     let deleting = false;
 
     const paint = () => {
-      input.placeholder = addressHintStart + examples[index].slice(0, length);
+      input.placeholder = copy.start + examples[index].slice(0, length);
     };
     const clear = () => {
       clearTimeout(timer);
@@ -60,14 +58,14 @@ export function useAddressHint(
       clear();
       if (input.value) return;
       if (document.activeElement === input) {
-        input.placeholder = addressHintFocused;
+        input.placeholder = copy.focused;
         return;
       }
       if (media.matches) {
         index = 0;
         length = examples[0].length;
         deleting = true;
-        input.placeholder = addressHintStart + examples[0];
+        input.placeholder = copy.start + examples[0];
         return;
       }
       paint();
@@ -79,7 +77,7 @@ export function useAddressHint(
     };
     const onFocus = () => {
       clear();
-      input.placeholder = addressHintFocused;
+      input.placeholder = copy.focused;
     };
     const onBlur = () => {
       timer = setTimeout(resume, 0);
@@ -108,5 +106,5 @@ export function useAddressHint(
       document.removeEventListener("visibilitychange", onVisibility);
       media.removeEventListener("change", resume);
     };
-  }, [ref, enabled]);
+  }, [ref, enabled, copy.start, copy.focused]);
 }

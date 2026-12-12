@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { ArrowPathIcon, TrashIcon } from "@heroicons/react/24/outline";
 import type { ClearChatHistoryControls } from "./ClearChatHistory";
 import "./ClearChatHistoryButton.scss";
@@ -7,6 +8,7 @@ export function ClearChatHistoryButton({
   visible,
   ...controls
 }: ClearChatHistoryControls & { visible: boolean }) {
+  const { t } = useTranslation();
   const [closing, setClosing] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -51,7 +53,7 @@ export function ClearChatHistoryButton({
         type="button"
         ref={trigger}
         className="chat-history-trigger"
-        aria-label="Видалити чат"
+        aria-label={t("chat.delete")}
         aria-expanded={popupOpen}
         tabIndex={popupOpen ? -1 : undefined}
         aria-controls={popupOpen ? popupId : undefined}
@@ -77,16 +79,16 @@ export function ClearChatHistoryButton({
         >
           <div id={popupId} className="chat-clear-dialog" role="alertdialog" aria-labelledby={titleId} aria-busy={clearing}>
             <div className="chat-clear-body">
-              <p id={titleId} className="chat-clear-title">Видалити історію чату?</p>
+              <p id={titleId} className="chat-clear-title">{t("chat.deleteTitle")}</p>
               <div className="chat-clear-actions">
-                <button type="button" ref={cancelButton} disabled={clearing} onClick={dismiss}>Скасувати</button>
+                <button type="button" ref={cancelButton} disabled={clearing} onClick={dismiss}>{t("common.cancel")}</button>
                 <button type="button" className="chat-clear-confirm" disabled={controls.disabled} onClick={() => void controls.confirm()}>
                   {clearing ? (
                     <ArrowPathIcon className="chat-clear-spinner" aria-hidden="true" />
                   ) : (
                     <TrashIcon aria-hidden="true" />
                   )}
-                  {clearing ? "Видаляємо…" : "Видалити"}
+                  {clearing ? t("chat.deleting") : t("chat.deleteConfirm")}
                 </button>
               </div>
             </div>

@@ -1,5 +1,6 @@
-import { addressHintStart, useAddressHint } from "../../lib/useAddressHint";
+import { useAddressHint } from "../../lib/useAddressHint";
 import { useId, type ReactNode } from "react";
+import { useTranslation } from "react-i18next";
 import { AnimatePresence, motion, useIsPresent, useReducedMotion } from "motion/react";
 import ArrowRight from "../../icons/arrow-right";
 import SearchIcon from "../../icons/search";
@@ -41,6 +42,7 @@ export function AddressSearch({
   formId,
   onEmptySubmit,
 }: AddressSearchProps) {
+  const { t } = useTranslation();
   const inputId = useId();
   const {
     inputRef,
@@ -66,7 +68,10 @@ export function AddressSearch({
     confirmFirstOnSubmit: variant === "hero",
   });
 
-  useAddressHint(inputRef, variant === "hero" && !value);
+  useAddressHint(inputRef, variant === "hero" && !value, {
+    start: t("address.example"),
+    focused: t("address.placeholder"),
+  });
 
   const attribution = (
     <div className="flex gap-2 self-end text-[10px] text-zinc-500">
@@ -111,7 +116,7 @@ export function AddressSearch({
       }
     >
       <label htmlFor={inputId} className="sr-only">
-        Повна назва вулиці та номер будинку
+        {t("address.label")}
       </label>
       <div
         className={`address-search-panel relative w-full rounded-3xl bg-surface drop-shadow-[0_3px_10px_#25392d20] ${variant === "hero" ? "drop-shadow-[0_1px_2px_#34463a1a] drop-shadow-[0_8px_20px_#34463a22]" : ""} ${variant === "map" ? "max-w-100" : ""} ${isOpen ? "z-60" : ""}`}
@@ -144,9 +149,7 @@ export function AddressSearch({
             }
             aria-describedby={validation ? `${inputId}-error` : undefined}
             aria-invalid={isInvalid}
-            placeholder={
-              variant === "hero" ? addressHintStart : "Введіть вулицю або адресу"
-            }
+            placeholder={variant === "hero" ? t("address.example") : t("address.placeholder")}
             className={`w-full min-w-0 bg-transparent font-sans text-ink outline-none placeholder:text-muted-ink focus-visible:outline-none ${variant === "hero" ? "text-base max-lg:text-sm max-lg:leading-5" : "text-sm"}`}
             value={value}
             onChange={(event) => changeValue(event.target.value)}
@@ -158,7 +161,7 @@ export function AddressSearch({
             <button
               type="button"
               onClick={clear}
-              aria-label="Очистити адресу"
+              aria-label={t("address.clear")}
               className="address-clear shrink-0 text-muted-ink hover:opacity-70"
             >
               <ClearInput className="size-4" />
@@ -166,7 +169,7 @@ export function AddressSearch({
           )}
           {variant === "hero" && (
             <button type="submit" className="address-submit">
-              Знайти{" "}
+              {t("address.find")}{" "}
               <ArrowRight
                 strokeWidth={2}
                 className="size-[17px]"
@@ -181,7 +184,7 @@ export function AddressSearch({
               <div
                 id={`${inputId}-list`}
                 role="listbox"
-                aria-label="Знайдені адреси"
+                aria-label={t("address.results")}
               >
                 {!isLoading &&
                   !error &&
@@ -198,7 +201,7 @@ export function AddressSearch({
                       {item.address}
                       {!item.isComplete && (
                         <div className="inline-text block text-xs text-muted-ink">
-                          Додайте номер будинку
+                          {t("address.addHouse")}
                         </div>
                       )}
                     </div>
@@ -209,14 +212,14 @@ export function AddressSearch({
                   role="status"
                   className="text-block px-3.5 py-3 text-xs leading-[1.6] text-muted-ink"
                 >
-                  Пошук адрес…
+                  {t("address.searching")}
                 </div>
               ) : error ? (
                 <div
                   role="alert"
                   className="text-block px-3.5 py-3 text-xs leading-[1.6] text-[#c75650]"
                 >
-                  {error}
+                  {t("address.failed")}
                 </div>
               ) : (
                 suggestions.length === 0 && (
@@ -224,9 +227,7 @@ export function AddressSearch({
                     role="status"
                     className="text-block px-3.5 py-3 text-xs leading-[1.6] text-muted-ink"
                   >
-                    {hasHouse
-                      ? "Адресу не знайдено. Уточніть назву вулиці та номер."
-                      : "Введіть повну назву вулиці та номер будинку"}
+                    {hasHouse ? t("address.notFound") : t("address.needFull")}
                   </div>
                 )
               )}
@@ -248,7 +249,7 @@ export function AddressSearch({
           role="alert"
           className="address-validation text-block text-xs text-red-600"
         >
-          {validation}
+          {t("address.needHouse")}
         </div>
       )}
     </form>
