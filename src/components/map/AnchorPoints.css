@@ -245,6 +245,20 @@
 }
 .anchor-editor [data-search-small] .address-results {
   @apply relative top-auto overflow-y-auto;
+  border: 0;
+  box-shadow: none;
+}
+.anchor-editor [data-search-small] .address-search-panel:has(.address-results):has(.address-search-field:is(:focus-within, :has(input[aria-invalid="true"]))) {
+  box-shadow: inset 0 0 0 1px var(--search-ring);
+}
+.anchor-editor [data-search-small] .address-search-panel:has(.address-results) .address-search-field:is(:focus-within, :has(input[aria-invalid="true"])) {
+  box-shadow: none;
+}
+.anchor-editor [data-search-small] .address-search-panel:has(.address-search-field:is(:focus-within, :has(input[aria-invalid="true"]))) .address-results {
+  position: relative;
+  top: auto;
+  border: 0;
+  box-shadow: none;
 }
 .anchor-editor-actions {
   @apply flex items-center justify-between gap-[12px] pt-[20px] [border-top:1px_solid_#e3e8e4];

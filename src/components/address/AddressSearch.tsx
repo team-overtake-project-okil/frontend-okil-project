@@ -25,9 +25,9 @@ function AddressResults({ children }: { children: ReactNode }) {
       className="address-results absolute top-full left-0 z-50 w-full overflow-hidden"
       inert={!present}
       aria-hidden={!present}
-      initial={{ opacity: 0, y: -5, clipPath: "inset(0 0 100% 0 round 0 0 24px 24px)" }}
-      animate={{ opacity: 1, y: 0, clipPath: "inset(0 0 0% 0 round 0 0 24px 24px)" }}
-      exit={{ opacity: 0, y: -4, clipPath: "inset(0 0 100% 0 round 0 0 24px 24px)" }}
+      initial={{ opacity: 0, y: -5 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, y: -4 }}
       transition={{ duration: reducedMotion ? 0 : present ? 0.23 : 0.16, ease: [0.22, 0.8, 0.25, 1] }}
     >
       {children}
@@ -122,7 +122,7 @@ export function AddressSearch({
         className={`address-search-panel relative w-full rounded-3xl bg-surface drop-shadow-[0_3px_10px_#25392d20] ${variant === "hero" ? "drop-shadow-[0_1px_2px_#34463a1a] drop-shadow-[0_8px_20px_#34463a22]" : ""} ${variant === "map" ? "max-w-100" : ""} ${isOpen ? "z-60" : ""}`}
       >
         <div
-          className={`address-search-field group flex w-full items-center border border-transparent bg-surface shadow-none ${variant === "hero" ? "min-h-14 gap-3.5 rounded-3xl py-1.5 pr-1.75 pl-5 max-lg:min-h-11 max-lg:gap-2 max-lg:py-0.5 max-lg:pr-1.25 max-lg:pl-3.5" : "min-h-12 gap-3 rounded-3xl px-4 py-2"} ${isOpen ? "rounded-b-none" : ""}`}
+          className={`address-search-field group flex w-full items-center border border-transparent bg-surface shadow-none ${variant === "hero" ? "min-h-14 gap-3.5 rounded-3xl py-1.5 pr-1.75 pl-5 max-lg:min-h-12 max-lg:gap-2 max-lg:py-1 max-lg:pr-2 max-lg:pl-3.5" : "min-h-12 gap-3 rounded-3xl px-4 py-2"} ${isOpen ? "rounded-b-none" : ""}`}
         >
           <span
             key={selectedAddress?.id ?? "search"}
@@ -196,7 +196,7 @@ export function AddressSearch({
                       aria-selected={activeIndex === index}
                       onMouseDown={(event) => event.preventDefault()}
                       onClick={() => void selectSuggestion(item)}
-                      className={`cursor-pointer border-b border-line px-3.5 py-2.5 text-left text-sm hover:bg-nav ${activeIndex === index ? "bg-nav text-ink" : "text-ink"}`}
+                      className={`cursor-pointer px-3.5 py-2.5 text-left text-sm hover:bg-nav ${activeIndex === index ? "bg-nav text-ink" : "text-ink"}`}
                     >
                       {item.address}
                       {!item.isComplete && (
@@ -235,7 +235,7 @@ export function AddressSearch({
                 !isLoading &&
                 !error &&
                 suggestions.length > 0 && (
-                  <div className="border-t border-gray-100 px-3 py-2">
+                  <div className="px-3 py-2">
                     {attribution}
                   </div>
                 )}

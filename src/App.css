@@ -1837,20 +1837,31 @@ input:focus-visible {
 
 /* Keep the search field and suggestions in one continuous surface. */
 [data-search-small] .address-search-panel {
-  @apply rounded-[24px] [background:#fff];
+  @apply [background:#fff];
   @apply filter-[drop-shadow(0_3px_10px_#25392d20)];
+  border-radius: var(--search-radius);
 }
 [data-search-small] .address-search-field {
-  @apply min-h-[48px] [background:#fff] [border:0];
-  @apply rounded-[24px] [backdrop-filter:none];
-  @apply [box-shadow:none];
+  @apply min-h-[48px] [background:#fff] [border:0] [backdrop-filter:none] [box-shadow:none];
   @apply gap-[12px] p-[8px_16px] [transition:border-radius_180ms_ease,_box-shadow_180ms_ease];
+  border-radius: var(--search-radius);
 }
 .address-search-panel {
   --search-ring: var(--okil-green);
+  --search-radius: 24px;
+  /* Gap between the stroke and a suggestion chip. */
+  --search-inset: 8px;
+  /* Concentric with the shell: outer radius minus the stroke and the inset. */
+  --search-option-radius: calc(var(--search-radius) - var(--search-inset) - 1px);
 }
 .address-search-panel:has(input[aria-invalid="true"]) {
   --search-ring: #c75650;
+}
+/* A 24px corner on the 40–44px compact field sweeps into the text and the clear control. */
+@media (width < 64rem) {
+  .address-search-panel {
+    --search-radius: 16px;
+  }
 }
 [data-search-small] .address-search-field:focus-within,
 [data-search-small] .address-search-field:has(input[aria-invalid="true"]) {
@@ -1949,14 +1960,14 @@ input:focus-visible {
 [data-search-small]
   .address-search-panel:has(.address-results)
   .address-search-field {
-  @apply rounded-[24px_24px_0_0];
+  border-radius: var(--search-radius) var(--search-radius) 0 0;
 }
 [data-search-small] .address-results {
-  @apply top-full [border:0];
-  @apply rounded-[0_0_24px_24px] [background:#fff];
-  @apply [box-shadow:none];
-  @apply p-[0_8px_6px];
-  @apply max-h-[min(320px,_45dvh)];
+  @apply top-full max-h-[min(320px,_45dvh)] [background:#fff] [box-shadow:none];
+  border: 0;
+  border-radius: 0 0 var(--search-radius) var(--search-radius);
+  clip-path: inset(0 round 0 0 var(--search-radius) var(--search-radius));
+  padding: 0 var(--search-inset) var(--search-inset);
 }
 [data-search-small] .address-results::before {
   @apply [content:""];
@@ -1967,7 +1978,7 @@ input:focus-visible {
   @apply text-[length:14px] [font-weight:450];
   @apply [line-height:1.4];
   @apply p-[9px_12px];
-  @apply rounded-[12px];
+  border-radius: var(--search-option-radius);
 }
 [data-search-small] .address-results [role="option"] .inline-text {
   @apply text-[length:12px] [line-height:1.4];
@@ -1982,22 +1993,19 @@ input:focus-visible {
   @apply min-h-[42px] gap-[12px] p-[10px_18px] text-[length:15px] [line-height:22px] [font-weight:600];
   @apply text-[#f7f8f8] [background:#28332e];
 }
-/* With suggestions open, the ring wraps field + list as one shape, so the
-   field's bottom edge is left open and the list continues the sides. */
-[data-search-small]
-  .address-search-panel:has(.address-results)
-  .address-search-field:is(:focus-within, :has(input[aria-invalid="true"])) {
-  @apply [box-shadow:inset_1px_0_0_0_var(--search-ring),inset_-1px_0_0_0_var(--search-ring),inset_0_1px_0_0_var(--search-ring)];
-}
+/* Open: the field keeps the uniform inset ring. The list overlaps its bottom
+   edge by 1px and paints the sides and bottom with a real border, so the
+   stroke stays 1px through the 24px corners. Offset shadows thicken there. */
 [data-search-small]
   .address-search-panel:has(.address-search-field:is(:focus-within, :has(input[aria-invalid="true"])))
   .address-results {
-  /* Overlap the field by a pixel so the two side strokes share an edge
-     instead of meeting at a seam. */
   top: calc(100% - 1px);
-  @apply [box-shadow:inset_1px_0_0_0_var(--search-ring),inset_-1px_0_0_0_var(--search-ring),inset_0_-1px_0_0_var(--search-ring)];
+  border: 1px solid var(--search-ring);
+  border-top: 0;
+  box-shadow: none;
 }
-/* The divider runs to the ring; inset, it leaves a notch at each corner. */
+/* The hairline sits in the list padding, same width as a suggestion, so it
+   does not cut the ring. */
 [data-search-small]
   .address-search-panel:has(.address-search-field:is(:focus-within, :has(input[aria-invalid="true"])))
   .address-results::before {
@@ -2008,7 +2016,7 @@ input:focus-visible {
 }
 @media (width < 64rem) {
   [data-search-variant="hero"] .address-search-field {
-    @apply min-h-[44px] gap-[8px] p-[2px_5px_2px_14px];
+    @apply min-h-[48px] gap-[8px] p-[4px_8px_4px_14px];
   }
   [data-search-variant="hero"] .address-search-field input {
     @apply text-[length:14px] [line-height:20px];
@@ -2135,20 +2143,20 @@ html:not(.dark) .section-nav button[aria-current] {
 /* Hero search: panel, field, input, icon, button */
 #hero [data-search-variant="hero"] .address-search-panel {
   background-color: #fbfcfc;
-  border-radius: 24px;
+  border-radius: var(--search-radius);
   filter: drop-shadow(0 8px 20px #34463a22);
 }
 #hero [data-search-variant="hero"] .address-search-field {
   background-color: #fbfcfc;
   border: 0;
-  border-radius: 24px;
+  border-radius: var(--search-radius);
   gap: 14px;
 }
 #hero
   [data-search-variant="hero"]
   .address-search-panel:has(.address-results)
   .address-search-field {
-  border-radius: 24px 24px 0 0;
+  border-radius: var(--search-radius) var(--search-radius) 0 0;
 }
 #hero [data-search-variant="hero"] .address-search-field input {
   font-size: 16px;
@@ -2175,7 +2183,7 @@ html:not(.dark) .section-nav button[aria-current] {
 @media (width >= 64rem) {
   html:not(.dark) #hero [data-search-variant="hero"] .address-search-panel {
     background-color: #fff;
-    border-radius: 24px;
+    border-radius: var(--search-radius);
     filter: drop-shadow(0 1px 2px #34463a1a) drop-shadow(0 8px 20px #34463a22);
   }
   html:not(.dark) #hero [data-search-variant="hero"] .address-search-field {
@@ -2188,7 +2196,7 @@ html:not(.dark) .section-nav button[aria-current] {
     [data-search-variant="hero"]
     .address-search-panel:not(:has(.address-results))
     .address-search-field {
-    border-radius: 24px;
+    border-radius: var(--search-radius);
   }
   html:not(.dark) #hero [data-search-variant="hero"] .address-search-field input {
     font-size: 17px;
