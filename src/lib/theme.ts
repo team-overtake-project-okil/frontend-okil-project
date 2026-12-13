@@ -33,13 +33,18 @@ export function resolvedScheme(): ThemeChoice {
   return storedTheme() ?? systemScheme();
 }
 
+function applyFavicon(scheme: ThemeChoice) {
+  const icon = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
+  if (!icon) return;
+  icon.href = scheme === "dark" ? "/okil_hex_white.svg" : "/okil_hex_black.svg";
+}
+
 export function applyStoredTheme(choice: ThemeChoice | null) {
   const meta = themeMeta();
   if (meta) meta.content = choice ?? "light dark";
-  document.documentElement.classList.toggle(
-    "dark",
-    (choice ?? systemScheme()) === "dark",
-  );
+  const scheme: ThemeChoice = (choice ?? systemScheme()) === "dark" ? "dark" : "light";
+  document.documentElement.classList.toggle("dark", scheme === "dark");
+  applyFavicon(scheme);
   window.dispatchEvent(new Event(THEME_EVENT));
 }
 
