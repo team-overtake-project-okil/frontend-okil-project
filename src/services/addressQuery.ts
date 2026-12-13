@@ -1,3 +1,4 @@
+import type { Locale } from "../i18n";
 import { formatStreetLabel } from "./addressFormat";
 import { getAddressParts, normalizeHouseNumber } from "./addressValidation";
 
@@ -18,23 +19,43 @@ export function normalize(value: string): string {
     .replace(/[’ʼ`']/g, "").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
 }
 
+export function normalizeStreetName(value: string): string {
+  // Keep the providers' spelling variants equivalent without changing their display labels.
+  return normalize(value)
+    .replace(/(?<!\S)vyacheslava(?!\S)/gu, "viacheslava")
+    .replace(/(?<!\S)(?:rohatyntsiv brothers|brothers rohatyntsiv)(?!\S)/gu, "brativ rohatyntsiv");
+}
+
 export const streetTypes: Record<string, string> = {
   вул: "вулиця", вулиця: "вулиця", просп: "проспект", пр: "проспект",
   проспект: "проспект", пл: "площа", площа: "площа", пров: "провулок",
   провулок: "провулок", бульв: "бульвар", бульвар: "бульвар", проїзд: "проїзд",
   узвіз: "узвіз", наб: "набережна", набережна: "набережна",
+  st: "вулиця", str: "вулиця", street: "вулиця",
+  ave: "проспект", avenue: "проспект", sq: "площа", square: "площа",
+  ln: "провулок", lane: "провулок", blvd: "бульвар", boulevard: "бульвар",
+  dr: "проїзд", drive: "проїзд", descent: "узвіз", embankment: "набережна",
 };
+
+const englishStreetTypes: Record<string, string> = {
+  вулиця: "street", проспект: "avenue", площа: "square", провулок: "lane",
+  бульвар: "boulevard", проїзд: "drive", узвіз: "descent", набережна: "embankment",
+};
+
+export function localizeStreetType(type: string | undefined, locale: Locale) {
+  return type && (locale === "en" ? englishStreetTypes[type] : type);
+}
 
 export function addressKey(item: Pick<AddressSuggestion, "street" | "houseNumber">): string {
   // Street and avenue with the same name are different places.
-  const street = normalize(formatStreetLabel(item.street));
+  const street = normalizeStreetName(formatStreetLabel(item.street));
   return `${street}|${normalizeHouseNumber(item.houseNumber ?? "")}`;
 }
 
 export function describeStreet(street: string) {
-  const words = normalize(stripCityPrefix(street)).split(" ").filter(Boolean);
+  const words = normalizeStreetName(stripCityPrefix(street)).split(" ").filter(Boolean);
   const wantedType = words.map((word) => streetTypes[word]).find(Boolean);
-  const terms = words.filter((word) => word !== "львів" && !streetTypes[word]);
+  const terms = words.filter((word) => word !== "львів" && word !== "lviv" && !streetTypes[word]);
   return { terms, wantedType };
 }
 
@@ -44,5 +65,5 @@ export function parseAddressQuery(query: string) {
 }
 
 export function stripCityPrefix(street: string) {
-  return street.replace(/^(?:м\.\s*)?львів(?:\s*,\s*|\s+)/iu, "");
+  return street.replace(/^(?:(?:м\.\s*)?львів|lviv)(?:\s*,\s*|\s+)/iu, "");
 }

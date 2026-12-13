@@ -1,4 +1,6 @@
-import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
+import { useEffect, useEffectEvent, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
+import { useTranslation } from "react-i18next";
+import { localeOf } from "../../i18n";
 import { searchAddresses, type AddressSuggestion } from "../../services/geocoding";
 import { getAddressParts, normalizeHouseNumber } from "../../services/addressValidation";
 import { addressKey } from "../../services/addressQuery";
@@ -28,6 +30,8 @@ export function useAddressSearch({
   selectedAddress,
   confirmFirstOnSubmit = false,
 }: UseAddressSearchOptions) {
+  const { i18n } = useTranslation();
+  const locale = localeOf(i18n.language);
   const inputRef = useRef<HTMLInputElement>(null);
   const [value, setValue] = useState(selectedAddress?.address ?? "");
   const [suggestions, setSuggestions] = useState<AddressSuggestion[]>([]);
@@ -89,9 +93,33 @@ export function useAddressSearch({
     setIsOpen(false);
   }, [selectedAddress]);
 
+  const selectSuggestion = (item: AddressSuggestion) => {
+    const complete = Boolean(item.houseNumber && item.isComplete);
+    cancelSearch();
+    setValue(complete ? item.address : `${item.street}, `);
+    setSuggestions([]);
+    setError(null);
+    setValidation(null);
+    setAddressInvalid(false);
+    setActiveKey(null);
+    setIsLoading(false);
+    if (complete) {
+      onLocationChange(item);
+    } else {
+      // Wait for the user to enter a house number before searching again.
+      if (selectedAddress) {
+        preserveDraft.current = true;
+        onLocationChange(null);
+      }
+      inputRef.current?.focus();
+    }
+    setIsOpen(false);
+  };
+
   const runSearch = async (query: string, confirmation: SearchConfirmation | null = null) => {
+    const searchKey = `${locale}:${query.trim()}`;
     if (
-      pendingQuery.current === query.trim() &&
+      pendingQuery.current === searchKey &&
       !controller.current?.signal.aborted
     ) {
       if (confirmation) {
@@ -105,7 +133,7 @@ export function useAddressSearch({
     setAddressInvalid(false);
     setActiveKey(null);
     setIsOpen(focused.current || Boolean(confirmation));
-    if (cache.current?.query === query.trim()) {
+    if (cache.current?.query === searchKey) {
       const [first] = cache.current.results;
       if (shouldConfirm(first, query, confirmation)) {
         selectSuggestion(first);
@@ -118,7 +146,7 @@ export function useAddressSearch({
     }
     const active = new AbortController();
     controller.current = active;
-    pendingQuery.current = query.trim();
+    pendingQuery.current = searchKey;
     confirmPendingSearch.current = confirmation;
     setIsConfirming(Boolean(confirmation));
     setIsLoading(true);
@@ -126,16 +154,12 @@ export function useAddressSearch({
     try {
       const results = await searchAddresses(query, active.signal, (items) => {
         if (active.signal.aborted) return;
-        if (confirmPendingSearch.current === "first" && items[0]) {
-          selectSuggestion(items[0]);
-          return;
-        }
         setSuggestions(items);
         setAddressInvalid(false);
         setIsLoading(false);
-      });
+      }, locale);
       if (active.signal.aborted) return;
-      cache.current = { query: query.trim(), results };
+      cache.current = { query: searchKey, results };
       const [first] = results;
       if (shouldConfirm(first, query, confirmPendingSearch.current)) {
         selectSuggestion(first);
@@ -158,7 +182,18 @@ export function useAddressSearch({
     }
   };
 
-  const changeValue = (next: string, scheduleSearch = true) => {
+  const refreshSearch = useEffectEvent(() => {
+    if (!selectedAddress && value.trim().length >= 3 &&
+      (timer.current || pendingQuery.current || isOpen || suggestions.length)) {
+      void runSearch(value, confirmPendingSearch.current);
+    }
+  });
+
+  useEffect(() => {
+    refreshSearch();
+  }, [locale]);
+
+  const changeValue = (next: string) => {
     cancelSearch();
     setValue(next);
     setSuggestions([]);
@@ -170,30 +205,10 @@ export function useAddressSearch({
       preserveDraft.current = true;
       onLocationChange(null);
     }
-    const canSearch = scheduleSearch && next.trim().length >= 3;
+    const canSearch = next.trim().length >= 3;
     setIsOpen(canSearch);
     setIsLoading(canSearch);
     if (canSearch) timer.current = setTimeout(() => void runSearch(next), 700);
-  };
-
-  const selectSuggestion = (item: AddressSuggestion) => {
-    if (!item.houseNumber || !item.isComplete) {
-      // The selected street is already known; wait for user input before searching again.
-      changeValue(`${item.street}, `, false);
-      inputRef.current?.focus();
-      setIsOpen(false);
-      return;
-    }
-    cancelSearch();
-    setValue(item.address);
-    setSuggestions([]);
-    setError(null);
-    setValidation(null);
-    setAddressInvalid(false);
-    setActiveKey(null);
-    setIsLoading(false);
-    setIsOpen(false);
-    onLocationChange(item);
   };
 
   const submit = (event: FormEvent, onEmptySubmit?: () => void) => {
@@ -209,8 +224,8 @@ export function useAddressSearch({
     }
     inputRef.current?.focus();
     if (!hasHouse) {
-      setValidation("house");
-      inputRef.current?.focus();
+      if (value.trim().length >= 3) void runSearch(value, "first");
+      else setValidation("house");
       return;
     }
     if (confirmFirstOnSubmit || !isLoading) void runSearch(value, confirmFirstOnSubmit ? "exact" : null);
@@ -221,11 +236,14 @@ export function useAddressSearch({
       if (event.key === "Enter") event.preventDefault();
       return;
     }
-    if (event.key === "Enter" && !isConfirming && hasHouse) {
+    if (event.key === "Enter" && !isConfirming && (hasHouse || value.trim().length >= 3)) {
       event.preventDefault();
       const item = isOpen ? suggestions[Math.max(0, activeIndex)] : undefined;
-      if (item) selectSuggestion(item);
-      else void runSearch(value, "first");
+      if (item && (!hasHouse || activeIndex >= 0 || shouldConfirm(item, value, "exact"))) {
+        selectSuggestion(item);
+      } else {
+        void runSearch(value, hasHouse ? "exact" : "first");
+      }
       return;
     }
     if (event.key === "ArrowDown" || event.key === "ArrowUp") {

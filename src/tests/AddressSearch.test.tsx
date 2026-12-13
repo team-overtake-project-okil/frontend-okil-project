@@ -8,6 +8,7 @@ import {
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AddressSearch } from "../components/address/AddressSearch";
+import i18n from "../i18n";
 import { clearAddressRequestCache } from "../services/addressRequests";
 
 const address = "просп. В'ячеслава Чорновола, 13";
@@ -45,8 +46,9 @@ beforeEach(() => {
   vi.stubGlobal("fetch", fetchMock);
 });
 
-afterEach(() => {
+afterEach(async () => {
   cleanup();
+  await i18n.changeLanguage("uk");
   vi.useRealTimers();
   vi.unstubAllGlobals();
   vi.unstubAllEnvs();
@@ -66,6 +68,71 @@ async function advance(ms: number) {
 }
 
 describe("address search API integration", () => {
+  it("keeps the entered house number on Enter when only prefixes are found", async () => {
+    fetchMock.mockImplementation(async (input) => Response.json(String(input).includes("visicom") ? {
+      type: "Feature", id: "franka-127",
+      properties: { name: "127", street: "Івана Франка", street_type: "вул.",
+        categories: "adr_address", settlement_id: "STL1NT7FL" },
+      geo_centroid: { type: "Point", coordinates: [24.031953, 49.821878] },
+    } : {}));
+    const onLocationChange = vi.fn();
+    render(<AddressSearch onLocationChange={onLocationChange} />);
+    const input = enterAddress("вул. Івана Франка 1");
+    fireEvent.keyDown(input, { key: "Enter" });
+    await advance(650);
+    fireEvent.keyDown(input, { key: "Enter" });
+    expect(input).toHaveProperty("value", "вул. Івана Франка 1");
+    expect(onLocationChange).not.toHaveBeenCalled();
+    expect(screen.getByRole("option", { name: /127$/ })).toBeTruthy();
+  });
+
+  it.each([false, true])("completes a street on Enter (suggestions visible: %s)", async (visible) => {
+    await i18n.changeLanguage("en");
+    fetchMock.mockImplementation(async () => Response.json({
+      type: "Feature", id: "sykhivska",
+      properties: { name: "Sykhivs'ka", type: "str.", categories: "adr_street", settlement_id: "STL1NT7FL" },
+      geo_centroid: { type: "Point", coordinates: [24.065, 49.797] },
+    }));
+    const onLocationChange = vi.fn();
+    render(<AddressSearch onLocationChange={onLocationChange} />);
+    const input = enterAddress("Sykhi");
+    if (visible) {
+      await advance(700);
+      expect(screen.getByRole("option")).toBeTruthy();
+    }
+    fireEvent.keyDown(input, { key: "Enter" });
+    await advance(0);
+    expect(input).toHaveProperty("value", "Sykhivs'ka Street, ");
+    expect(input.getAttribute("aria-invalid")).toBe("false");
+    fireEvent.blur(input);
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(onLocationChange).not.toHaveBeenCalled();
+  });
+
+  it("retries a Ukrainian address in both providers after the English search is empty", async () => {
+    await i18n.changeLanguage("en");
+    fetchMock.mockImplementation(async (input) => {
+      const url = new URL(String(input));
+      return Response.json({
+        results: url.searchParams.get("lang") === "uk" ? [result] : [],
+      });
+    });
+    render(<AddressSearch onLocationChange={vi.fn()} />);
+    enterAddress();
+    await advance(700);
+    expect(screen.getByRole("status").textContent).toBe("Searching addresses…");
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    await advance(600);
+    expect(fetchMock.mock.calls.map(([input]) => {
+      const url = new URL(String(input));
+      const provider = url.hostname.split(".").at(-2);
+      return [provider, url.searchParams.get("lang") ?? url.pathname.split("/")[3]];
+    })).toEqual([
+      ["visicom", "en"], ["geoapify", "en"], ["visicom", "uk"], ["geoapify", "uk"],
+    ]);
+    expect(screen.getByRole("option", { name: address })).toBeTruthy();
+  });
+
   it("debounces typing, sends provider parameters and confirms selected coordinates", async () => {
     const onLocationChange = vi.fn();
     render(<AddressSearch onLocationChange={onLocationChange} />);
@@ -200,7 +267,7 @@ describe("address search API integration", () => {
     },
   );
 
-  it.each(["early Enter", "visible Enter", "highlighted Enter", "click"])(
+  it.each(["highlighted Enter", "click"])(
     "accepts the Visicom option and cancels Geoapify on %s",
     async (trigger) => {
       const visicomCoordinates = [24.011, 49.853];
@@ -224,27 +291,16 @@ describe("address search API integration", () => {
       const onLocationChange = vi.fn();
       render(<AddressSearch onLocationChange={onLocationChange} />);
       const input = enterAddress("бальзака 2");
-      if (trigger === "early Enter") {
+      await advance(1300);
+      if (trigger === "highlighted Enter") {
+        fireEvent.keyDown(input, { key: "ArrowUp" });
         fireEvent.keyDown(input, { key: "Enter" });
-        await advance(1300);
-        expect(fetchMock).toHaveBeenCalledTimes(1);
       } else {
-        await advance(trigger === "visible Enter" ? 700 : 1300);
-        if (trigger === "highlighted Enter") fireEvent.keyDown(input, { key: "ArrowUp" });
-        if (trigger === "click") {
-          fireEvent.click(screen.getByRole("option", { name: /20$/ }));
-        } else {
-          fireEvent.keyDown(input, { key: "Enter" });
-        }
-        if (trigger === "visible Enter") {
-          await advance(600);
-          expect(fetchMock).toHaveBeenCalledTimes(1);
-        } else {
-          expect(fetchMock).toHaveBeenCalledTimes(2);
-          expect(fetchMock.mock.calls[1][1]?.signal?.aborted).toBe(true);
-          await act(async () => { resolveGeoapify(Response.json({ results: [result] })); });
-        }
+        fireEvent.click(screen.getByRole("option", { name: /20$/ }));
       }
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+      expect(fetchMock.mock.calls[1][1]?.signal?.aborted).toBe(true);
+      await act(async () => { resolveGeoapify(Response.json({ results: [result] })); });
       const expected = `вул. Оноре де Бальзака, ${trigger === "highlighted Enter" ? "22" : "20"}`;
       expect(input).toHaveProperty("value", expected);
       expect(onLocationChange).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
@@ -253,6 +309,33 @@ describe("address search API integration", () => {
       expect(screen.queryByRole("listbox")).toBeNull();
     },
   );
+
+  it.each(["early Enter", "visible Enter"])("waits for the exact building on %s", async (trigger) => {
+    await i18n.changeLanguage("en");
+    const street = "Akademika Romana Kuchera";
+    fetchMock.mockImplementation(async (input) => {
+      const url = new URL(String(input));
+      return Response.json(url.hostname.includes("geoapify")
+        ? { results: [{ ...result, street: street + " Street", housenumber: "1", city: "Lviv",
+          result_type: "building", rank: { confidence_building_level: 0 } }] }
+        : {
+            type: "Feature", properties: { name: "10", street, street_type: "str.",
+              categories: "adr_address", settlement_id: "STL1NT7FL" },
+            geo_centroid: { type: "Point", coordinates: [result.lon, result.lat] },
+          });
+    });
+    const onLocationChange = vi.fn();
+    render(<AddressSearch onLocationChange={onLocationChange} />);
+    const input = enterAddress("Kuchera Street 1");
+    if (trigger === "visible Enter") {
+      await advance(700);
+      expect(screen.getByRole("option", { name: /10$/ })).toBeDefined();
+    }
+    fireEvent.keyDown(input, { key: "Enter" });
+    expect(onLocationChange).not.toHaveBeenCalled();
+    await advance(600);
+    expect(onLocationChange).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ houseNumber: "1" }));
+  });
 
   it.each([true, false])(
     "waits for an exact house before submitting a prefix completion (exact result: %s)",

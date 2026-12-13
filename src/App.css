@@ -1849,19 +1849,13 @@ input:focus-visible {
 .address-search-panel {
   --search-ring: var(--okil-green);
   --search-radius: 24px;
-  /* Gap between the stroke and a suggestion chip. */
+  /* Gap between the panel edge and a suggestion chip. */
   --search-inset: 8px;
-  /* Concentric with the shell: outer radius minus the stroke and the inset. */
+  /* Keep suggestion corners concentric with the panel. */
   --search-option-radius: calc(var(--search-radius) - var(--search-inset) - 1px);
 }
 .address-search-panel:has(input[aria-invalid="true"]) {
   --search-ring: #c75650;
-}
-/* A 24px corner on the 40–44px compact field sweeps into the text and the clear control. */
-@media (width < 64rem) {
-  .address-search-panel {
-    --search-radius: 16px;
-  }
 }
 [data-search-small] .address-search-field:focus-within,
 [data-search-small] .address-search-field:has(input[aria-invalid="true"]) {
@@ -1967,12 +1961,7 @@ input:focus-visible {
   border: 0;
   border-radius: 0 0 var(--search-radius) var(--search-radius);
   clip-path: inset(0 round 0 0 var(--search-radius) var(--search-radius));
-  padding: 0 var(--search-inset) var(--search-inset);
-}
-[data-search-small] .address-results::before {
-  @apply [content:""];
-  @apply block h-[5px] p-[0_8px_4px] [background:#e9ece9];
-  @apply [background-clip:content-box];
+  padding: 5px var(--search-inset) var(--search-inset);
 }
 [data-search-small] .address-results [role="option"] {
   @apply text-[length:14px] [font-weight:450];
@@ -1992,27 +1981,6 @@ input:focus-visible {
 [data-search-variant="hero"] .address-submit {
   @apply min-h-[42px] gap-[12px] p-[10px_18px] text-[length:15px] [line-height:22px] [font-weight:600];
   @apply text-[#f7f8f8] [background:#28332e];
-}
-/* Open: the field keeps the uniform inset ring. The list overlaps its bottom
-   edge by 1px and paints the sides and bottom with a real border, so the
-   stroke stays 1px through the 24px corners. Offset shadows thicken there. */
-[data-search-small]
-  .address-search-panel:has(.address-search-field:is(:focus-within, :has(input[aria-invalid="true"])))
-  .address-results {
-  top: calc(100% - 1px);
-  border: 1px solid var(--search-ring);
-  border-top: 0;
-  box-shadow: none;
-}
-/* The hairline sits in the list padding, same width as a suggestion, so it
-   does not cut the ring. */
-[data-search-small]
-  .address-search-panel:has(.address-search-field:is(:focus-within, :has(input[aria-invalid="true"])))
-  .address-results::before {
-  margin-right: 0;
-  margin-left: 0;
-  padding-right: 0;
-  padding-left: 0;
 }
 @media (width < 64rem) {
   [data-search-variant="hero"] .address-search-field {
