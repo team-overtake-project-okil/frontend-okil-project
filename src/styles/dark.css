@@ -361,6 +361,10 @@ html.dark {
   border-top-color: var(--line);
 }
 
+.dark .locked-label {
+  color: var(--muted-ink);
+}
+
 .dark .anchor-section.needs-setup {
   background: #1c1c20;
   box-shadow: inset 3px 0 #3f3f46;
@@ -637,6 +641,32 @@ html.dark .\[\&_\.mapboxgl-ctrl-attrib\]\:bg-\[\#fbfcfcef\]\! .mapboxgl-ctrl-att
 
 .dark .assessment-category-skeleton + .assessment-category-skeleton {
   border-top-color: var(--line);
+}
+
+/* Opaque shimmer. The shared pulse fades opacity, which disappears into the dark card. */
+.dark :is(.assessment-card, .hex-comparison, .debug-inspector) .assessment-placeholder {
+  background-color: color-mix(in oklab, var(--ink) 18%, #2a2a2e);
+  animation-name: assessment-skeleton-shimmer;
+}
+
+@keyframes assessment-skeleton-shimmer {
+  50% {
+    background-color: color-mix(in oklab, var(--ink) 36%, #2a2a2e);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dark :is(.assessment-card, .hex-comparison, .debug-inspector) .assessment-placeholder {
+    animation: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .dark :is(.assessment-card, .hex-comparison, .debug-inspector) .assessment-placeholder {
+    forced-color-adjust: none;
+    background: GrayText;
+    animation: none;
+  }
 }
 
 .dark .assessment-context-tooltip[data-slot="tooltip-content"] {
