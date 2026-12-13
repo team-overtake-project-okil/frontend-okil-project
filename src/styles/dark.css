@@ -317,6 +317,17 @@ html.dark {
   border-color: var(--line);
 }
 
+.dark .legend-ramp {
+  background: linear-gradient(
+    90deg,
+    #ff9992,
+    #ffb98a,
+    #ffe070,
+    #b4e48a,
+    #74d4a6
+  );
+}
+
 .dark .weights-panel,
 .dark .assessment-card,
 .dark .map-legend,

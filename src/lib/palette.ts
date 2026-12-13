@@ -6,6 +6,16 @@ export const comfortPalette = [
   "#a4dfbb",
 ] as const;
 
+// The light ramp, with a little extra chroma so the cool graphite ground
+// does not wash rose into gray or gold into khaki.
+export const darkComfortPalette = [
+  "#ff9992",
+  "#ffb98a",
+  "#ffe070",
+  "#b4e48a",
+  "#74d4a6",
+] as const;
+
 export function comfortColor(score: number): string {
   const position =
     Math.max(0, Math.min(100, Number.isFinite(score) ? score : 0)) / 25;
