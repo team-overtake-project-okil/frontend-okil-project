@@ -247,7 +247,7 @@ export function AddressSearch({
         <div
           id={`${inputId}-error`}
           role="alert"
-          className="address-validation text-block text-xs text-red-600"
+          className="address-validation text-block text-xs text-red-600 [.map-toolbar_&]:pointer-events-none [.map-toolbar_&]:absolute [.map-toolbar_&]:inset-x-0 [.map-toolbar_&]:top-full [.map-toolbar_&]:z-10 [.map-toolbar_&]:w-auto!"
         >
           {t("address.needHouse")}
         </div>

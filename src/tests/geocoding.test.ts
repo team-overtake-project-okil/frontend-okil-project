@@ -31,6 +31,10 @@ const street = {
   ...building, id: "street-chornovola",
   properties: { ...building.properties, name: "В'ячеслава Чорновола", categories: "adr_street", type: "просп." },
 };
+const englishBuilding = {
+  ...building,
+  properties: { ...building.properties, street: "V'yacheslava Chornovola", street_type: "ave." },
+};
 
 function mockResponse(data: unknown, status = 200, geoapify: unknown = { results: [] }, geoapifyStatus = 200) {
   const fetchMock = vi.fn<typeof fetch>().mockImplementation(async (input) => {
@@ -45,6 +49,37 @@ function mockResponse(data: unknown, status = 200, geoapify: unknown = { results
 }
 
 describe("Visicom geocoding", () => {
+  it.each(["Viacheslava", "V'yacheslava"])("finds the full street name with %s", async (firstName) => {
+    const fetchMock = mockResponse({
+      ...street,
+      properties: { ...street.properties, name: "V'yacheslava Chornovola", type: "ave." },
+    });
+    const results = await searchAddresses(firstName + " Chornovola", undefined, undefined, "en");
+    expect(results.map(({ street }) => street)).toEqual(["V'yacheslava Chornovola Avenue"]);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(new URL(String(fetchMock.mock.calls[0][0])).searchParams.get("text")).toBe("chornovola*");
+  });
+
+  it.each(["en", "uk"] as const)("looks up a transliterated street with %s as the interface language", async (locale) => {
+    const fetchMock = mockResponse({});
+    fetchMock.mockImplementation(async (input) => {
+      const { pathname } = new URL(String(input));
+      return Response.json(pathname.includes("/en/") ? {
+        ...street,
+        properties: { ...street.properties, name: "V'yacheslava Chornovola", type: "ave." },
+      } : {});
+    });
+    expect(await searchAddresses("Chornovola Ave.", undefined, undefined, locale)).toEqual([
+      expect.objectContaining({ address: "V'yacheslava Chornovola Avenue" }),
+    ]);
+    expect(fetchMock.mock.calls.map(([input]) => {
+      const url = new URL(String(input));
+      return [url.pathname.split("/")[3], url.searchParams.get("text")];
+    })).toEqual(locale === "en" ? [["en", "chornovola*"]] : [
+      ["uk", "проспект chornovola*"], ["en", "chornovola*"],
+    ]);
+  });
+
   it("uses prefix search restricted to Lviv for Чорно", async () => {
     const fetchMock = mockResponse({ type: "FeatureCollection", features: [street] });
     expect(await searchAddresses("Чорно")).toEqual([expect.objectContaining({
@@ -131,6 +166,65 @@ function geoAddress(street = "Варшавська вулиця", housenumber = 
 }
 
 describe("Visicom completion with Geoapify coordinates", () => {
+  it.each([
+    ["Вітовського", "Вітовського Д.", "вулиця Дмитра Вітовського", "вул. Дмитра Вітовського"],
+    ["Гнатюка", "Гнатюка В., Акад.", "вулиця Академіка Гнатюка Володимира", "вул. Академіка Гнатюка Володимира"],
+  ])("resolves provider initials for %s from the Ukrainian result", async (surname, short, full, label) => {
+    const fetchMock = mockResponse({});
+    fetchMock.mockImplementation(async (input) => {
+      const url = new URL(String(input));
+      if (!url.hostname.includes("geoapify")) return Response.json(url.pathname.includes("/uk/") ? {
+        ...building, properties: { ...building.properties, street: surname, street_type: "вул.", name: "10" },
+      } : {});
+      const english = url.searchParams.get("lang") === "en";
+      return Response.json({ results: [{ ...geoAddress(english ? short : full, "1"),
+        lat: english ? 49.851 : 49.8511, city: english ? "Lviv" : "Львів" }] });
+    });
+    expect(await searchAddresses(surname + " 1", undefined, undefined, "en")).toEqual([
+      expect.objectContaining({ address: label + ", 1", lat: 49.851 }),
+    ]);
+  });
+
+  it.each(["Chornovola 13", "Viacheslava Chornovola 13", "V'yacheslava Chornovola 13"])(
+    "merges the two transliterations returned for %s and keeps the exact coordinates",
+    async (query) => {
+      const geo = { ...geoAddress("Viacheslava Chornovola Avenue"), city: "Lviv" };
+      mockResponse(englishBuilding, 200, { results: [geo] });
+      expect(await searchAddresses(query, undefined, undefined, "en")).toEqual([
+        expect.objectContaining({
+          address: "V'yacheslava Chornovola Avenue, 13",
+          lat: geo.lat, lng: geo.lon, needsGeocoding: false,
+        }),
+      ]);
+    },
+  );
+
+  it("keeps different street types separate when merging English transliterations", async () => {
+    const sameNameStreet = {
+      ...englishBuilding, id: "street-13",
+      properties: { ...englishBuilding.properties, street_type: "str." },
+    };
+    mockResponse({ features: [englishBuilding, sameNameStreet] }, 200, {
+      results: [{ ...geoAddress("Viacheslava Chornovola Avenue"), city: "Lviv" }],
+    });
+    expect((await searchAddresses("Chornovola 13", undefined, undefined, "en"))
+      .map(({ address }) => address)).toEqual([
+      "V'yacheslava Chornovola Avenue, 13", "V'yacheslava Chornovola Street, 13",
+    ]);
+  });
+
+  it.each([
+    ["Чорновола 1", "Чорновола В., Просп.", "1", "просп. В’ячеслава Чорновола, 1"],
+    ["Чорновола 21", "Чорновола В., Просп.", "21", "просп. В’ячеслава Чорновола, 21"],
+    ["Бандери 12", "Бандери С.", "12", "вул. Степана Бандери, 12"],
+    ["Грушевського 1", "Грушевського М.", "1", "вул. Михайла Грушевського, 1"],
+    ["Шевченка 25", "Шевченка Т., Просп.", "25", "просп. Тараса Шевченка, 25"],
+  ])("uses the full Ukrainian street name for %s", async (query, street, house, expected) => {
+    mockResponse({}, 200, { results: [{ ...geoAddress(street, house), city: "Lviv" }] });
+    expect((await searchAddresses(query, undefined, undefined, "en"))
+      .map(({ address }) => address)).toEqual([expected]);
+  });
+
   it("uses Geoapify for an address missing from Visicom, before prefix suggestions", async () => {
     mockResponse({ ...building, properties: { ...building.properties, street: "Варшавська", street_type: "вул.", name: "133" } },
       200, { results: [geoAddress()] });
@@ -444,9 +538,15 @@ describe("street type in provider requests", () => {
     const fetchMock = mockResponse({});
     await searchAddresses("просп. Тараса Шевченка, 1");
     await searchAddresses("вул. Тараса Шевченка, 1");
-    const texts = fetchMock.mock.calls.filter(([url]) => String(url).includes("geoapify"))
-      .map(([url]) => new URL(String(url)).searchParams.get("text"));
-    expect(texts).toEqual(["проспект Тараса Шевченка, 1, Львів", "вулиця Тараса Шевченка, 1, Львів"]);
+    const queries = fetchMock.mock.calls.filter(([url]) => String(url).includes("geoapify"))
+      .map(([url]) => {
+        const params = new URL(String(url)).searchParams;
+        return params.get("text") ?? [params.get("street"), params.get("housenumber"), params.get("city")];
+      });
+    expect(queries).toEqual([
+      "проспект Тараса Шевченка, 1, Львів", ["Тараса Шевченка avenue", "1", "Lviv"],
+      "вулиця Тараса Шевченка, 1, Львів", ["Тараса Шевченка street", "1", "Lviv"],
+    ]);
   });
   it("expands the short typed Shevchenko name before asking Geoapify", async () => {
     const fetchMock = mockResponse({}, 200, { results: [geoAddress("вулиця Тараса Шевченка", "1")] });
@@ -454,5 +554,120 @@ describe("street type in provider requests", () => {
     expect(results[0]?.address).toBe("вул. Тараса Шевченка, 1");
     const url = new URL(String(fetchMock.mock.calls.find(([input]) => String(input).includes("geoapify"))?.[0]));
     expect(url.searchParams.get("text")).toBe("вулиця Тараса Шевченка, 1, Львів");
+  });
+});
+
+describe("exact building in a localized search", () => {
+  it("retries Shevchenka Avenue in Ukrainian with the avenue type intact", async () => {
+    const fetchMock = mockResponse({});
+    fetchMock.mockImplementation(async (input) => {
+      const url = new URL(String(input));
+      return Response.json(url.pathname.includes("/uk/search/") &&
+        url.searchParams.get("text") === "проспект шевченка 1*"
+        ? { ...building, properties: { ...building.properties, street: "Шевченка", street_type: "просп.", name: "1" } }
+        : {});
+    });
+    expect((await searchAddresses("Shevchenka Avenue 1", undefined, undefined, "en"))[0]?.address)
+      .toBe("просп. Тараса Шевченка, 1");
+  });
+
+  it.each([
+    ["en", "Horodotska Street 1", "Horodots'ka Street, 1"],
+    ["uk", "Городоцька 1", "вул. Городоцька, 1"],
+  ] as const)("finds the verified Horodotska building and keeps the street type in %s", async (locale, query, expected) => {
+    const streetId = "STR3K72H2V8N";
+    const fetchMock = mockResponse({});
+    fetchMock.mockImplementation(async (input) => {
+      const url = new URL(String(input));
+      if (url.hostname.includes("geoapify")) {
+        return Response.json({ results: url.searchParams.get("lang") === "en" &&
+          url.searchParams.get("text")?.startsWith("городоцька, 1") || url.searchParams.get("text") === "Городоцька, 1, Lviv"
+          ? [{ ...geoAddress("Городоцька", "1"), city: "Lviv" }] : [] });
+      }
+      if (url.pathname.includes("/feature/")) {
+        return Response.json({ id: streetId, properties: { name: "Городоцька", type: "вул.", settlement_id: "STL1NT7FL" } });
+      }
+      const english = url.pathname.includes("/en/");
+      return Response.json({
+        ...building, properties: { ...building.properties, street_id: streetId, name: "139",
+          street: english ? "Horodots'ka" : "Городоцька", street_type: english ? "str." : "вул." },
+      });
+    });
+    expect((await searchAddresses(query, undefined, undefined, locale))[0]?.address).toBe(expected);
+  });
+
+  it.each([
+    ["Akademika Romana Kuchera Street", "Akademika Romana Kuchera"],
+    ["Virmenska Street", "Virmenska"],
+    ["Ruska Street", "Ruska"],
+    ["Valova Street", "Valova"],
+  ])("finds number 1 on %s with a structured geocoder query", async (label, street) => {
+    const fetchMock = mockResponse({
+      ...building, properties: { ...building.properties, street, street_type: "str.", name: "10" },
+    });
+    fetchMock.mockImplementation(async (input) => {
+      const url = new URL(String(input));
+      if (url.hostname.includes("visicom")) {
+        return Response.json({
+          ...building, properties: { ...building.properties, street, street_type: "str.", name: "10" },
+        });
+      }
+      const structured = url.searchParams.get("street")?.toLowerCase() === label.toLowerCase() &&
+        url.searchParams.get("housenumber") === "1" && url.searchParams.get("city") === "Lviv" &&
+        !url.searchParams.has("text");
+      return Response.json({ results: structured ? [
+        { ...geoAddress(label, "1"), city: "Lviv", rank: { confidence_building_level: 0 } },
+      ] : [{ street: label, city: "Lviv", result_type: "street" }] });
+    });
+    expect((await searchAddresses(label + ", 1", undefined, undefined, "en")).map(({ address }) => address))
+      .toEqual([label + ", 1", label + ", 10"]);
+  });
+
+  it("uses the full name when English autocomplete resolves a partial street name unambiguously", async () => {
+    const name = "Akademika Romana Kuchera";
+    const visicom = { ...building, properties: { ...building.properties, street: name, street_type: "str.", name: "10" } };
+    const fetchMock = mockResponse(visicom);
+    fetchMock.mockImplementation(async (input) => {
+      const url = new URL(String(input));
+      if (url.hostname.includes("visicom")) return Response.json(visicom);
+      return Response.json({ results: url.searchParams.get("street") === name + " street" ? [
+        { ...geoAddress(name + " Street", "1"), city: "Lviv", rank: { confidence_building_level: 0 } },
+      ] : [] });
+    });
+    expect((await searchAddresses("Kucher 1", undefined, undefined, "en")).map(({ houseNumber }) => houseNumber))
+      .toEqual(["1", "10"]);
+  });
+
+  it.each(["Brativ Rohatyntsiv", "Rohatyntsiv Brothers"])(
+    "matches Visicom and Geoapify names for %s Street",
+    async (name) => {
+      mockResponse({
+        ...building, properties: { ...building.properties, street: "Brativ Rohatyntsiv", street_type: "str.", name: "10" },
+      }, 200, {
+        results: [{ ...geoAddress("Rohatyntsiv Brothers Street", "1"), city: "Lviv",
+          rank: { confidence_building_level: 0 } }],
+      });
+      expect((await searchAddresses(name + " Street, 1", undefined, undefined, "en")).map(({ address }) => address))
+        .toEqual(["Brativ Rohatyntsiv Street, 1", "Brativ Rohatyntsiv Street, 10"]);
+    },
+  );
+
+  it("puts the exact building in the other locale before the preferred locale's prefix suggestions", async () => {
+    const fetchMock = mockResponse({});
+    fetchMock.mockImplementation(async (input) => {
+      const url = new URL(String(input));
+      if (url.hostname.includes("geoapify")) {
+        return Response.json({ results: url.searchParams.get("lang") === "en"
+          ? [{ ...geoAddress("Городоцька", "1"), city: "Lviv" }] : [] });
+      }
+      if (url.pathname.includes("/en/")) return Response.json({});
+      return Response.json({
+        ...building, properties: { ...building.properties, street: "Городоцька", street_type: "вул.", name: "10" },
+      });
+    });
+    const interim = vi.fn();
+    const results = await searchAddresses("Городоцька 1", undefined, interim, "uk");
+    expect(results.map(({ houseNumber }) => houseNumber)).toEqual(["1", "10"]);
+    expect(interim).toHaveBeenCalledExactlyOnceWith([expect.objectContaining({ houseNumber: "10" })]);
   });
 });

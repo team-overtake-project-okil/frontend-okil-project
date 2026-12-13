@@ -1,4 +1,44 @@
 import { addressKey, describeStreet, type AddressSuggestion } from "./addressQuery";
+import { normalizeHouseNumber } from "./addressValidation";
+
+const cyrillicInitial = /(?<![\p{L}\p{N}])([А-ЯІЇЄҐ])\.(?!\p{L})/giu;
+const streetHonorifics = new Set(["акад", "академіка", "проф", "професора", "ген", "генерала"]);
+
+export function hasStreetInitials(street: string) {
+  return [...street.matchAll(cyrillicInitial)].some(([token]) => !describeStreet(token).wantedType);
+}
+
+export function expandStreetInitials(items: AddressSuggestion[], references: AddressSuggestion[]) {
+  const expanded = items.map((item) => {
+    if (!hasStreetInitials(item.street)) return item;
+    const { terms, wantedType } = describeStreet(item.street);
+    const initials = terms.filter((term) => term.length === 1).sort().join("");
+    const names = terms.filter((term) => term.length > 1 && !streetHonorifics.has(term));
+    if (!names.length) return item;
+
+    const compatible = references.filter(({ street }) => {
+      if (hasStreetInitials(street)) return false;
+      const full = describeStreet(street);
+      if (wantedType && full.wantedType !== wantedType) return false;
+      const remaining = full.terms.filter((term) => !names.includes(term) && !streetHonorifics.has(term));
+      return names.every((name) => full.terms.includes(name)) &&
+        initials === remaining.map((word) => word[0]).sort().join("");
+    });
+    const matches = indexStreets(compatible);
+    if (matches.length === 1) return withStreetLabel(item, matches[0].label);
+    const nearby = indexStreets(compatible.filter((reference) => item.houseNumber && reference.houseNumber &&
+      normalizeHouseNumber(item.houseNumber) === normalizeHouseNumber(reference.houseNumber) &&
+      // About 30 metres at Lviv's latitude.
+      Math.hypot((item.lat - reference.lat) * 111_000, (item.lng - reference.lng) * 72_000) <= 30));
+    return nearby.length === 1 ? withStreetLabel(item, nearby[0].label) : item;
+  });
+  const unique = new Map<string, AddressSuggestion>();
+  for (const item of expanded) {
+    const key = addressKey(item);
+    if (!unique.has(key)) unique.set(key, item);
+  }
+  return [...unique.values()];
+}
 
 function indexStreets(items: AddressSuggestion[]) {
   const streets = new Map<string, Street>();
