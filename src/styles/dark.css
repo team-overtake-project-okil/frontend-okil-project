@@ -128,7 +128,6 @@ html.dark {
 .dark .header-map-button,
 .dark .address-submit,
 .dark .primary-button,
-.dark .map-expanded .expand-map-button,
 .dark .map-expanded .expand-map-button:not(.map-exit) {
   background: var(--fill);
   color: var(--on-fill);
@@ -141,15 +140,23 @@ html.dark {
   color: var(--on-fill);
 }
 
-.dark .primary-button:hover,
-.dark .map-expanded .expand-map-button.map-exit:hover {
+.dark .primary-button:hover {
   background: var(--okil-green-hover);
   color: #0a0a0a;
 }
 
+/* Same chrome as the tools button: a dark circle, not a white disk on the map.
+   The icon stays light, a step under pure white. */
 .dark .map-expanded .expand-map-button.map-exit {
-  background: var(--okil-green);
-  color: #0a0a0a;
+  background: #141416ee;
+  border-color: #ffffff1a;
+  color: #d4d4d8;
+  box-shadow: 0 4px 18px #00000055;
+}
+
+.dark .map-expanded .expand-map-button.map-exit:hover {
+  background: #1c1c20;
+  color: #d4d4d8;
 }
 
 .dark .secondary-button,
@@ -814,10 +821,16 @@ html.dark .\[\&_\.mapboxgl-ctrl-attrib\]\:bg-\[\#fbfcfcef\]\! .mapboxgl-ctrl-att
   background: #52525b;
 }
 
-.dark .map-section.map-expanded .expand-map-button:is(:hover, :active, :focus-visible) {
+.dark .map-section.map-expanded .expand-map-button:not(.map-exit):is(:hover, :active, :focus-visible) {
   border-color: var(--line);
   background: var(--fill-hover);
   color: var(--on-fill);
+}
+
+.dark .map-section.map-expanded .expand-map-button.map-exit:is(:hover, :active, :focus-visible) {
+  border-color: #ffffff1a;
+  background: #1c1c20;
+  color: #d4d4d8;
 }
 
 /* `bg-ink/15` would lighten the page in dark mode; use a dark scrim instead. */
