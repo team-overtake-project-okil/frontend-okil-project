@@ -9,8 +9,7 @@ import {
 import { cn } from "cn";
 import { useTranslation } from "react-i18next";
 import XMark from "../../icons/x-mark";
-
-const toast = ToastPrimitive.createToastManager();
+import { toast } from "./toast-manager";
 
 function ToastProvider({ ...props }: ToastPrimitive.Provider.Props) {
   return <ToastPrimitive.Provider {...props} />;
@@ -191,9 +190,6 @@ function Toaster({
   );
 }
 
-const createToastManager = ToastPrimitive.createToastManager;
-const useToastManager = ToastPrimitive.useToastManager;
-
 export {
   Toaster,
   Toast,
@@ -205,7 +201,4 @@ export {
   ToastProvider,
   ToastTitle,
   ToastViewport,
-  createToastManager,
-  toast,
-  useToastManager,
 };

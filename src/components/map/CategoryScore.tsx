@@ -8,7 +8,7 @@ import {
   type CategoryRating,
 } from "../../lib/hexagonAssessment";
 import { localeOf } from "../../i18n";
-import { toast } from "../ui/toast";
+import { toast } from "../ui/toast-manager";
 
 type Props = {
   title: string;
