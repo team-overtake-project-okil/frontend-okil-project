@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { useTranslation } from "react-i18next";
 import type { Hexagon } from "../lib/hexagonRating";
 import { RouteStatus, type DestinationRouteStatus } from "./mapbox/RouteStatus";
 import { mapboxToken, useMapboxMap } from "./mapbox/useMapboxMap";
@@ -57,6 +58,7 @@ export function MapboxMap({
   anchorPoints,
   onAnchorPick,
 }: MapboxMapProps) {
+  const { t } = useTranslation();
   const map = useMapboxMap({
     hexagonFocus,
     hexagons,
@@ -159,8 +161,7 @@ export function MapboxMap({
         className="text-block map-message text-muted-ink flex h-full flex-col items-center justify-center gap-4 p-6 text-center"
         role="alert"
       >
-        Карта тимчасово недоступна: не налаштовано доступ до картографічного
-        сервісу.
+        {t("map.unavailable")}
       </div>
     );
   }
@@ -173,7 +174,7 @@ export function MapboxMap({
       />
       {map.linkedHexagonUnavailable && (
         <p className="text-block map-message" role="status">
-          Ця ділянка поза межами мапи Околу.
+          {t("map.outside")}
         </p>
       )}
       <RouteStatus

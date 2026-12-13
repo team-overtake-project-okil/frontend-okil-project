@@ -559,34 +559,34 @@ button:disabled {
   .hero-actions .primary-button {
     @apply w-full;
   }
-  .map-section.map-expanded {
+  .map-section.map-phone {
     @apply p-[16px_10px_32px];
   }
-  .map-expanded .map-toolbar {
+  .map-phone .map-toolbar {
     @apply gap-[10px] p-[12px];
   }
-  .map-expanded .map-toolbar form {
+  .map-phone .map-toolbar form {
     @apply w-full;
   }
-  .map-expanded .map-toolbar .secondary-button {
+  .map-phone .map-toolbar .secondary-button {
     @apply text-[length:12px];
     @apply p-[8px_10px];
   }
   .route-toggle {
     @apply text-[length:11px];
   }
-  .map-expanded .map-workspace {
+  .map-phone .map-workspace {
     @apply h-[720px] min-h-[0];
     @apply max-h-none;
   }
-  .weights-panel {
+  :where(.map-phone) .weights-panel {
     @apply left-[0];
     @apply right-[0];
     @apply top-auto bottom-[0] w-full;
     @apply h-[80%] rounded-[16px_16px_0_0];
     @apply z-30;
   }
-  .map-legend {
+  :where(.map-section:not(.map-expanded), .map-phone) .map-legend {
     @apply top-[12px] bottom-auto w-[150px];
   }
   .info-grid {
@@ -893,39 +893,39 @@ body {
   .hero-footnote {
     @apply text-[length:10px];
   }
-  .map-section.map-expanded {
+  .map-section.map-phone {
     @apply p-[24px_12px_32px];
   }
-  .map-expanded .map-heading .heading-2 {
+  .map-phone .map-heading .heading-2 {
     @apply text-[length:28px];
   }
-  .map-expanded .map-heading > .text-block {
+  .map-phone .map-heading > .text-block {
     @apply hidden;
   }
-  .map-expanded .map-workspace {
+  .map-phone .map-workspace {
     @apply h-[520px] min-h-[440px];
   }
-  .map-expanded .map-toolbar {
+  .map-phone .map-toolbar {
     @apply top-[12px] left-[12px];
     @apply right-[12px];
   }
-  .map-expanded .inline-map-info {
+  .map-phone .inline-map-info {
     @apply max-w-[calc(100%_-_145px)] p-[11px];
   }
-  .map-expanded .inline-map-info .inline-map-title {
+  .map-phone .inline-map-info .inline-map-title {
     @apply text-[length:12px];
   }
-  .map-expanded .inline-map-info .inline-text {
+  .map-phone .inline-map-info .inline-text {
     @apply hidden;
   }
-  .map-expanded .expand-map-button {
+  .map-phone .expand-map-button {
     @apply p-[11px_12px] text-[length:11px];
     @apply gap-[6px];
   }
-  .map-legend {
+  :where(.map-section:not(.map-expanded), .map-phone) .map-legend {
     @apply top-auto bottom-[20px] left-[12px] w-[140px];
   }
-  .weights-panel {
+  :where(.map-phone) .weights-panel {
     @apply top-auto left-[0];
     @apply right-[0] bottom-[0] w-full;
     @apply h-[46%] rounded-[20px_20px_0_0];
@@ -1348,33 +1348,33 @@ input:focus-visible {
   [data-search-variant="hero"] .address-submit {
     @apply min-h-[40px] gap-[6px] p-[6px_12px] text-[length:13px] [line-height:20px];
   }
-  .map-section.map-expanded {
+  .map-section.map-phone {
     @apply p-[36px_16px_44px];
   }
-  .map-expanded .map-heading .heading-2 {
+  .map-phone .map-heading .heading-2 {
     @apply text-[length:30px];
   }
-  .map-expanded .map-workspace {
+  .map-phone .map-workspace {
     @apply h-[560px] rounded-[22px];
   }
-  .map-expanded .map-heading {
+  .map-phone .map-heading {
     @apply pb-[22px];
   }
-  .map-expanded .inline-map-info {
+  .map-phone .inline-map-info {
     @apply p-[12px];
     @apply max-w-[52%];
   }
-  .map-expanded .map-toolbar {
+  .map-phone .map-toolbar {
     @apply top-[12px] left-[12px];
     @apply right-[12px];
   }
-  .map-expanded .expand-map-button {
+  .map-phone .expand-map-button {
     @apply p-[11px_14px] text-[length:11px];
   }
-  .map-legend {
+  :where(.map-section:not(.map-expanded), .map-phone) .map-legend {
     @apply w-[155px] text-[length:10px];
   }
-  .weights-panel {
+  :where(.map-phone) .weights-panel {
     @apply w-full rounded-[22px_22px_0_0];
   }
   .info-grid {
@@ -1494,7 +1494,7 @@ input:focus-visible {
 }
 
 @media (width < 64rem) {
-  .map-legend {
+  :where(.map-section:not(.map-expanded), .map-phone) .map-legend {
     @apply bottom-[44px];
   }
 }
@@ -1591,14 +1591,14 @@ input:focus-visible {
   @apply rounded-[20px];
 }
 @media (width < 64rem) {
-  .weights-panel {
+  :where(.map-phone) .weights-panel {
     @apply w-full;
     @apply bottom-[36px] h-[44%] rounded-[22px];
   }
-  .weights-panel.is-stop {
+  :where(.map-phone) .weights-panel.is-stop {
     @apply bottom-[36px] h-auto max-h-[calc(100%_-_48px)];
   }
-  .map-expanded .map-toolbar > .route-toggle {
+  .map-phone .map-toolbar > .route-toggle {
     @apply text-[length:var(--map-type-control,_11px)]!;
   }
 }
@@ -1837,17 +1837,35 @@ input:focus-visible {
 
 /* Keep the search field and suggestions in one continuous surface. */
 [data-search-small] .address-search-panel {
-  @apply rounded-[24px] [background:#fff];
+  @apply [background:#fff];
   @apply filter-[drop-shadow(0_3px_10px_#25392d20)];
+  border-radius: var(--search-radius);
 }
 [data-search-small] .address-search-field {
-  @apply min-h-[48px] [background:#fff] [border:0];
-  @apply rounded-[24px] [backdrop-filter:none];
-  @apply [box-shadow:none];
+  @apply min-h-[48px] [background:#fff] [border:0] [backdrop-filter:none] [box-shadow:none];
   @apply gap-[12px] p-[8px_16px] [transition:border-radius_180ms_ease,_box-shadow_180ms_ease];
+  border-radius: var(--search-radius);
 }
-[data-search-small] .address-search-field:focus-within {
-  @apply [box-shadow:inset_0_0_0_1px_var(--okil-green)];
+.address-search-panel {
+  --search-ring: var(--okil-green);
+  --search-radius: 24px;
+  /* Gap between the stroke and a suggestion chip. */
+  --search-inset: 8px;
+  /* Concentric with the shell: outer radius minus the stroke and the inset. */
+  --search-option-radius: calc(var(--search-radius) - var(--search-inset) - 1px);
+}
+.address-search-panel:has(input[aria-invalid="true"]) {
+  --search-ring: #c75650;
+}
+/* A 24px corner on the 40–44px compact field sweeps into the text and the clear control. */
+@media (width < 64rem) {
+  .address-search-panel {
+    --search-radius: 16px;
+  }
+}
+[data-search-small] .address-search-field:focus-within,
+[data-search-small] .address-search-field:has(input[aria-invalid="true"]) {
+  @apply [box-shadow:inset_0_0_0_1px_var(--search-ring)];
 }
 .address-search-icon {
   @apply relative text-[var(--muted-ink)] [transition:color_180ms_ease];
@@ -1904,20 +1922,52 @@ input:focus-visible {
 [data-search-variant="hero"] .address-search-field input {
   @apply text-[length:17px];
 }
+/* Language switch: the whole page cross-fades (see changeLanguageSmoothly). */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 320ms;
+  animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+}
+/* The switch thumb slides between options instead of fading. */
+::view-transition-group(lang-thumb) {
+  animation-duration: 340ms;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+::view-transition-old(lang-thumb),
+::view-transition-new(lang-thumb) {
+  height: 100%;
+  animation: none;
+  mix-blend-mode: normal;
+}
+::view-transition-old(lang-thumb) {
+  display: none;
+}
+/* Browsers without view transitions get a small fade on the new label. */
+@supports not (view-transition-name: none) {
+  .stable-label {
+    animation: stable-label-in 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  @keyframes stable-label-in {
+    from {
+      opacity: 0;
+      transform: translateY(2px);
+    }
+  }
+}
 [data-search-small] .address-search-panel:has(.address-results) {
   @apply z-60;
 }
 [data-search-small]
   .address-search-panel:has(.address-results)
   .address-search-field {
-  @apply rounded-[24px_24px_0_0];
+  border-radius: var(--search-radius) var(--search-radius) 0 0;
 }
 [data-search-small] .address-results {
-  @apply top-full [border:0];
-  @apply rounded-[0_0_24px_24px] [background:#fff];
-  @apply [box-shadow:none];
-  @apply p-[0_8px_6px];
-  @apply max-h-[min(320px,_45dvh)];
+  @apply top-full max-h-[min(320px,_45dvh)] [background:#fff] [box-shadow:none];
+  border: 0;
+  border-radius: 0 0 var(--search-radius) var(--search-radius);
+  clip-path: inset(0 round 0 0 var(--search-radius) var(--search-radius));
+  padding: 0 var(--search-inset) var(--search-inset);
 }
 [data-search-small] .address-results::before {
   @apply [content:""];
@@ -1928,7 +1978,7 @@ input:focus-visible {
   @apply text-[length:14px] [font-weight:450];
   @apply [line-height:1.4];
   @apply p-[9px_12px];
-  @apply rounded-[12px];
+  border-radius: var(--search-option-radius);
 }
 [data-search-small] .address-results [role="option"] .inline-text {
   @apply text-[length:12px] [line-height:1.4];
@@ -1943,12 +1993,30 @@ input:focus-visible {
   @apply min-h-[42px] gap-[12px] p-[10px_18px] text-[length:15px] [line-height:22px] [font-weight:600];
   @apply text-[#f7f8f8] [background:#28332e];
 }
-[data-search-small] .address-search-field:has(input[aria-invalid="true"]) {
-  @apply [outline:1px_solid_#c75650] outline-offset-[-1px];
+/* Open: the field keeps the uniform inset ring. The list overlaps its bottom
+   edge by 1px and paints the sides and bottom with a real border, so the
+   stroke stays 1px through the 24px corners. Offset shadows thicken there. */
+[data-search-small]
+  .address-search-panel:has(.address-search-field:is(:focus-within, :has(input[aria-invalid="true"])))
+  .address-results {
+  top: calc(100% - 1px);
+  border: 1px solid var(--search-ring);
+  border-top: 0;
+  box-shadow: none;
+}
+/* The hairline sits in the list padding, same width as a suggestion, so it
+   does not cut the ring. */
+[data-search-small]
+  .address-search-panel:has(.address-search-field:is(:focus-within, :has(input[aria-invalid="true"])))
+  .address-results::before {
+  margin-right: 0;
+  margin-left: 0;
+  padding-right: 0;
+  padding-left: 0;
 }
 @media (width < 64rem) {
   [data-search-variant="hero"] .address-search-field {
-    @apply min-h-[44px] gap-[8px] p-[2px_5px_2px_14px];
+    @apply min-h-[48px] gap-[8px] p-[4px_8px_4px_14px];
   }
   [data-search-variant="hero"] .address-search-field input {
     @apply text-[length:14px] [line-height:20px];
@@ -2075,14 +2143,20 @@ html:not(.dark) .section-nav button[aria-current] {
 /* Hero search: panel, field, input, icon, button */
 #hero [data-search-variant="hero"] .address-search-panel {
   background-color: #fbfcfc;
-  border-radius: 22px;
+  border-radius: var(--search-radius);
   filter: drop-shadow(0 8px 20px #34463a22);
 }
 #hero [data-search-variant="hero"] .address-search-field {
   background-color: #fbfcfc;
-  border: 1px solid transparent;
-  border-radius: 22px;
+  border: 0;
+  border-radius: var(--search-radius);
   gap: 14px;
+}
+#hero
+  [data-search-variant="hero"]
+  .address-search-panel:has(.address-results)
+  .address-search-field {
+  border-radius: var(--search-radius) var(--search-radius) 0 0;
 }
 #hero [data-search-variant="hero"] .address-search-field input {
   font-size: 16px;
@@ -2109,7 +2183,7 @@ html:not(.dark) .section-nav button[aria-current] {
 @media (width >= 64rem) {
   html:not(.dark) #hero [data-search-variant="hero"] .address-search-panel {
     background-color: #fff;
-    border-radius: 24px;
+    border-radius: var(--search-radius);
     filter: drop-shadow(0 1px 2px #34463a1a) drop-shadow(0 8px 20px #34463a22);
   }
   html:not(.dark) #hero [data-search-variant="hero"] .address-search-field {
@@ -2122,7 +2196,7 @@ html:not(.dark) .section-nav button[aria-current] {
     [data-search-variant="hero"]
     .address-search-panel:not(:has(.address-results))
     .address-search-field {
-    border-radius: 24px;
+    border-radius: var(--search-radius);
   }
   html:not(.dark) #hero [data-search-variant="hero"] .address-search-field input {
     font-size: 17px;

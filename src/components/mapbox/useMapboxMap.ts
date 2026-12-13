@@ -1,5 +1,6 @@
 // Полотно Mapbox: камера Львова, оцінки ділянок, маршрути і порівняння
-import { useCallback, useEffect, useMemo, useRef } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import i18n from "../../i18n";
 import mapboxgl from "mapbox-gl";
 import "mapbox-gl/dist/mapbox-gl.css";
 import { cellToBoundary, cellToLatLng, isValidCell } from "h3-js";
@@ -125,6 +126,14 @@ export function useMapboxMap({
   const isLinkedHexagonOutsideMap = Boolean(hexagonFocus && !isLvivHexagon(hexagonFocus.id));
   const cityOverviewRef = useRef<mapboxgl.CameraOptions | null>(null);
   const mapRef = useRef<mapboxgl.Map | null>(null);
+  const [uiLanguage, setUiLanguage] = useState(i18n.language);
+  useEffect(() => {
+    const sync = (language: string) => setUiLanguage(language);
+    i18n.on("languageChanged", sync);
+    return () => {
+      i18n.off("languageChanged", sync);
+    };
+  }, []);
   const comparisonOverlayRef = useRef<ReturnType<typeof mountComparison> | null>(null);
   const hasVisibleRoutes = useRef(false);
   const hasVisibleAssessmentRoutes = useRef(false);
@@ -205,17 +214,17 @@ export function useMapboxMap({
       container: containerRef.current,
       accessToken: mapboxToken,
       style: "mapbox://styles/mapbox/light-v11",
-      language: "uk",
+      language: i18n.language.startsWith("en") ? "en" : "uk",
       locale: {
-        "Map.Title": "Карта",
-        "NavigationControl.ZoomIn": "Збільшити",
-        "NavigationControl.ZoomOut": "Зменшити",
-        "AttributionControl.ToggleAttribution": "Джерела карти",
-        "LogoControl.Title": "Сторінка Mapbox",
+        "Map.Title": i18n.t("nav.map"),
+        "NavigationControl.ZoomIn": i18n.t("map.zoomIn"),
+        "NavigationControl.ZoomOut": i18n.t("map.zoomOut"),
+        "AttributionControl.ToggleAttribution": i18n.t("map.attribution"),
+        "LogoControl.Title": i18n.t("map.mapboxHome"),
       },
       customAttribution: [
         '<a href="https://api.visicom.ua/" target="_blank" rel="noopener noreferrer">© Visicom</a>',
-        'На основі <a href="https://www.geoapify.com/" target="_blank" rel="noopener noreferrer">Geoapify</a>',
+        `<span class="okil-map-credit">${i18n.t("map.basedOn")}</span> <a href="https://www.geoapify.com/" target="_blank" rel="noopener noreferrer">Geoapify</a>`,
       ],
       projection: "mercator",
       center: [LVIV_LNG, LVIV_LAT],
@@ -281,13 +290,26 @@ export function useMapboxMap({
       "bottom-right",
     );
 
+    const localizeChrome = () => {
+      const root = map.getContainer();
+      const improve = i18n.t("map.improveMap");
+      const link = root.querySelector(".mapbox-improve-map");
+      if (link && link.textContent !== improve) link.textContent = improve;
+      const credit = root.querySelector(".okil-map-credit");
+      if (credit) credit.textContent = i18n.t("map.basedOn");
+      root.querySelector(".mapboxgl-ctrl-zoom-in")?.setAttribute("aria-label", i18n.t("map.zoomIn"));
+      root.querySelector(".mapboxgl-ctrl-zoom-out")?.setAttribute("aria-label", i18n.t("map.zoomOut"));
+      root.querySelector(".mapboxgl-ctrl-attrib-button")?.setAttribute("aria-label", i18n.t("map.attribution"));
+      root.querySelector(".mapboxgl-ctrl-logo")?.setAttribute("aria-label", i18n.t("map.mapboxHome"));
+      map.setLanguage(i18n.language.startsWith("en") ? "en" : "uk");
+    };
     const localizeAttribution = () => {
       const link = map.getContainer().querySelector(".mapbox-improve-map");
-      if (link && link.textContent !== "Покращити карту") {
-        link.textContent = "Покращити карту";
-      }
+      const improve = i18n.t("map.improveMap");
+      if (link && link.textContent !== improve) link.textContent = improve;
     };
     map.on("idle", localizeAttribution);
+    i18n.on("languageChanged", localizeChrome);
 
     map.on("click", (event) => {
       if (anchorPickRef.current) {
@@ -323,6 +345,7 @@ export function useMapboxMap({
     return () => {
       window.removeEventListener("mouseup", onMouseUp);
       map.off("idle", localizeAttribution);
+      i18n.off("languageChanged", localizeChrome);
       resize.disconnect();
       ratingsSkeletonRef.current?.dispose();
       ratingsSkeletonRef.current = null;
@@ -353,8 +376,8 @@ export function useMapboxMap({
     const button = document.createElement("button");
     button.type = "button";
     button.className = "map-comparison-add";
-    button.setAttribute("aria-label", comparisonActionLabel ?? "Додати до порівняння");
-    button.textContent = comparisonActionLabel ?? "Додати";
+    button.setAttribute("aria-label", comparisonActionLabel ?? i18n.t("map.addToComparison"));
+    button.textContent = comparisonActionLabel ?? i18n.t("map.addShort");
     button.addEventListener("click", (event) => {
       event.stopPropagation();
       onAddToComparison();
@@ -380,13 +403,13 @@ export function useMapboxMap({
       map.off("resize", placeAboveHexagon);
       marker.remove();
     };
-  }, [selectedHexId, onAddToComparison, comparisonActionLabel, onAnchorPick]);
+  }, [selectedHexId, onAddToComparison, comparisonActionLabel, onAnchorPick, uiLanguage]);
 
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
     return mountMobilityAnchors(map, anchorPoints ?? [], focusedRouteIndex, (index) => routeFocusRef.current?.(index));
-  }, [anchorPoints, focusedRouteIndex]);
+  }, [anchorPoints, focusedRouteIndex, uiLanguage]);
 
   // Push the routes of the selected hexagon into the map (empty when nothing is selected).
   useEffect(() => {
@@ -514,7 +537,7 @@ export function useMapboxMap({
     const map = mapRef.current;
     if (!map || !assessmentRoutes?.features.length) return;
     return mountRouteBoardingPins(map, assessmentRoutes, (index) => routeFocusRef.current?.(index));
-  }, [assessmentRoutes]);
+  }, [assessmentRoutes, uiLanguage]);
 
   useEffect(() => {
     const next = new Map<number, HexStopProperties>();

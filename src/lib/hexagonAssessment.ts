@@ -1,4 +1,5 @@
 import { queryOptions } from "@tanstack/react-query";
+import i18n from "../i18n";
 import { type AssessmentWeights } from "./assessmentWeights";
 import { assessmentSearch, type MobilityAnchor } from "./mobilityAnchors";
 import { stripeSharedWalkingRoutes } from "./stripeSharedWalkingRoutes";
@@ -196,7 +197,7 @@ export function hexagonComparisonOptions(
 export function categoryExplanation(
   category: CategoryRating | undefined,
 ): string {
-  return category?.explanation?.trim() || "Дані для пояснення поки відсутні.";
+  return category?.explanation?.trim() || i18n.t("map.noExplanation");
 }
 
 export function getHexagonRatings(

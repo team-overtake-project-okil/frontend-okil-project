@@ -391,7 +391,7 @@ it("returns to the hexagon rating from the phone tools menu", async () => {
   vi.stubGlobal(
     "matchMedia",
     vi.fn((query: string) => ({
-      matches: query.includes("width < 64rem"),
+      matches: query.includes("width < 900px"),
       media: query,
       addEventListener: vi.fn(),
       removeEventListener: vi.fn(),
@@ -437,7 +437,7 @@ it("asks to expand the phone map before showing a selected hexagon rating", asyn
   vi.stubGlobal(
     "matchMedia",
     vi.fn((query: string) => ({
-      matches: query.includes("width < 64rem"),
+      matches: query.includes("width < 900px"),
       media: query,
       addEventListener: vi.fn(),
       removeEventListener: vi.fn(),
@@ -465,7 +465,7 @@ it("opens the pick-a-hexagon prompt from the phone tools menu without a selected
   vi.stubGlobal(
     "matchMedia",
     vi.fn((query: string) => ({
-      matches: query.includes("width < 64rem"),
+      matches: query.includes("width < 900px"),
       media: query,
       addEventListener: vi.fn(),
       removeEventListener: vi.fn(),
@@ -685,4 +685,76 @@ it("switches the route origin and shows every applied destination from that hexa
   expect(screen.getByTestId("map-route-coordinates").textContent).toBe("24,0;24,1");
   await user.click(screen.getByRole("button", { name: "Згорнути" }));
   expect(screen.queryByTestId("map-route-coordinates")).toBeNull();
+});
+
+it("folds the phone comparison sheet when a route origin is chosen", async ({ onTestFinished }) => {
+  vi.stubGlobal(
+    "matchMedia",
+    vi.fn((query: string) => ({
+      matches: query.includes("width < 900px") || query.includes("reduce"),
+      media: query,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    })),
+  );
+  vi.stubGlobal(
+    "ResizeObserver",
+    class {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    },
+  );
+  const dialog = HTMLDialogElement.prototype;
+  const showModal = Object.getOwnPropertyDescriptor(dialog, "showModal");
+  const close = Object.getOwnPropertyDescriptor(dialog, "close");
+  Object.defineProperties(dialog, {
+    showModal: { configurable: true, value(this: HTMLDialogElement) { this.open = true; } },
+    close: { configurable: true, value(this: HTMLDialogElement) { this.open = false; } },
+  });
+  onTestFinished(() => {
+    if (showModal) Object.defineProperty(dialog, "showModal", showModal);
+    else Reflect.deleteProperty(dialog, "showModal");
+    if (close) Object.defineProperty(dialog, "close", close);
+    else Reflect.deleteProperty(dialog, "close");
+  });
+
+  sessionStorage.clear();
+  const user = setup();
+  const sheet = () => document.querySelector<HTMLElement>(".map-phone-sheet");
+  const openTools = () => user.click(screen.getByRole("button", { name: /Інструменти мапи/ }));
+  await user.click(screen.getByRole("button", { name: "Розгорнути" }));
+  await openTools();
+  await user.click(screen.getByRole("menuitem", { name: "Пріоритети" }));
+  await user.click(screen.getByRole("button", { name: "Обрати" }));
+  await user.click(screen.getByRole("button", { name: /Студент НУ/ }));
+  await user.click(screen.getByRole("button", { name: "Використати набір" }));
+  await openTools();
+  await user.click(screen.getByRole("menuitem", { name: "Порівняти" }));
+  for (const name of ["Вибрати тестову ділянку", "Вибрати іншу ділянку"]) {
+    await user.click(screen.getByRole("button", { name }));
+    await user.click(screen.getByRole("button", { name: "Додати до порівняння" }));
+  }
+  await user.click(within(document.querySelector<HTMLElement>(".hex-comparison")!).getByRole("button", { name: "Порівняти" }));
+  expect(sheet()?.getAttribute("data-full")).toBe("true");
+
+  const origin = screen.getByRole("button", { name: "Маршрути з гексагону А" });
+  await waitFor(() => expect((origin as HTMLButtonElement).disabled).toBe(false));
+  await user.click(origin);
+
+  expect(origin.getAttribute("aria-pressed")).toBe("true");
+  expect(sheet()?.getAttribute("data-full")).toBe("false");
+  expect(screen.getByRole("heading", { name: "Порівняти гексагони" })).toBeTruthy();
+
+  const scroller = document.querySelector<HTMLElement>(".map-phone-sheet-scroller")!;
+  Object.defineProperty(scroller, "scrollHeight", { configurable: true, value: 800 });
+  Object.defineProperty(scroller, "clientHeight", { configurable: true, value: 400 });
+  scroller.scrollTop = 300;
+  scroller.dispatchEvent(new Event("scrollend"));
+  expect(sheet()?.getAttribute("data-full")).toBe("false");
+
+  await user.click(screen.getByRole("button", { name: "Розгорнути панель" }));
+  expect(sheet()?.getAttribute("data-full")).toBe("true");
+  await user.click(screen.getByRole("button", { name: "Маршрути з гексагону Б" }));
+  expect(sheet()?.getAttribute("data-full")).toBe("false");
 });

@@ -1,5 +1,6 @@
-import { addressHintStart, useAddressHint } from "../../lib/useAddressHint";
+import { useAddressHint } from "../../lib/useAddressHint";
 import { useId, type ReactNode } from "react";
+import { useTranslation } from "react-i18next";
 import { AnimatePresence, motion, useIsPresent, useReducedMotion } from "motion/react";
 import ArrowRight from "../../icons/arrow-right";
 import SearchIcon from "../../icons/search";
@@ -21,12 +22,12 @@ function AddressResults({ children }: { children: ReactNode }) {
   const reducedMotion = useReducedMotion();
   return (
     <motion.div
-      className="address-results absolute top-full left-0 z-50 max-h-[min(380px,50dvh)] w-full overflow-y-auto overscroll-contain rounded-b-[22px] border border-t-0 border-line bg-surface p-1.5 font-sans text-ink shadow-[0_12px_32px_#34463a12] before:mx-2 before:mb-1 before:block before:h-px before:bg-line before:content-['']"
+      className="address-results absolute top-full left-0 z-50 w-full overflow-hidden"
       inert={!present}
       aria-hidden={!present}
-      initial={{ opacity: 0, y: -5, clipPath: "inset(0 0 100% 0 round 0 0 24px 24px)" }}
-      animate={{ opacity: 1, y: 0, clipPath: "inset(0 0 0% 0 round 0 0 24px 24px)" }}
-      exit={{ opacity: 0, y: -4, clipPath: "inset(0 0 100% 0 round 0 0 24px 24px)" }}
+      initial={{ opacity: 0, y: -5 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, y: -4 }}
       transition={{ duration: reducedMotion ? 0 : present ? 0.23 : 0.16, ease: [0.22, 0.8, 0.25, 1] }}
     >
       {children}
@@ -41,6 +42,7 @@ export function AddressSearch({
   formId,
   onEmptySubmit,
 }: AddressSearchProps) {
+  const { t } = useTranslation();
   const inputId = useId();
   const {
     inputRef,
@@ -66,7 +68,10 @@ export function AddressSearch({
     confirmFirstOnSubmit: variant === "hero",
   });
 
-  useAddressHint(inputRef, variant === "hero" && !value);
+  useAddressHint(inputRef, variant === "hero" && !value, {
+    start: t("address.example"),
+    focused: t("address.placeholder"),
+  });
 
   const attribution = (
     <div className="flex gap-2 self-end text-[10px] text-zinc-500">
@@ -111,13 +116,13 @@ export function AddressSearch({
       }
     >
       <label htmlFor={inputId} className="sr-only">
-        Повна назва вулиці та номер будинку
+        {t("address.label")}
       </label>
       <div
         className={`address-search-panel relative w-full rounded-3xl bg-surface drop-shadow-[0_3px_10px_#25392d20] ${variant === "hero" ? "drop-shadow-[0_1px_2px_#34463a1a] drop-shadow-[0_8px_20px_#34463a22]" : ""} ${variant === "map" ? "max-w-100" : ""} ${isOpen ? "z-60" : ""}`}
       >
         <div
-          className={`address-search-field group flex w-full items-center border border-transparent bg-surface shadow-none has-[input[aria-invalid=true]]:outline has-[input[aria-invalid=true]]:outline-[#c75650] has-[input[aria-invalid=true]]:-outline-offset-1 ${variant === "hero" ? "min-h-14 gap-3.5 rounded-3xl py-1.5 pr-1.75 pl-5 max-lg:min-h-11 max-lg:gap-2 max-lg:py-0.5 max-lg:pr-1.25 max-lg:pl-3.5" : "min-h-12 gap-3 rounded-3xl px-4 py-2"} ${isOpen ? "rounded-b-none" : ""}`}
+          className={`address-search-field group flex w-full items-center border border-transparent bg-surface shadow-none ${variant === "hero" ? "min-h-14 gap-3.5 rounded-3xl py-1.5 pr-1.75 pl-5 max-lg:min-h-12 max-lg:gap-2 max-lg:py-1 max-lg:pr-2 max-lg:pl-3.5" : "min-h-12 gap-3 rounded-3xl px-4 py-2"} ${isOpen ? "rounded-b-none" : ""}`}
         >
           <span
             key={selectedAddress?.id ?? "search"}
@@ -144,9 +149,7 @@ export function AddressSearch({
             }
             aria-describedby={validation ? `${inputId}-error` : undefined}
             aria-invalid={isInvalid}
-            placeholder={
-              variant === "hero" ? addressHintStart : "Введіть вулицю або адресу"
-            }
+            placeholder={variant === "hero" ? t("address.example") : t("address.placeholder")}
             className={`w-full min-w-0 bg-transparent font-sans text-ink outline-none placeholder:text-muted-ink focus-visible:outline-none ${variant === "hero" ? "text-base max-lg:text-sm max-lg:leading-5" : "text-sm"}`}
             value={value}
             onChange={(event) => changeValue(event.target.value)}
@@ -158,7 +161,7 @@ export function AddressSearch({
             <button
               type="button"
               onClick={clear}
-              aria-label="Очистити адресу"
+              aria-label={t("address.clear")}
               className="address-clear shrink-0 text-muted-ink hover:opacity-70"
             >
               <ClearInput className="size-4" />
@@ -166,7 +169,7 @@ export function AddressSearch({
           )}
           {variant === "hero" && (
             <button type="submit" className="address-submit">
-              Знайти{" "}
+              {t("address.find")}{" "}
               <ArrowRight
                 strokeWidth={2}
                 className="size-[17px]"
@@ -181,7 +184,7 @@ export function AddressSearch({
               <div
                 id={`${inputId}-list`}
                 role="listbox"
-                aria-label="Знайдені адреси"
+                aria-label={t("address.results")}
               >
                 {!isLoading &&
                   !error &&
@@ -193,12 +196,12 @@ export function AddressSearch({
                       aria-selected={activeIndex === index}
                       onMouseDown={(event) => event.preventDefault()}
                       onClick={() => void selectSuggestion(item)}
-                      className={`cursor-pointer border-b border-line px-3.5 py-2.5 text-left text-sm hover:bg-nav ${activeIndex === index ? "bg-nav text-ink" : "text-ink"}`}
+                      className={`cursor-pointer px-3.5 py-2.5 text-left text-sm hover:bg-nav ${activeIndex === index ? "bg-nav text-ink" : "text-ink"}`}
                     >
                       {item.address}
                       {!item.isComplete && (
                         <div className="inline-text block text-xs text-muted-ink">
-                          Додайте номер будинку
+                          {t("address.addHouse")}
                         </div>
                       )}
                     </div>
@@ -209,14 +212,14 @@ export function AddressSearch({
                   role="status"
                   className="text-block px-3.5 py-3 text-xs leading-[1.6] text-muted-ink"
                 >
-                  Пошук адрес…
+                  {t("address.searching")}
                 </div>
               ) : error ? (
                 <div
                   role="alert"
                   className="text-block px-3.5 py-3 text-xs leading-[1.6] text-[#c75650]"
                 >
-                  {error}
+                  {t("address.failed")}
                 </div>
               ) : (
                 suggestions.length === 0 && (
@@ -224,9 +227,7 @@ export function AddressSearch({
                     role="status"
                     className="text-block px-3.5 py-3 text-xs leading-[1.6] text-muted-ink"
                   >
-                    {hasHouse
-                      ? "Адресу не знайдено. Уточніть назву вулиці та номер."
-                      : "Введіть повну назву вулиці та номер будинку"}
+                    {hasHouse ? t("address.notFound") : t("address.needFull")}
                   </div>
                 )
               )}
@@ -234,7 +235,7 @@ export function AddressSearch({
                 !isLoading &&
                 !error &&
                 suggestions.length > 0 && (
-                  <div className="border-t border-gray-100 px-4 py-2">
+                  <div className="px-3 py-2">
                     {attribution}
                   </div>
                 )}
@@ -248,7 +249,7 @@ export function AddressSearch({
           role="alert"
           className="address-validation text-block text-xs text-red-600"
         >
-          {validation}
+          {t("address.needHouse")}
         </div>
       )}
     </form>

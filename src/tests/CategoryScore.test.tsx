@@ -3,6 +3,8 @@ import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { CategoryScore } from "../components/map/CategoryScore";
+import { Toaster } from "../components/ui/toast";
+import i18n from "../i18n";
 import type { CategoryRating } from "../lib/hexagonAssessment";
 
 afterEach(cleanup);
@@ -70,5 +72,32 @@ describe("category score", () => {
     expect(screen.getByText("Немає даних")).toBeTruthy();
     expect(screen.getByRole("meter").getAttribute("value")).toBe("0");
     expect(screen.getByText("Дані для пояснення поки відсутні.")).toBeTruthy();
+  });
+
+  it("shows a toast instead of the explanation in English", async () => {
+    await i18n.changeLanguage("en");
+    try {
+      const user = userEvent.setup();
+      const onToggle = vi.fn();
+      render(
+        <>
+          <CategoryScore title="Food" item={item} open onToggle={onToggle} />
+          <Toaster />
+        </>,
+      );
+      const button = screen.getByRole("button", { name: "Explanation: Food" });
+      expect(button.hasAttribute("aria-expanded")).toBe(false);
+      expect(
+        screen.queryByRole("region", { name: "Explanation: Food" }),
+      ).toBeNull();
+      await user.click(button);
+      expect(onToggle).not.toHaveBeenCalled();
+      expect(
+        screen.getByText("Explanations aren’t available in English yet"),
+      ).toBeTruthy();
+      expect(button.hasAttribute("aria-expanded")).toBe(false);
+    } finally {
+      await i18n.changeLanguage("uk");
+    }
   });
 });

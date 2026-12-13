@@ -1,4 +1,5 @@
 import mapboxgl from "mapbox-gl";
+import i18n from "../../i18n";
 import type { HexagonRouteFeature, HexagonRoutes } from "../../lib/hexagonAssessment";
 
 const busIcon = '<svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"><rect x="3" y="2" width="10" height="10" rx="2"/><path d="M3 7h10M5 12v2m6-2v2M5 9.5h1m4 0h1"/></svg>';
@@ -66,12 +67,12 @@ export function mountRouteBoardingPins(map: mapboxgl.Map, routes: HexagonRoutes,
           : document.createElement("button");
         badge.className = "route-boarding-badge";
         badge.style.setProperty("--boarding-color", color);
-        badge.title = `Посадка на маршрут ${number}`;
+        badge.title = i18n.t("map.boarding", { number });
         badge.innerHTML = busIcon;
         badge.append(document.createTextNode(number));
         if (badge instanceof HTMLButtonElement && anchorIndex !== undefined) {
           badge.type = "button";
-          badge.setAttribute("aria-label", `Показати маршрут через автобус ${number}`);
+          badge.setAttribute("aria-label", i18n.t("map.showRoute", { number }));
           badge.addEventListener("click", (event) => {
             event.stopPropagation();
             onFocus(anchorIndex);

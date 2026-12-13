@@ -1,12 +1,14 @@
+import i18n from "../i18n";
+
 export type RouteKind = "bus" | "marshrutka" | "trolley" | "tram" | "other";
 
-export const routeKindLabel: Record<RouteKind, string> = {
-  bus: "Автобус",
-  marshrutka: "Маршрутка",
-  trolley: "Тролейбус",
-  tram: "Трамвай",
-  other: "Маршрут",
-};
+const routeKindKey = {
+  bus: "map.routeKind.bus",
+  marshrutka: "map.routeKind.marshrutka",
+  trolley: "map.routeKind.trolley",
+  tram: "map.routeKind.tram",
+  other: "map.routeKind.other",
+} as const;
 
 const routeKindOrder: RouteKind[] = [
   "bus",
@@ -79,7 +81,7 @@ export function groupStopRoutes(routes: { number: string }[]): StopRouteGroup[] 
   return routeKindOrder.flatMap((kind) => {
     const plates = grouped.get(kind);
     if (!plates?.length) return [];
-    return [{ kind, label: routeKindLabel[kind], plates }];
+    return [{ kind, label: i18n.t(routeKindKey[kind]), plates }];
   });
 }
 

@@ -1,5 +1,6 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
+import "./i18n";
 import { Analytics } from "@vercel/analytics/react";
 import Routes from "./Routes";
 import "./styles/main.scss";

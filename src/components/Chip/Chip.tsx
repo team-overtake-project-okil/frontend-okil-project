@@ -1,4 +1,5 @@
 import type { CSSProperties } from "react";
+import { useTranslation } from "react-i18next";
 import { Text } from "../Text/Text";
 import styles from "./Chip.module.scss";
 
@@ -11,6 +12,8 @@ export interface ChipProps {
 
 /** A single comparison hexagon, optionally removable. */
 export function Chip({ label, color, onRemove, disabled = false }: ChipProps) {
+  const { t } = useTranslation();
+  const removeLabel = t("map.removeArea", { label });
   const content = (
     <>
       <svg className={styles.hexagon} viewBox="0 0 52 60" aria-hidden="true">
@@ -35,8 +38,8 @@ export function Chip({ label, color, onRemove, disabled = false }: ChipProps) {
       style={style}
       onClick={onRemove}
       disabled={disabled}
-      aria-label={`Прибрати ділянку ${label}`}
-      title={`Прибрати ділянку ${label}`}
+      aria-label={removeLabel}
+      title={removeLabel}
     >
       {content}
     </button>

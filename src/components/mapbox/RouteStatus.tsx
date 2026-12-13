@@ -1,5 +1,6 @@
 // Статус завантаження маршрутів і зупинок поверх карти
 import { ArrowPathIcon, ExclamationTriangleIcon } from "@heroicons/react/24/outline";
+import { useTranslation } from "react-i18next";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import BusIcon from "../../icons/bus";
 
@@ -34,17 +35,18 @@ export function RouteStatus({
   onRetryStops,
   destinationStatus,
 }: RouteStatusProps) {
+  const { t } = useTranslation();
   const reduceMotion = useReducedMotion();
   const message =
     !routesEnabled || !selectedHexId
       ? null
       : routesFetching
-        ? "Завантажуємо маршрути…"
+        ? t("map.loadingRoutes")
         : routesError
-          ? "Не вдалося завантажити маршрути"
+          ? t("map.routesFailed")
           : routesCount === 0
-            ? "У цій ділянці немає зупинок маршрутів"
-            : `Маршрутів із зупинкою тут: ${routesCount}`;
+            ? t("map.noRouteStops")
+            : t("map.routesHere", { count: routesCount });
 
   const animation = {
     initial: { opacity: 0, y: reduceMotion ? 0 : 7 },
@@ -62,10 +64,10 @@ export function RouteStatus({
             : routesError ? <ExclamationTriangleIcon aria-hidden="true" /> : <BusIcon aria-hidden="true" />}
           <span role="status">{message}</span>
           {routesError && !routesFetching && (
-            <button type="button" onClick={onRetryRoutes}>Повторити</button>
+            <button type="button" onClick={onRetryRoutes}>{t("common.retry")}</button>
           )}
           {stopsError && !stopsFetching && (
-            <button type="button" onClick={onRetryStops}>Повторити зупинки</button>
+            <button type="button" onClick={onRetryStops}>{t("map.retryStops")}</button>
           )}
         </motion.div>
       )}
@@ -78,7 +80,7 @@ export function RouteStatus({
             : <ExclamationTriangleIcon aria-hidden="true" />}
           <span role="status">{destinationStatus.message}</span>
           {destinationStatus.state === "error" && (
-            <button type="button" onClick={destinationStatus.onRetry}>Повторити</button>
+            <button type="button" onClick={destinationStatus.onRetry}>{t("common.retry")}</button>
           )}
         </motion.div>
       )}

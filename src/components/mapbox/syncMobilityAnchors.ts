@@ -1,4 +1,5 @@
 import mapboxgl from "mapbox-gl";
+import i18n from "../../i18n";
 import type {
   MobilityAnchor,
   MobilityAnchorMarker,
@@ -40,7 +41,7 @@ export function mountMobilityAnchors(
     name.textContent = focused.label;
     const close = document.createElement("button");
     close.type = "button";
-    close.setAttribute("aria-label", "Показати всі маршрути");
+    close.setAttribute("aria-label", i18n.t("map.showAllRoutes"));
     close.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></svg>';
     close.addEventListener("click", (event) => {
       event.stopPropagation();
@@ -143,7 +144,10 @@ export function mountMobilityAnchors(
         element.setAttribute(
           "aria-label",
           count > 1
-            ? `${count} місця поруч: ${group.map((point) => point.anchor.label).join(", ")}. Наблизити`
+            ? i18n.t("map.placesNearby", {
+                count,
+                names: group.map((point) => point.anchor.label).join(", "),
+              })
             : group[0].anchor.label,
         );
         const marker = new mapboxgl.Marker({ element, anchor: "center" })

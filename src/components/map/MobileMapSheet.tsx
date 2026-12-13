@@ -7,6 +7,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { useTranslation } from "react-i18next";
 import "./MobileMapSheet.scss";
 
 export type MobileSheetFace =
@@ -20,16 +21,17 @@ interface MobileMapSheetProps {
   locked?: boolean;
   /** Compact action row pinned to the bottom of the priorities / comparison sheet (open, dragged or folded). */
   peekActions?: ReactNode;
-  /** Changing this value folds the priorities sheet back to its peek (after Apply). */
+  /** Changing this value folds the sheet back to its peek (after Apply, or after choosing a comparison route). */
   collapseToken?: number;
   onAssessmentSnap: (expanded: boolean) => void;
   children: ReactNode;
 }
 
 function Legend() {
+  const { t } = useTranslation();
   return (
     <div className="map-phone-legend">
-      <div className="inline-text">Оцінка комфорту</div>
+      <div className="inline-text">{t("map.comfort")}</div>
       <div className="legend-ramp h-1.5 rounded-full bg-[linear-gradient(90deg,#fba49e,#ffc29c,#ffe99d,#cae7ad,#a4dfbb)]" />
       <div className="map-phone-legend-scale">
         <span>0</span>
@@ -50,11 +52,15 @@ export function MobileMapSheet({
   onAssessmentSnap,
   children,
 }: MobileMapSheetProps) {
+  const { t } = useTranslation();
   const lockedAssessment = locked && face === "assessment";
   const scrollerRef = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLElement>(null);
   const driven = useRef(false);
   const dragged = useRef(false);
+  // Stays set after a programmatic fold so a focused control inside the sheet
+  // cannot scroll itself back into view and pop the sheet open again.
+  const [pinnedClosed, setPinnedClosed] = useState(false);
   const desiredFull =
     face === "priorities" ||
     face === "chat" ||
@@ -68,6 +74,7 @@ export function MobileMapSheet({
     comparisonOpen,
     locked: lockedAssessment,
   });
+  let nextPinned = pinnedClosed;
   if (
     face !== synced.face ||
     (face === "assessment" &&
@@ -82,14 +89,20 @@ export function MobileMapSheet({
       locked: lockedAssessment,
     });
     setFull(desiredFull);
+    if (desiredFull) nextPinned = false;
   }
 
-  // After Apply the sheet folds to its peek so the updated map is visible.
+  // After Apply, or after choosing which hexagon's routes to draw, the sheet
+  // folds to its peek so the map stays visible.
   const [seenCollapseToken, setSeenCollapseToken] = useState(collapseToken);
   if (collapseToken !== seenCollapseToken) {
     setSeenCollapseToken(collapseToken);
-    if (face === "priorities") setFull(false);
+    if (face === "priorities" || face === "comparison") {
+      nextPinned = true;
+      setFull(false);
+    }
   }
+  if (nextPinned !== pinnedClosed) setPinnedClosed(nextPinned);
 
   // A sheet that was left open while a new assessment starts loading folds
   // back, so it does not pop open on its own once the data arrives.
@@ -207,6 +220,15 @@ export function MobileMapSheet({
     const scroller = scrollerRef.current;
     if (!scroller || !face) return;
     const apply = () => {
+      if (pinnedClosed) {
+        driven.current = false;
+        if (scroller.scrollTop > 1) {
+          driven.current = true;
+          scroller.scrollTop = 0;
+        }
+        if (fullRef.current) setFull(false);
+        return;
+      }
       if (driven.current) {
         driven.current = false;
         return;
@@ -219,7 +241,7 @@ export function MobileMapSheet({
     };
     scroller.addEventListener("scrollend", apply);
     return () => scroller.removeEventListener("scrollend", apply);
-  }, [face, lockedAssessment, onAssessmentSnap]);
+  }, [face, lockedAssessment, onAssessmentSnap, pinnedClosed]);
 
   if (!face) {
     return (
@@ -251,12 +273,12 @@ export function MobileMapSheet({
           className="map-phone-sheet-panel"
           aria-label={
             face === "chat"
-              ? "Помічник Okil"
+              ? t("map.sheetAssistant")
               : face === "priorities"
-                ? "Пріоритети"
+                ? t("map.sheetPriorities")
                 : face === "comparison"
-                  ? "Порівняння"
-                  : "Оцінка ділянки"
+                  ? t("map.sheetComparison")
+                  : t("map.sheetScore")
           }
           onClickCapture={(event) => {
             if (
@@ -300,6 +322,7 @@ export function MobileMapSheet({
               window.removeEventListener("pointermove", move);
               window.removeEventListener("pointerup", up);
               if (!moved) return;
+              setPinnedClosed(false);
               const next = scroller.scrollTop > max() * 0.5;
               driven.current = true;
               setFull(next);
@@ -318,12 +341,13 @@ export function MobileMapSheet({
             aria-expanded={full}
             aria-disabled={lockedAssessment || undefined}
             aria-controls="map-phone-sheet-panel"
-            aria-label={full ? "Згорнути панель" : "Розгорнути панель"}
+            aria-label={full ? t("map.collapseSheet") : t("map.expandSheet")}
             onClick={() => {
               if (dragged.current) {
                 dragged.current = false;
                 return;
               }
+              setPinnedClosed(false);
               toggle();
             }}
           >
@@ -350,14 +374,15 @@ export function PrioritiesPeekActions({
   onReset: () => void;
   onApply: () => void;
 }) {
+  const { t } = useTranslation();
   return (
     <div
       className="map-phone-peek-actions"
       role="group"
-      aria-label="Дії з пріоритетами"
+      aria-label={t("map.priorityActions")}
     >
       <button type="button" className="map-phone-peek-reset" onClick={onReset}>
-        Скинути
+        {t("common.reset")}
       </button>
       <button
         type="button"
@@ -366,7 +391,7 @@ export function PrioritiesPeekActions({
         disabled={!canApply}
         onClick={onApply}
       >
-        Застосувати
+        {t("common.apply")}
       </button>
     </div>
   );
@@ -383,11 +408,12 @@ export function ComparisonPeekActions({
   onClear: () => void;
   onToggle: () => void;
 }) {
+  const { t } = useTranslation();
   return (
     <div
       className="map-phone-peek-actions"
       role="group"
-      aria-label="Дії з порівнянням"
+      aria-label={t("map.comparisonActions")}
     >
       {count > 0 ? (
         <button
@@ -395,7 +421,7 @@ export function ComparisonPeekActions({
           className="map-phone-peek-reset"
           onClick={onClear}
         >
-          Очистити
+          {t("common.clear")}
         </button>
       ) : null}
       <button
@@ -406,7 +432,7 @@ export function ComparisonPeekActions({
         aria-expanded={open}
         onClick={onToggle}
       >
-        {open ? "Згорнути" : "Порівняти"}
+        {open ? t("common.collapse") : t("common.compare")}
       </button>
     </div>
   );

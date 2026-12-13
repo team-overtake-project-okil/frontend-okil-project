@@ -57,6 +57,7 @@
 .map-phone-sheet-scroller {
   height: 100%;
   overflow-y: auto;
+  overflow-anchor: none;
   overscroll-behavior: none;
   scrollbar-width: none;
   pointer-events: none;
@@ -280,9 +281,8 @@
 }
 
 .map-section.map-expanded.map-phone .map-toolbar .address-search-field {
-  min-height: 40px;
-  padding-top: 0;
-  padding-bottom: 0;
+  min-height: 44px;
+  padding: 4px 14px;
 }
 
 .map-section.map-expanded.map-phone .map-toolbar .address-search-field input {
@@ -307,6 +307,9 @@
 
 .map-section.map-expanded.map-phone .map-toolbar > .expand-map-button {
   order: 3;
+  // The desktop `.map-exit` pins itself with fixed top/right offsets; here the
+  // button is a regular flex item, so those offsets would only shift it.
+  inset: auto;
 }
 
 .map-tools-button {
@@ -443,6 +446,7 @@
   right: max(12px, env(safe-area-inset-right));
   bottom: calc(12px + env(safe-area-inset-bottom));
   flex-direction: column;
+  align-items: flex-end;
   gap: 8px;
 }
 
@@ -454,16 +458,44 @@
   margin: 0;
 }
 
+// Open plate sits on the corner. Zoom keeps the 12px gutter, in one column with "i".
+.map-section.map-expanded.map-phone
+  .mapboxgl-ctrl-bottom-right:has(> .mapboxgl-ctrl-attrib:not(.mapboxgl-compact)) {
+  right: 0;
+  bottom: env(safe-area-inset-bottom);
+}
+
+.map-section.map-expanded.map-phone
+  .mapboxgl-ctrl-bottom-right:has(> .mapboxgl-ctrl-attrib:not(.mapboxgl-compact))
+  > .mapboxgl-ctrl-group {
+  margin: 0 12px 8px 0;
+}
+
+.map-section.map-expanded.map-phone .mapboxgl-ctrl-attrib:not(.mapboxgl-compact) {
+  margin: 0;
+  border-radius: 14px 0 0 0 !important;
+}
+
+// The logo sits just above the legend dock (12px inset + ~47px dock + 6px gap).
 .map-section.map-expanded.map-phone:has(.map-phone-legend-dock)
   .mapboxgl-ctrl-bottom-left {
-  bottom: calc(76px + env(safe-area-inset-bottom));
+  bottom: calc(65px + env(safe-area-inset-bottom));
 }
 
 .map-section.map-expanded.map-phone:has(.map-phone-sheet-scroller)
-  .mapboxgl-ctrl-bottom-left,
+  .mapboxgl-ctrl-bottom-left {
+  bottom: calc(var(--sheet-peek) + 12px);
+}
+
 .map-section.map-expanded.map-phone:has(.map-phone-sheet-scroller)
   .mapboxgl-ctrl-bottom-right {
   bottom: calc(var(--sheet-peek) + 12px);
+}
+
+.map-section.map-expanded.map-phone:has(.map-phone-sheet-scroller)
+  .mapboxgl-ctrl-bottom-right:has(> .mapboxgl-ctrl-attrib:not(.mapboxgl-compact)) {
+  right: 0;
+  bottom: var(--sheet-peek);
 }
 
 @media (prefers-reduced-motion: no-preference) {

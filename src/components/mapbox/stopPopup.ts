@@ -1,4 +1,5 @@
 // Пін зупинки, підказка з назвою і картка маршрутів на карті
+import i18n from "../../i18n";
 import mapboxgl from "mapbox-gl";
 import { groupStopRoutes } from "../../lib/stopRoutes";
 import type { HexStopProperties } from "../../lib/useStopsByHex";
@@ -68,12 +69,12 @@ export function stopPopupNode(properties: HexStopProperties) {
 
   const title = document.createElement("div");
   title.className = "stop-popup-title";
-  title.textContent = properties.name?.trim() || "Зупинка";
+  title.textContent = properties.name?.trim() || i18n.t("map.stop");
 
   const close = document.createElement("button");
   close.type = "button";
   close.className = "stop-popup-close";
-  close.setAttribute("aria-label", "Закрити");
+  close.setAttribute("aria-label", i18n.t("common.close"));
   close.textContent = "✕";
   head.append(title, close);
   root.append(head);
@@ -112,7 +113,7 @@ export function stopPopupNode(properties: HexStopProperties) {
 export function stopNameTagNode(name: string | null) {
   const label = document.createElement("div");
   label.className = "stop-nametag-label";
-  label.textContent = name?.trim() || "Зупинка";
+  label.textContent = name?.trim() || i18n.t("map.stop");
   return label;
 }
 
