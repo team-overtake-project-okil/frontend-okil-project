@@ -10,6 +10,7 @@ import { Info } from "./components/info";
 import { Map } from "./components/map";
 import { Footer } from "./components/footer";
 import { Header } from "./components/header";
+import "./styles/dark.css";
 
 function App() {
   const [initialHexagonId] = useState(() =>

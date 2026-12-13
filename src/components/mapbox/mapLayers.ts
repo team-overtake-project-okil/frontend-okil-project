@@ -23,7 +23,10 @@ interface CityLayersOptions {
   stopPopupRef: RefObject<mapboxgl.Popup | null>;
   stopNameTagRef: RefObject<mapboxgl.Popup | null>;
   canvas: HTMLCanvasElement;
+  scheme: "light" | "dark";
 }
+
+const stopInteractionBound = new WeakSet<mapboxgl.Map>();
 
 export function installCityLayers(
   map: mapboxgl.Map,
@@ -36,7 +39,9 @@ export function installCityLayers(
     stopPopupRef,
     stopNameTagRef,
     canvas,
+    scheme,
   } = options;
+  const dark = scheme === "dark";
   hexScoresRef.current = hexScoreIndex(hexes);
 
   map.addSource("h3-hexes", {
@@ -55,8 +60,8 @@ export function installCityLayers(
     if (layer.type !== "symbol" || !layer.layout?.["text-field"]) continue;
 
     const isStreet = /road|street/.test(layer.id);
-    map.setPaintProperty(layer.id, "text-color", isStreet ? "#37423C" : "#252E29");
-    map.setPaintProperty(layer.id, "text-halo-color", "#FFFFFF");
+    map.setPaintProperty(layer.id, "text-color", dark ? "#f2f2f2" : isStreet ? "#37423C" : "#252E29");
+    map.setPaintProperty(layer.id, "text-halo-color", dark ? "#0a0a0a" : "#FFFFFF");
     map.setPaintProperty(layer.id, "text-halo-width", isStreet ? 1.15 : 1.4);
     map.setPaintProperty(layer.id, "text-halo-blur", 0.25);
   }
@@ -84,10 +89,10 @@ export function installCityLayers(
             100,
             comfortPalette[4],
           ],
-          "#D1D1D6",
+          dark ? "#6e6e73" : "#D1D1D6",
         ],
         //є score - опасіті 0.5, немає - 0.28
-        "fill-opacity": ["case", ["has", "score"], 0.48, 0.14],
+        "fill-opacity": ["case", ["has", "score"], dark ? 0.58 : 0.48, dark ? 0.3 : 0.14],
       },
     },
     roadAnchor,
@@ -101,9 +106,9 @@ export function installCityLayers(
       type: "line",
       source: "h3-hexes",
       paint: {
-        "line-color": "#8e9690",
-        "line-width": 0.6,
-        "line-opacity": 0.35,
+        "line-color": dark ? "#c7c7cc" : "#8e9690",
+        "line-width": dark ? 1 : 0.6,
+        "line-opacity": dark ? 0.72 : 0.35,
       },
     },
     roadAnchor,
@@ -157,8 +162,8 @@ export function installCityLayers(
     filter: ["==", ["get", "line_style"], "solid"],
     layout: { "line-cap": "round", "line-join": "round" },
     paint: {
-      "line-color": "#FFFFFF",
-      "line-opacity": 0.9,
+      "line-color": dark ? "#0a0a0a" : "#FFFFFF",
+      "line-opacity": dark ? 0.8 : 0.9,
       "line-width": ["interpolate", ["linear"], ["zoom"], 10, 4, 16, 9],
     },
   });
@@ -170,8 +175,8 @@ export function installCityLayers(
     filter: ["==", ["get", "line_style"], "dashed"],
     layout: { "line-cap": "round", "line-join": "round" },
     paint: {
-      "line-color": "#FFFFFF",
-      "line-opacity": 0.9,
+      "line-color": dark ? "#0a0a0a" : "#FFFFFF",
+      "line-opacity": dark ? 0.8 : 0.9,
       "line-width": ["interpolate", ["linear"], ["zoom"], 10, 4, 16, 9],
       "line-dasharray": [2, 1.5],
     },
@@ -269,6 +274,9 @@ export function installCityLayers(
       ],
     },
   });
+
+  if (stopInteractionBound.has(map)) return;
+  stopInteractionBound.add(map);
 
   let hoveredStopId: number | null = null;
   const hideNameTag = () => {

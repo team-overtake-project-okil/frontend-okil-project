@@ -116,8 +116,20 @@ export function mountComparison(map: mapboxgl.Map) {
     animate(now);
   }
 
+  const onStyle = () => {
+    if (!map.getSource(sourceId)) return;
+    apply();
+    for (const entry of entries.values()) {
+      map.setFeatureState(
+        { source: sourceId, id: entry.feature.id },
+        { opacity: entry.opacity },
+      );
+    }
+    syncFeatures();
+  };
+
   map.on("zoom", resizeLabels);
-  map.once("load", apply);
+  map.on("style.load", onStyle);
   return {
     set(next: readonly string[]) {
       ids = next;
@@ -125,7 +137,7 @@ export function mountComparison(map: mapboxgl.Map) {
     },
     dispose() {
       if (frame !== undefined) cancelAnimationFrame(frame);
-      map.off("load", apply);
+      map.off("style.load", onStyle);
       map.off("zoom", resizeLabels);
       for (const { marker } of entries.values()) marker.remove();
       entries.clear();

@@ -36,6 +36,7 @@ import {
 import type { MobilityAnchorMarker } from "../../lib/mobilityAnchors";
 import type { HexagonRoutes } from "../../lib/hexagonAssessment";
 import { isInLviv } from "../../services/lvivBoundary";
+import { mapboxStyle, resolvedScheme, THEME_EVENT } from "../../lib/theme";
 
 export const mapboxToken = import.meta.env.VITE_MAPBOX_TOKEN;
 
@@ -141,6 +142,11 @@ export function useMapboxMap({
   const hexSelectionRef = useRef<ReturnType<typeof createHexSelection> | null>(
     null,
   );
+  const selectedFeatureRef = useRef<{
+    type: "Feature";
+    properties: { id: string };
+    geometry: { type: "Polygon"; coordinates: [number, number][][] };
+  } | null>(null);
   const onHexSelectRef = useRef(onHexSelect);
   const routeFocusRef = useRef(onRouteFocusChange);
   useEffect(() => {
@@ -185,14 +191,16 @@ export function useMapboxMap({
     if (!map || !selection || !hexScoresRef.current.has(hexId)) return;
     const [centerLat, centerLng] = cellToLatLng(hexId);
 
-    selection.set({
-      type: "Feature",
+    const feature = {
+      type: "Feature" as const,
       properties: { id: hexId },
       geometry: {
-        type: "Polygon",
+        type: "Polygon" as const,
         coordinates: [cellToBoundary(hexId, true)],
       },
-    });
+    };
+    selectedFeatureRef.current = feature;
+    selection.set(feature);
 
     map.flyTo({
       center: [centerLng, centerLat],
@@ -213,7 +221,7 @@ export function useMapboxMap({
     const map = new mapboxgl.Map({
       container: containerRef.current,
       accessToken: mapboxToken,
-      style: "mapbox://styles/mapbox/light-v11",
+      style: mapboxStyle(resolvedScheme()),
       language: i18n.language.startsWith("en") ? "en" : "uk",
       locale: {
         "Map.Title": i18n.t("nav.map"),
@@ -327,7 +335,8 @@ export function useMapboxMap({
       });
     });
 
-    map.on("load", () => {
+    const install = () => {
+      if (map.getSource("h3-hexes")) return;
       installCityLayers(map, {
         hexes: hexesRef.current ?? lvivHexes([]),
         hexScoresRef,
@@ -335,14 +344,32 @@ export function useMapboxMap({
         stopPopupRef,
         stopNameTagRef,
         canvas,
+        scheme: resolvedScheme(),
       });
+      hexSelectionRef.current?.dispose();
       hexSelectionRef.current = createHexSelection(map);
+      if (selectedFeatureRef.current) {
+        hexSelectionRef.current.set(selectedFeatureRef.current);
+      }
+      ratingsSkeletonRef.current?.dispose();
       ratingsSkeletonRef.current = createRatingsSkeleton(map);
-    });
+    };
+    map.on("style.load", install);
+    if (map.isStyleLoaded()) install();
     const comparisonOverlay = mountComparison(map);
     comparisonOverlayRef.current = comparisonOverlay;
 
+    let scheme = resolvedScheme();
+    const onTheme = () => {
+      const next = resolvedScheme();
+      if (next === scheme) return;
+      scheme = next;
+      map.setStyle(mapboxStyle(next));
+    };
+    window.addEventListener(THEME_EVENT, onTheme);
+
     return () => {
+      window.removeEventListener(THEME_EVENT, onTheme);
       window.removeEventListener("mouseup", onMouseUp);
       map.off("idle", localizeAttribution);
       i18n.off("languageChanged", localizeChrome);
@@ -589,7 +616,10 @@ export function useMapboxMap({
   }, [ratingsLoading, ratingsFailed]);
 
   useEffect(() => {
-    if (selectedHexId === null) hexSelectionRef.current?.set(null);
+    if (selectedHexId === null) {
+      selectedFeatureRef.current = null;
+      hexSelectionRef.current?.set(null);
+    }
   }, [selectedHexId]);
 
   useEffect(() => {
@@ -607,6 +637,7 @@ export function useMapboxMap({
         if (heroMapArrival) void heroMapArrival.then(flyToAddress);
         else flyToAddress();
       } else {
+        selectedFeatureRef.current = null;
         hexSelectionRef.current?.set(null);
         // Stop an unfinished selection flight without moving the camera.
         map.stop();
