@@ -19,7 +19,6 @@ export const en: DeepString<Messages> = {
     save: "Save",
     add: "Add",
     language: "Choose language",
-    theme: "Switch theme",
     notifications: "Notifications",
   },
   nav: {

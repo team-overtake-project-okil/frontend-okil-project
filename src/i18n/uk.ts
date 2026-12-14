@@ -13,7 +13,6 @@ export const uk = {
     save: "Зберегти",
     add: "Додати",
     language: "Перемикання мови",
-    theme: "Перемкнути тему",
     notifications: "Сповіщення",
   },
   nav: {
