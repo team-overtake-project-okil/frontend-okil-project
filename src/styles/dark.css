@@ -553,6 +553,16 @@ html.dark .\[\&_\.mapboxgl-ctrl-attrib\]\:bg-\[\#fbfcfcef\]\! .mapboxgl-ctrl-att
   color: var(--muted-ink);
 }
 
+/* Light rows use one quiet step (#e8ece9 rule, #e6eee8 track) on the pale card.
+   These are that step on the dark card: visible, and not a white stripe. */
+.dark .category-score {
+  border-bottom-color: #52525b;
+}
+
+.dark .category-meter {
+  background: #3a3a3e;
+}
+
 .dark .info-grid .content-card > .inline-text {
   background: var(--okil-green-soft);
   border-color: var(--line);

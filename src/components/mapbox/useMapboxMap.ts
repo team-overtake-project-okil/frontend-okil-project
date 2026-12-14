@@ -352,7 +352,7 @@ export function useMapboxMap({
         hexSelectionRef.current.set(selectedFeatureRef.current);
       }
       ratingsSkeletonRef.current?.dispose();
-      ratingsSkeletonRef.current = createRatingsSkeleton(map);
+      ratingsSkeletonRef.current = createRatingsSkeleton(map, resolvedScheme());
     };
     map.on("style.load", install);
     if (map.isStyleLoaded()) install();

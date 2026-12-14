@@ -132,7 +132,7 @@ export function installCityLayers(
     roadAnchor,
   );
 
-  installRatingsSkeleton(map, roadAnchor);
+  installRatingsSkeleton(map, roadAnchor, scheme);
 
   map.addLayer(
     {
