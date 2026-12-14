@@ -32,7 +32,7 @@ function Legend() {
   return (
     <div className="map-phone-legend">
       <div className="inline-text">{t("map.comfort")}</div>
-      <div className="legend-ramp h-1.5 rounded-full bg-[linear-gradient(90deg,#fba49e,#ffc29c,#ffe99d,#cae7ad,#a4dfbb)]" />
+      <div className="legend-ramp h-1.5 rounded-full" />
       <div className="map-phone-legend-scale">
         <span>0</span>
         <span>50</span>

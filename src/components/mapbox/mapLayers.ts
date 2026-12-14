@@ -1,7 +1,7 @@
 // Шари карти: оцінки, вибрана ділянка, маршрути, порівняння і зупинки
 import type { RefObject } from "react";
 import mapboxgl from "mapbox-gl";
-import { comfortPalette } from "../../lib/palette";
+import { comfortPalette, darkComfortPalette } from "../../lib/palette";
 import {
   emptyStopsGeoJSON,
   type HexStopProperties,
@@ -23,6 +23,40 @@ interface CityLayersOptions {
   stopPopupRef: RefObject<mapboxgl.Popup | null>;
   stopNameTagRef: RefObject<mapboxgl.Popup | null>;
   canvas: HTMLCanvasElement;
+  scheme: "light" | "dark";
+}
+
+const stopInteractionBound = new WeakSet<mapboxgl.Map>();
+
+// The page stays black. The basemap is lifted to graphite so the same soft
+// scale as the light theme can sit on it as a tint, instead of dying on black.
+function toneGraphiteBasemap(map: mapboxgl.Map) {
+  const paint: Record<string, string> = {
+    land: "#5c636c",
+    "national-park": "#566068",
+    landuse: "#656c76",
+    "land-structure-polygon": "#505860",
+    "land-structure-line": "#707884",
+    water: "#4a515a",
+    waterway: "#4a515a",
+    building: "#505860",
+  };
+  const road = "#8e969f";
+  const roadCase = "#3e4650";
+  for (const layer of map.getStyle().layers) {
+    const color = paint[layer.id];
+    if (color) {
+      const prop = layer.type === "background" ? "background-color" : layer.type === "line" ? "line-color" : "fill-color";
+      map.setPaintProperty(layer.id, prop, color);
+      continue;
+    }
+    if (layer.type !== "line") continue;
+    if (/^bridge-case/.test(layer.id)) {
+      map.setPaintProperty(layer.id, "line-color", roadCase);
+    } else if (/^(road|tunnel|bridge)-/.test(layer.id) && !/rail/.test(layer.id)) {
+      map.setPaintProperty(layer.id, "line-color", road);
+    }
+  }
 }
 
 export function installCityLayers(
@@ -36,7 +70,11 @@ export function installCityLayers(
     stopPopupRef,
     stopNameTagRef,
     canvas,
+    scheme,
   } = options;
+  const dark = scheme === "dark";
+  const mapPalette = dark ? darkComfortPalette : comfortPalette;
+  if (dark) toneGraphiteBasemap(map);
   hexScoresRef.current = hexScoreIndex(hexes);
 
   map.addSource("h3-hexes", {
@@ -55,8 +93,8 @@ export function installCityLayers(
     if (layer.type !== "symbol" || !layer.layout?.["text-field"]) continue;
 
     const isStreet = /road|street/.test(layer.id);
-    map.setPaintProperty(layer.id, "text-color", isStreet ? "#37423C" : "#252E29");
-    map.setPaintProperty(layer.id, "text-halo-color", "#FFFFFF");
+    map.setPaintProperty(layer.id, "text-color", dark ? "#f2f2f2" : isStreet ? "#37423C" : "#252E29");
+    map.setPaintProperty(layer.id, "text-halo-color", dark ? "#2a3036" : "#FFFFFF");
     map.setPaintProperty(layer.id, "text-halo-width", isStreet ? 1.15 : 1.4);
     map.setPaintProperty(layer.id, "text-halo-blur", 0.25);
   }
@@ -70,30 +108,31 @@ export function installCityLayers(
           "case",
           ["has", "score"],
           [
-            "interpolate",
+            // HCL keeps the dark ramp on the hue wheel. RGB blends gold into
+            // green through olive, which is what made the mid scores look muddy.
+            dark ? "interpolate-hcl" : "interpolate",
             ["linear"],
             ["get", "score"],
             0,
-            comfortPalette[0],
+            mapPalette[0],
             25,
-            comfortPalette[1],
+            mapPalette[1],
             50,
-            comfortPalette[2],
+            mapPalette[2],
             75,
-            comfortPalette[3],
+            mapPalette[3],
             100,
-            comfortPalette[4],
+            mapPalette[4],
           ],
-          "#D1D1D6",
+          dark ? "#6e6e73" : "#D1D1D6",
         ],
-        //є score - опасіті 0.5, немає - 0.28
-        "fill-opacity": ["case", ["has", "score"], 0.48, 0.14],
+        "fill-opacity": ["case", ["has", "score"], dark ? 0.82 : 0.48, dark ? 0.2 : 0.14],
       },
     },
     roadAnchor,
   );
 
-  installRatingsSkeleton(map, roadAnchor);
+  installRatingsSkeleton(map, roadAnchor, scheme);
 
   map.addLayer(
     {
@@ -101,9 +140,9 @@ export function installCityLayers(
       type: "line",
       source: "h3-hexes",
       paint: {
-        "line-color": "#8e9690",
-        "line-width": 0.6,
-        "line-opacity": 0.35,
+        "line-color": dark ? "#5e6662" : "#8e9690",
+        "line-width": dark ? 0.7 : 0.6,
+        "line-opacity": dark ? 0.55 : 0.35,
       },
     },
     roadAnchor,
@@ -157,8 +196,8 @@ export function installCityLayers(
     filter: ["==", ["get", "line_style"], "solid"],
     layout: { "line-cap": "round", "line-join": "round" },
     paint: {
-      "line-color": "#FFFFFF",
-      "line-opacity": 0.9,
+      "line-color": dark ? "#0a0a0a" : "#FFFFFF",
+      "line-opacity": dark ? 0.8 : 0.9,
       "line-width": ["interpolate", ["linear"], ["zoom"], 10, 4, 16, 9],
     },
   });
@@ -170,8 +209,8 @@ export function installCityLayers(
     filter: ["==", ["get", "line_style"], "dashed"],
     layout: { "line-cap": "round", "line-join": "round" },
     paint: {
-      "line-color": "#FFFFFF",
-      "line-opacity": 0.9,
+      "line-color": dark ? "#0a0a0a" : "#FFFFFF",
+      "line-opacity": dark ? 0.8 : 0.9,
       "line-width": ["interpolate", ["linear"], ["zoom"], 10, 4, 16, 9],
       "line-dasharray": [2, 1.5],
     },
@@ -269,6 +308,9 @@ export function installCityLayers(
       ],
     },
   });
+
+  if (stopInteractionBound.has(map)) return;
+  stopInteractionBound.add(map);
 
   let hoveredStopId: number | null = null;
   const hideNameTag = () => {

@@ -542,7 +542,7 @@
 .chat-typing > span:not(.chat-typing-label) {
   width: 5px;
   height: 5px;
-  background: #607d68;
+  background: currentColor;
   border-radius: 50%;
   animation: chat-pulse 1.2s ease-in-out infinite;
 }

@@ -1,4 +1,5 @@
 import type { Map as MapboxMap } from "mapbox-gl";
+import type { ThemeChoice } from "../../lib/theme";
 
 export const RATINGS_FILL_LAYER = "h3-hexes-fill";
 export const SKELETON_PHASE_COUNT = 8;
@@ -6,24 +7,34 @@ const stepDuration = 125;
 const stepsPerCycle = 32;
 const fadeDuration = 560;
 const failureLayer = "h3-hexes-ratings-failed";
-const darkestGray = 207;
+// Light grays sit on the pale basemap. The same band is a white plate on
+// graphite, so the dark wave stays near the land color and swings wider.
+const wave: Record<ThemeChoice, { floor: number; swing: number }> = {
+  light: { floor: 207, swing: 25 },
+  dark: { floor: 96, swing: 40 },
+};
 const phaseLayers = Array.from(
   { length: SKELETON_PHASE_COUNT },
   (_, phase) => ({ phase, id: `h3-hexes-skeleton-${phase}` }),
 );
 
-function cellColor(phase: number, step = 0) {
+function cellColor(phase: number, step = 0, scheme: ThemeChoice = "light") {
   // Keep the same layers and sample finer shades between their phase offsets.
+  const { floor, swing } = wave[scheme];
   const angle = 2 * Math.PI * ((phase + 0.23) / SKELETON_PHASE_COUNT - step / stepsPerCycle);
   const light = (1 - Math.cos(angle)) / 2;
-  return grayColor(Math.round(darkestGray + 25 * light));
+  return grayColor(Math.round(floor + swing * light));
 }
 
 function grayColor(gray: number) {
   return `rgb(${gray}, ${gray + 3}, ${gray + 5})`;
 }
 
-export function installRatingsSkeleton(map: MapboxMap, before?: string) {
+export function installRatingsSkeleton(
+  map: MapboxMap,
+  before?: string,
+  scheme: ThemeChoice = "light",
+) {
   map.addLayer({
     id: failureLayer,
     type: "fill",
@@ -41,7 +52,7 @@ export function installRatingsSkeleton(map: MapboxMap, before?: string) {
         source: "h3-hexes",
         filter: ["==", ["get", "skeletonPhase"], phase],
         paint: {
-          "fill-color": cellColor(phase),
+          "fill-color": cellColor(phase, 0, scheme),
           "fill-color-transition": { duration: stepDuration, delay: 0 },
           "fill-opacity": 0,
         },
@@ -51,7 +62,7 @@ export function installRatingsSkeleton(map: MapboxMap, before?: string) {
   }
 }
 
-export function createRatingsSkeleton(map: MapboxMap) {
+export function createRatingsSkeleton(map: MapboxMap, scheme: ThemeChoice = "light") {
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
   let timer: ReturnType<typeof setInterval> | undefined;
   let step = 0;
@@ -73,7 +84,7 @@ export function createRatingsSkeleton(map: MapboxMap) {
 
   function paintCells() {
     for (const { phase, id } of phaseLayers) {
-      map.setPaintProperty(id, "fill-color", cellColor(phase, step));
+      map.setPaintProperty(id, "fill-color", cellColor(phase, step, scheme));
     }
   }
 

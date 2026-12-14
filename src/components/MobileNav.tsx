@@ -5,6 +5,7 @@ import BurgerMenu from "../icons/burger-menu";
 import XMark from "../icons/x-mark";
 import { changeLanguageSmoothly } from "../i18n/changeLanguage";
 import { scrollToSection } from "../lib/scroll";
+import { toggleTheme } from "../lib/theme";
 import {
   Dialog,
   DialogClose,
@@ -216,8 +217,14 @@ export function ThemeButton() {
       type="button"
       className="border-line bg-nav text-ink hover:bg-wash grid size-9 place-items-center rounded-full border p-0 max-lg:size-8 [&_svg]:size-4"
       aria-label={t("common.theme")}
+      onClick={toggleTheme}
     >
-      <MoonIcon />
+      <span className="grid place-items-center dark:hidden">
+        <MoonIcon />
+      </span>
+      <span className="hidden place-items-center text-[#ffd56a] filter-[drop-shadow(0_0_2px_rgb(255_214_110/0.95))_drop-shadow(0_0_8px_rgb(255_170_40/0.7))] dark:grid">
+        <SunIcon />
+      </span>
     </button>
   );
 }
@@ -230,6 +237,20 @@ function MoonIcon() {
         stroke="currentColor"
         strokeWidth="1.7"
         strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+function SunIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <circle cx="12" cy="12" r="3.4" stroke="currentColor" strokeWidth="1.7" />
+      <path
+        d="M12 3.5v1.8M12 18.7v1.8M3.5 12h1.8M18.7 12h1.8M6 6l1.3 1.3M16.7 16.7 18 18M18 6l-1.3 1.3M7.3 16.7 6 18"
+        stroke="currentColor"
+        strokeWidth="1.7"
+        strokeLinecap="round"
       />
     </svg>
   );
