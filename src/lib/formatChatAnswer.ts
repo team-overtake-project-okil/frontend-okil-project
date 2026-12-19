@@ -1,4 +1,5 @@
 import { linkedHexagonId } from "./hexagonLink";
+import i18n from "../i18n";
 
 export type InlineNode =
   | { type: "text"; text: string }
@@ -49,8 +50,10 @@ const H3_AFTER_NOUN_RE = new RegExp(
   "giu",
 );
 
+const H3_MAP_LABEL_RE = /(?:\*{1,2}|__|`)?\bh3(?:[_\s-]*id)?\b[\s*_`:=–—-]*(?=\[)/gi;
+
 function stripTechnicalH3Ids(text: string): string {
-  const withoutParens = text.replace(H3_PAREN_RE, "");
+  const withoutParens = text.replace(H3_PAREN_RE, "").replace(H3_MAP_LABEL_RE, "");
   return withoutParens
     .split("\n")
     .map((line) => {
@@ -60,10 +63,14 @@ function stripTechnicalH3Ids(text: string): string {
       const cleaned = body
         .replace(H3_LABELED_RE, "")
         .replace(H3_AFTER_NOUN_RE, "$1")
+        .replace(/(?<![?&]hex=)\b8[0-9a-f]{14}\b/gi, i18n.t("chat.selectedArea"))
         .replace(/[ \t]{2,}/g, " ")
         .replace(/\s+([.,;:!?])/g, "$1")
         .trim();
-      return cleaned ? `${indent}${cleaned}` : "";
+      // Older sessions can contain a request for a technical identifier.
+      const useful = cleaned.split(/(?<=[.!?])\s+/)
+        .filter((sentence) => !/\bh3[_\s-]*id\b/i.test(sentence)).join(" ");
+      return useful ? indent + useful : "";
     })
     .join("\n");
 }
@@ -298,7 +305,9 @@ export function parseInline(text: string): InlineNode[] {
 
 export function parseChatAnswer(raw: string): AnswerBlock[] {
   const normalized = stripTechnicalH3Ids(raw.replace(/\r\n?/g, "\n"));
-  if (!normalized.trim()) return [];
+  if (!normalized.trim()) {
+    return raw.trim() ? [{ type: "paragraph", lines: [parseInline(i18n.t("chat.locationHint"))] }] : [];
+  }
 
   const lines = normalized.split("\n");
   const blocks: AnswerBlock[] = [];
