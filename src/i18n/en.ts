@@ -19,7 +19,6 @@ export const en: DeepString<Messages> = {
     save: "Save",
     add: "Add",
     language: "Choose language",
-    theme: "Switch theme",
     notifications: "Notifications",
   },
   nav: {
@@ -169,9 +168,9 @@ export const en: DeepString<Messages> = {
     placeOnMap: "Place on the map {{n}}",
     expandHint: "Expand the map to see the score",
     exploreEyebrow: "explore the city",
-    exploreTitle: "Find a place by your priorities.",
+    exploreTitle: "Find a place by your priorities",
     exploreLead:
-      "Explore the neighborhood by your priorities. Expand the map to open the rest of it.",
+      "Explore the neighborhood by your priorities. Expand the map to open the rest of it",
     pickPlace: "Pick a place on the map",
     comfort: "Comfort score",
     unavailable:

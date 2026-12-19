@@ -2268,7 +2268,7 @@ body {
   overflow-x: clip;
 }
 
-/* Desktop matches the pre-responsive main. Language and theme controls stay.
+/* Desktop matches the pre-responsive main. The language control stays.
    Mobile (width < 64rem) keeps the compact layout. */
 @media (width >= 64rem) {
   .info-section {

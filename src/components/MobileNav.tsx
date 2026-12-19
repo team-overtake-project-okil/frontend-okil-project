@@ -114,9 +114,8 @@ export function MobileNav({ activeSection }: { activeSection: string | null }) {
                   })}
                 </nav>
                 <div className="border-line mt-3 flex flex-col gap-4 border-t px-1 pt-4 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
-                  <div className="flex items-center justify-between gap-3">
+                  <div className="self-start">
                     <LanguageSwitch className="h-9 min-w-12 px-3 text-xs!" />
-                    <ThemeButton />
                   </div>
                   <button
                     type="button"
@@ -209,28 +208,3 @@ export function LanguageSwitch({ className = "" }: { className?: string }) {
   );
 }
 
-export function ThemeButton() {
-  const { t } = useTranslation();
-  return (
-    <button
-      type="button"
-      className="border-line bg-nav text-ink hover:bg-wash grid size-9 place-items-center rounded-full border p-0 max-lg:size-8 [&_svg]:size-4"
-      aria-label={t("common.theme")}
-    >
-      <MoonIcon />
-    </button>
-  );
-}
-
-function MoonIcon() {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-      <path
-        d="M20.5 14.2A8.2 8.2 0 0 1 9.8 3.5 8.2 8.2 0 1 0 20.5 14.2Z"
-        stroke="currentColor"
-        strokeWidth="1.7"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
-}

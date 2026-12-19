@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import ArrowUpRight from "../icons/arrow-up-right";
 import headerLogo from "../assets/header_logo.png";
 import { scrollToSection } from "../lib/scroll";
-import { LanguageSwitch, MobileNav, ThemeButton } from "./MobileNav";
+import { LanguageSwitch, MobileNav } from "./MobileNav";
 import { StableLabel } from "./StableLabel";
 
 const sectionIds = ["hero", "info", "map", "footer"] as const;
@@ -162,7 +162,6 @@ export const Header = () => {
 
         <div className="header-actions col-start-3 hidden items-center gap-2.5 justify-self-end lg:flex">
           <LanguageSwitch className="h-7 min-w-11 px-2.5 text-[11px]! max-[380px]:min-w-9 max-[380px]:px-2" />
-          <ThemeButton />
           <button
             onClick={() => navigate("map")}
             className="header-map-button inline-flex h-9 items-center gap-1.5 rounded-full bg-fill py-0 pr-3 pl-3.5 text-xs! leading-5 font-[550]! whitespace-nowrap text-on-fill transition-colors hover:bg-fill-hover [&_svg]:size-3.5 [&_svg]:shrink-0 [&_svg]:transition-transform hover:[&_svg]:translate-x-0.5 hover:[&_svg]:-translate-y-0.5"
