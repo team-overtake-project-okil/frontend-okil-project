@@ -53,6 +53,7 @@ function WandSparklesIcon(props: SVGProps<SVGSVGElement>) {
 
 export type HexChatContext = {
   id: string;
+  address?: string;
   score: number;
   categories: { title: string; score: number }[];
 };
@@ -62,6 +63,8 @@ export type ChatAnchor = { lat: number; lng: number };
 type ChatAssessment = {
   assessmentWeights?: AssessmentWeights | null;
   appliedAnchors?: readonly ChatAnchor[];
+  clearLocation?: boolean;
+  language?: "en";
 };
 
 const TOKEN_KEY = "okil.chat.token";
@@ -77,9 +80,13 @@ type ChatPhase =
   | "disconnected"
   | "tooLong";
 
+type AddressSelection = { id: string; address: string; score: number };
+
 type Turn = {
   requestId: string;
   question: string;
+  addressSelection?: AddressSelection;
+  locationCleared?: boolean;
   answer?: string;
   nextPrompt?: string;
   partial?: string;
@@ -117,7 +124,7 @@ function sendTurn(
   socket: WebSocket,
   requestId: string,
   text: string,
-  { assessmentWeights, appliedAnchors }: ChatAssessment,
+  { assessmentWeights, appliedAnchors, clearLocation, language }: ChatAssessment,
 ) {
   const mobility = appliedAnchors?.length
     ? {
@@ -130,6 +137,8 @@ function sendTurn(
     requestId,
     text,
     stream: true,
+    clearLocation,
+    language,
     weights: assessmentWeights ?? undefined,
     mobility,
   }));
@@ -145,6 +154,8 @@ type ChatEvent =
       type: "answer.completed";
       requestId: string;
       text: string;
+      addressSelection?: AddressSelection;
+      locationCleared?: boolean;
       nextPrompt?: unknown;
     }
   | { type: "error"; requestId: string | null; code: string; message: string };
@@ -157,7 +168,7 @@ function turnWithPrompt(turn: Turn, prompt: unknown): Turn {
   const nextPrompt = readNextPrompt(prompt);
   const next: Turn = {
     requestId: turn.requestId,
-    question: turn.question,
+    question: turn.addressSelection || turn.locationCleared ? turn.question.replace(HEX_CONTEXT_PREFIX, "") : turn.question,
     ...(turn.live ? { live: true } : {}),
     ...(turn.answer !== undefined ? { answer: turn.answer } : {}),
   };
@@ -247,8 +258,10 @@ function normalizeStreamingMarkdown(text: string): string {
 function LiveAnswer({ text, onReveal }: { text: string; onReveal: () => void }) {
   const [length, setLength] = useState(0);
   const reducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-  const visible = reducedMotion ? text : text.slice(0, Math.max(8, length));
-  const finished = visible.length >= text.length;
+  const partial = reducedMotion ? text : text.slice(0, Math.max(8, length));
+  const finished = partial.length >= text.length;
+  // Keep the address visible while its internal map URL is still arriving.
+  const visible = partial.replace(/\[([^\]\n]+)\]\\?\(\/\?hex=[^)\s]*$/i, "$1");
   useEffect(() => {
     if (finished) return;
     const timer = setInterval(() => {
@@ -286,14 +299,17 @@ export function Chat({
   onHexagonLink?: (id: string) => void;
   renderClearHistory?: (controls: ClearChatHistoryControls) => ReactNode;
 } & ChatAssessment) {
-  const { t } = useTranslation();
+  const { t, i18n: chatI18n } = useTranslation();
   const [attempt, setAttempt] = useState(0);
   const [started, setStarted] = useState(false);
   if (open && !started) setStarted(true);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const messagesRef = useRef<HTMLDivElement>(null);
   const socketRef = useRef<WebSocket | null>(null);
-  const sentAssessment = useRef<{ requestId: string; settings: ChatAssessment } | null>(null);
+  const detached = useRef(false);
+  const sentAssessment = useRef<{
+    requestId: string; settings: ChatAssessment; attachedId?: string;
+  } | null>(null);
   const clearRef = useRef<{
     requestId: string;
     resolve: () => void;
@@ -327,7 +343,24 @@ export function Chat({
   const [waiting, setWaiting] = useState(false);
   const [phase, setPhase] = useState<ChatPhase>("connecting");
   const [serverStatus, setServerStatus] = useState<string | null>(null);
-  const resetContext = useEffectEvent(() => onContextChange(null));
+  const resetContext = useEffectEvent(() => {
+    detached.current = false;
+    sentAssessment.current = null;
+    onContextChange(null);
+  });
+  const applyAddressSelection = useEffectEvent((requestId: string, selection?: AddressSelection, cleared?: boolean) => {
+    const sent = sentAssessment.current;
+    if (sent?.requestId !== requestId || sent.attachedId !== context?.id) return;
+    sentAssessment.current = null;
+    detached.current = false;
+    if (!selection) {
+      if (cleared && context) onContextChange(null);
+      return;
+    }
+    if (!linkedHexagonId("/?hex=" + selection.id + "#map") || !Number.isFinite(selection.score)) return;
+    onContextChange({ ...selection, categories: [] });
+    onHexagonLink?.(selection.id);
+  });
   const showPhase = useCallback((next: ChatPhase) => {
     setServerStatus(null);
     setPhase(next);
@@ -403,6 +436,8 @@ export function Chat({
           {
             const history = event.history.map((turn) => turnWithPrompt(turn, turn.nextPrompt));
             const pending = event.pending;
+            const latest = event.history.at(-1);
+            if (!pending && latest) applyAddressSelection(latest.requestId, latest.addressSelection, latest.locationCleared);
             setWaiting(Boolean(pending));
             setTurns(pending ? [...history, { requestId: pending.requestId, question: pending.question, live: true }] : history);
             if (pending?.status === "interrupted") {
@@ -435,11 +470,12 @@ export function Chat({
           break;
 
         case "answer.completed":
+          applyAddressSelection(event.requestId, event.addressSelection, event.locationCleared);
           setTurns((current) =>
             current.map((turn) =>
               turn.requestId === event.requestId
                 ? turnWithPrompt(
-                    { ...turn, answer: event.text },
+                    { ...turn, answer: event.text, addressSelection: event.addressSelection, locationCleared: event.locationCleared },
                     event.nextPrompt,
                   )
                 : turn,
@@ -600,9 +636,13 @@ export function Chat({
       showPhase("tooLong");
       return;
     }
-    const settings = { assessmentWeights, appliedAnchors };
+    const settings: ChatAssessment = {
+      assessmentWeights, appliedAnchors,
+      clearLocation: !context && detached.current ? true : undefined,
+      language: i18n.language.startsWith("en") ? "en" : undefined,
+    };
     sendTurn(socket, requestId, message, settings);
-    sentAssessment.current = { requestId, settings };
+    sentAssessment.current = { requestId, settings, attachedId: context?.id };
 
     setTurns((current) => [...current, { requestId, question: message, live: true }]);
     setText("");
@@ -610,9 +650,12 @@ export function Chat({
     showPhase("sending");
   }
 
+  const isEnglish = (chatI18n.resolvedLanguage ?? chatI18n.language).startsWith("en");
+  const matchesLocale = (prompt?: string) => Boolean(prompt && /\p{Script=Cyrillic}/u.test(prompt) !== isEnglish);
+  const latestPrompt = turns.at(-1)?.nextPrompt;
   const followUp =
     ready && !waiting && !clearing && !text.trim()
-      ? turns.at(-1)?.nextPrompt
+      && matchesLocale(latestPrompt) ? latestPrompt
       : undefined;
   const [displayedContext, setDisplayedContext] = useState(context);
   if (context && context !== displayedContext) {
@@ -781,15 +824,17 @@ export function Chat({
               <div className="chat-context">
                 <div>
                   <span className="chat-context-title">
-                    {t("chat.aboutHex", { score: displayedContext.score })}
+                    {displayedContext.address ?? t("chat.aboutHex", { score: displayedContext.score })}
                   </span>
-                  <span className="chat-context-id">{displayedContext.id}</span>
                 </div>
                 <button
                   type="button"
                   disabled={!context}
                   aria-label={t("chat.removeContext")}
-                  onClick={() => onContextChange(null)}
+                  onClick={() => {
+                    detached.current = true;
+                    onContextChange(null);
+                  }}
                 >
                   ✕
                 </button>
@@ -849,7 +894,7 @@ export function Chat({
           }}
         >
           <div className="chat-composer-clip">
-            {displayedFollowUp && (
+            {displayedFollowUp && matchesLocale(displayedFollowUp) && (
               <div className="chat-suggestions chat-follow-up">
                 <button
                   type="button"

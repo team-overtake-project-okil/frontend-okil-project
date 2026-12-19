@@ -3,12 +3,23 @@ import { parseChatAnswer } from "../lib/formatChatAnswer";
 import { activateHexagonLink, linkedHexagonId } from "../lib/hexagonLink";
 import type { AnswerBlock, InlineNode, ListBlock } from "../lib/formatChatAnswer";
 
+// Keep a distance or a house-number range together even in the narrow chat panel.
+function renderText(text: string) {
+  const parts = text.split(/(?<![\p{L}\d])(\d+(?:[.,]\d+)?[ \u00a0\u202f]*к?м|\d+[–-]\d+)(?![\p{L}\d])/gu);
+  if (parts.length === 1) return text;
+  return parts.map((part, index) => index % 2 === 0 ? part : (
+    <span className="chat-answer-quantity" key={index}>
+      {part.replace(/[ \u00a0\u202f]*(к?м)$/u, " $1")}
+    </span>
+  ));
+}
+
 function renderInline(nodes: InlineNode[], keyPrefix: string) {
   return nodes.map((node, index) => {
     const key = `${keyPrefix}-${index}`;
     switch (node.type) {
       case "text":
-        return <Fragment key={key}>{node.text}</Fragment>;
+        return <Fragment key={key}>{renderText(node.text)}</Fragment>;
       case "strong":
         return <strong key={key}>{renderInline(node.children, key)}</strong>;
       case "em":
@@ -96,10 +107,6 @@ export function ChatAnswer({ content, onHexagonLink }: {
   onHexagonLink?: (id: string) => void;
 }) {
   const blocks = parseChatAnswer(content);
-  if (blocks.length === 0) {
-    return <div className="chat-answer">{content}</div>;
-  }
-
   return (
     <div className="chat-answer" onClick={(event) => activateHexagonLink(event, onHexagonLink)}>
       {blocks.map(renderBlock)}

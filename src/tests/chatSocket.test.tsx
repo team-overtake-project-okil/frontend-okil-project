@@ -3,6 +3,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { Chat } from "../components/Chat";
+import i18n from "../i18n";
 import type { HexChatContext } from "../components/Chat";
 import type { ClearChatHistoryControls } from "../components/ClearChatHistory";
 import { buildAssessmentWeights, defaultTogglers } from "../lib/assessmentWeights";
@@ -75,6 +76,20 @@ it("uses the backend WebSocket, sends the existing envelope, and renders the AI 
   expect(sent).toMatchObject({ type: "message.send", text: "Що таке OKIL?" });
   socket.event({ type: "answer.completed", requestId: sent.requestId, text: "Жива відповідь AI" });
   expect(await screen.findByText("Жива відповідь AI")).toBeTruthy();
+});
+
+it("hides the internal map URL while the answer is streaming", () => {
+  vi.stubGlobal("matchMedia", () => ({ matches: true }));
+  const socket = mount();
+  fireEvent.change(screen.getByLabelText("Твоє запитання"), { target: { value: "Що поруч?" } });
+  fireEvent.click(screen.getByRole("button", { name: "Надіслати запитання" }));
+  const { requestId } = JSON.parse(socket.send.mock.calls[1][0]);
+  socket.event({ type: "answer.delta", requestId, text: "[Стрийська, 115](/?hex=891e7689" });
+  expect(screen.getByText("Стрийська, 115")).toBeTruthy();
+  expect(document.body.textContent).not.toContain("891e7689");
+  socket.event({ type: "answer.delta", requestId, text: "dd7ffff#map)" });
+  expect(screen.getByRole("link", { name: "Стрийська, 115" }).getAttribute("href"))
+    .toBe("/?hex=891e7689dd7ffff#map");
 });
 
 it("keeps a contextual next prompt from the completed answer and from restored history", () => {
@@ -176,9 +191,57 @@ it("sends the latest follow-up immediately and hides it while a draft or request
 
 it("includes the attached hex in the message for the server's DB context", () => {
   const socket = mount({ id: "891e7689e8fffff", score: 79, categories: [{ title: "Здоров'я", score: 93 }] });
+  expect(document.body.textContent).not.toContain("891e7689e8fffff");
   fireEvent.change(screen.getByLabelText("Твоє запитання"), { target: { value: "Що тут поруч?" } });
   fireEvent.click(screen.getByRole("button", { name: "Надіслати запитання" }));
   expect(JSON.parse(socket.send.mock.calls[1][0]).text).toBe("Ділянка Львова (H3: 891e7689e8fffff). Оцінка комфорту: 79/100. Категорії: Здоров'я: 93/100.\n\nЩо тут поруч?");
+});
+
+it("clears the server location once when the user removes the attachment", () => {
+  const cell = { id: "891e7689e8fffff", score: 79, categories: [] };
+  const props = { host, open: true, onOpenChange: vi.fn(), onContextChange: vi.fn(), selectedContext: cell };
+  const { rerender } = render(<Chat {...props} attachedContext={cell} />);
+  const socket = Socket.instances[0];
+  socket.event({ type: "session.ready", sessionToken: "token", history: [] });
+  fireEvent.click(screen.getByRole("button", { name: "Прибрати ділянку з контексту" }));
+  expect(props.onContextChange).toHaveBeenCalledWith(null);
+  rerender(<Chat {...props} attachedContext={null} />);
+  const send = () => {
+    fireEvent.change(screen.getByLabelText("Твоє запитання"), { target: { value: "Що тут поруч?" } });
+    fireEvent.click(screen.getByRole("button", { name: "Надіслати запитання" }));
+    return JSON.parse(socket.send.mock.calls.at(-1)![0]);
+  };
+  const first = send();
+  expect(first).toMatchObject({ clearLocation: true, text: "Що тут поруч?" });
+  socket.event({ type: "answer.completed", requestId: first.requestId, text: "Вкажіть адресу", locationCleared: true });
+  expect(send().clearLocation).toBeUndefined();
+});
+
+it("requests English answers from the English interface", async () => {
+  await i18n.changeLanguage("en");
+  try {
+    const socket = mount();
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "Hi" } });
+    fireEvent.keyDown(screen.getByRole("textbox"), { key: "Enter" });
+    expect(JSON.parse(socket.send.mock.calls.at(-1)![0])).toMatchObject({ text: "Hi", language: "en" });
+  } finally {
+    await act(async () => { await i18n.changeLanguage("uk"); });
+  }
+});
+
+it("hides a restored Ukrainian suggestion after switching to English", async () => {
+  const socket = mount();
+  socket.event({ type: "session.ready", sessionToken: "test-session", history: [
+    { requestId: "old", question: "Що тут?", answer: "Відповідь", nextPrompt: "Які місця є поруч?" },
+  ] });
+  expect(screen.getByRole("button", { name: /Які місця є поруч/ })).toBeTruthy();
+  try {
+    await act(async () => { await i18n.changeLanguage("en"); });
+    expect(screen.queryByRole("button", { name: /Які місця є поруч/ })).toBeNull();
+    expect(screen.getByText("Відповідь")).toBeTruthy();
+  } finally {
+    await act(async () => { await i18n.changeLanguage("uk"); });
+  }
 });
 
 it("links each question to its own attached hexagon, including restored history", () => {
@@ -217,6 +280,35 @@ it("links each question to its own attached hexagon, including restored history"
   fireEvent.click(log.getByRole("link", { name: "Гексагон: 95/100" }));
   fireEvent.click(log.getByRole("link", { name: "Гексагон: 79/100" }));
   expect(onHexagonLink.mock.calls).toEqual([[secondHex.id], [firstHex.id]]);
+});
+
+it("focuses the area selected by address and uses it for the next question", () => {
+  const old = { id: "891e7689c8fffff", score: 94, categories: [] };
+  const selection = { id: "891e768b38fffff", score: 48, address: "вулиця Тараса Шевченка, 418" };
+  const onHexagonLink = vi.fn();
+  const onContextChange = vi.fn();
+  const props = { host, open: true, onOpenChange: vi.fn(), onContextChange, onHexagonLink };
+  const { rerender } = render(<Chat {...props} selectedContext={old} attachedContext={old} />);
+  const socket = Socket.instances[0];
+  socket.event({ type: "session.ready", sessionToken: "test-session", history: [] });
+  const send = (value: string) => {
+    fireEvent.change(screen.getByLabelText("Твоє запитання"), { target: { value } });
+    fireEvent.click(screen.getByRole("button", { name: "Надіслати запитання" }));
+    return JSON.parse(socket.send.mock.calls.at(-1)![0]);
+  };
+  const first = send("обери гекс Шевченка 418");
+  socket.event({
+    type: "answer.completed", requestId: first.requestId, text: "Обрано ділянку.", addressSelection: selection,
+  });
+  expect(onHexagonLink).toHaveBeenCalledExactlyOnceWith(selection.id);
+  const attached = onContextChange.mock.calls[0][0];
+  expect(attached).toMatchObject(selection);
+  rerender(<Chat {...props} selectedContext={attached} attachedContext={attached} />);
+  expect(screen.getByText(selection.address)).toBeTruthy();
+  expect(screen.queryByRole("link", { name: "Гексагон: 94/100" })).toBeNull();
+  const follow = send("Що тут поруч?");
+  expect(follow.text).toContain(selection.id);
+  expect(follow.text).not.toContain(old.id);
 });
 
 it("does not send the selected hex until it is attached to the chat", () => {

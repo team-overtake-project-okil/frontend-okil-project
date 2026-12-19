@@ -426,7 +426,9 @@ export const en: DeepString<Messages> = {
     welcomeTitle: "Ask about the city",
     welcomeWithHex: "Ask about the scores and character of the attached area.",
     welcomeWithout:
-      "Neighborhoods, transport, and what’s nearby. To ask about a specific area, use “Ask about this area”.",
+      "Ask about transport, scores or nearby places. Include a Lviv street and house number in your question or select an area on the map and tap “Add to chat”.",
+    locationHint: "Enter a Lviv street and house number or select an area on the map and tap “Add to chat”.",
+    selectedArea: "selected area",
     suggestions: "Example questions",
     suggest: {
       impact: "What affects this score the most?",
