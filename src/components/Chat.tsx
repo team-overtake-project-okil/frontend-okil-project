@@ -66,6 +66,7 @@ type ChatAssessment = {
 
 const TOKEN_KEY = "okil.chat.token";
 const CHAT_URL = chatWebSocketUrl();
+const RECONNECT_DELAYS_MS = [1000, 2000, 4000];
 
 type ChatPhase =
   | "connecting"
@@ -333,6 +334,12 @@ export function Chat({
     setServerStatus(null);
     setPhase(next);
   }, []);
+  const startReconnect = useCallback(() => {
+    setReady(false);
+    setWaiting(false);
+    showPhase("connecting");
+    setAttempt((value) => value + 1);
+  }, [showPhase]);
   const disconnectAfterClearFailure = useCallback((socket: WebSocket) => {
     socketRef.current = null;
     setReady(false);
@@ -486,14 +493,12 @@ export function Chat({
       setReady(false);
       setWaiting(false);
       showPhase("disconnected");
-      if (socketRef.current !== socket || clearingSession || event.code === 1008 || reconnectCount.current >= 3) {
-        return;
-      }
-      const delay = 1000 * 2 ** reconnectCount.current;
+      if (socketRef.current !== socket || clearingSession) return;
+      const delay = RECONNECT_DELAYS_MS[reconnectCount.current];
+      if (delay === undefined || event.code === 1008) return;
       reconnectTimer = setTimeout(() => {
         reconnectCount.current += 1;
-        showPhase("connecting");
-        setAttempt((value) => value + 1);
+        startReconnect();
       }, delay);
     };
 
@@ -507,7 +512,7 @@ export function Chat({
       socketRef.current = null;
       socket.close();
     };
-  }, [attempt, started, disconnectAfterClearFailure, showPhase]);
+  }, [attempt, started, disconnectAfterClearFailure, showPhase, startReconnect]);
 
   function rejectClear(message: string) {
     const pending = clearRef.current;
@@ -575,10 +580,7 @@ export function Chat({
 
   function reconnect() {
     reconnectCount.current = 0;
-    setReady(false);
-    setWaiting(false);
-    showPhase("connecting");
-    setAttempt((value) => value + 1);
+    startReconnect();
   }
 
   function sendQuestion(event: FormEvent<HTMLFormElement>) {
