@@ -15,7 +15,7 @@ class Socket {
   readyState = 1;
   onopen: (() => void) | null = null;
   onmessage: ((event: { data: string }) => void) | null = null;
-  onclose: (() => void) | null = null;
+  onclose: ((event: { code: number }) => void) | null = null;
   send = vi.fn();
   close = vi.fn();
   url: string;
@@ -56,6 +56,35 @@ function mount(
   socket.event({ type: "session.ready", sessionToken: "test-session", history: [] });
   return socket;
 }
+
+it("resumes the existing Redis session after a deploy and cancels retries on unmount", () => {
+  vi.useFakeTimers();
+  const socket = mount();
+  act(() => socket.onclose?.({ code: 1012 }));
+  act(() => vi.advanceTimersByTime(1000));
+  const resumed = Socket.instances[1];
+  act(() => resumed.onopen?.());
+  expect(JSON.parse(resumed.send.mock.calls[0][0])).toEqual({
+    type: "session.open",
+    sessionToken: "test-session",
+  });
+  act(() => resumed.onclose?.({ code: 1006 }));
+  cleanup();
+  act(() => vi.advanceTimersByTime(10000));
+  expect(Socket.instances).toHaveLength(2);
+});
+
+it("limits automatic reconnects until the server confirms the session", () => {
+  vi.useFakeTimers();
+  mount();
+  for (const delay of [1000, 2000, 4000]) {
+    act(() => Socket.instances.at(-1)?.onclose?.({ code: 1006 }));
+    act(() => vi.advanceTimersByTime(delay));
+  }
+  act(() => Socket.instances.at(-1)?.onclose?.({ code: 1006 }));
+  act(() => vi.advanceTimersByTime(10000));
+  expect(Socket.instances).toHaveLength(4);
+});
 
 it("uses the backend WebSocket, sends the existing envelope, and renders the AI answer", async () => {
   const socket = mount();
@@ -295,7 +324,7 @@ it("shows the clear button after the first AI answer, including restored history
   restoreHistory(socket);
   const restoredButton = screen.getByRole("button", { name: "Видалити чат" }) as HTMLButtonElement;
   expect(restoredButton.disabled).toBe(false);
-  act(() => socket.onclose?.());
+  act(() => socket.onclose?.({ code: 1006 }));
   expect(restoredButton.disabled).toBe(true);
 });
 
@@ -401,7 +430,7 @@ it("rejects a pending clear on disconnect without losing local history", async (
   const socket = mount(null, null, true);
   restoreHistory(socket);
   beginClear(socket);
-  await act(async () => socket.onclose?.());
+  await act(async () => socket.onclose?.({ code: 1006 }));
   expect(controls.clearing).toBe(false);
   expect(controls.error).toContain("Зв’язок втрачено");
   expect(sessionStorage.getItem("okil.chat.token")).toBe("old-token");

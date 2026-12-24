@@ -1,5 +1,7 @@
 # okil-it-garage
 
+[Перевірка та перемикання production-збірки на Vercel](docs/vercel-deploy.md)
+
 Open-source quality-of-life map for city, scoring districts on services, transport, safety and environment using open data.
 
 # React + TypeScript + Vite

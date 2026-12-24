@@ -288,6 +288,7 @@ export function Chat({
 } & ChatAssessment) {
   const { t } = useTranslation();
   const [attempt, setAttempt] = useState(0);
+  const reconnectCount = useRef(0);
   const [started, setStarted] = useState(false);
   if (open && !started) setStarted(true);
   const inputRef = useRef<HTMLTextAreaElement>(null);
@@ -333,6 +334,7 @@ export function Chat({
     setPhase(next);
   }, []);
   const disconnectAfterClearFailure = useCallback((socket: WebSocket) => {
+    socketRef.current = null;
     setReady(false);
     setWaiting(false);
     showPhase("disconnected");
@@ -351,6 +353,7 @@ export function Chat({
     const socket = new WebSocket(CHAT_URL);
     socketRef.current = socket;
     let refresh: ReturnType<typeof setTimeout> | undefined;
+    let reconnectTimer: ReturnType<typeof setTimeout> | undefined;
 
     socket.onopen = () => {
       const sessionToken = sessionStorage.getItem(TOKEN_KEY);
@@ -398,6 +401,7 @@ export function Chat({
 
       switch (event.type) {
         case "session.ready":
+          reconnectCount.current = 0;
           sessionStorage.setItem(TOKEN_KEY, event.sessionToken);
           clearTimeout(refresh);
           {
@@ -475,15 +479,26 @@ export function Chat({
       }
     };
 
-    socket.onclose = () => {
+    socket.onclose = (event) => {
       clearTimeout(refresh);
+      const clearingSession = Boolean(clearRef.current);
       rejectClear(i18n.t("chat.lostRetry"));
       setReady(false);
       setWaiting(false);
       showPhase("disconnected");
+      if (socketRef.current !== socket || clearingSession || event.code === 1008 || reconnectCount.current >= 3) {
+        return;
+      }
+      const delay = 1000 * 2 ** reconnectCount.current;
+      reconnectTimer = setTimeout(() => {
+        reconnectCount.current += 1;
+        showPhase("connecting");
+        setAttempt((value) => value + 1);
+      }, delay);
     };
 
     return () => {
+      clearTimeout(reconnectTimer);
       clearTimeout(refresh);
       rejectClear(i18n.t("chat.closed"));
       socket.onopen = null;
@@ -559,6 +574,7 @@ export function Chat({
   }
 
   function reconnect() {
+    reconnectCount.current = 0;
     setReady(false);
     setWaiting(false);
     showPhase("connecting");
