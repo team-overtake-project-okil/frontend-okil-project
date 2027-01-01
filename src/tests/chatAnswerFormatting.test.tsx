@@ -6,6 +6,48 @@ import { ChatAnswer } from "../components/ChatAnswer";
 afterEach(cleanup);
 
 describe("ChatAnswer formatting", () => {
+  it("keeps park house ranges and distances together, including old compact units", () => {
+    const { container } = render(<ChatAnswer content={
+      "- Сквер (біля вул. Т. Шевченка, 386, 392, 402–406) — 271м\n" +
+      "- Сквер (на вул. І. Величковського, 16а) — 606 м"
+    } />);
+    expect([...container.querySelectorAll(".chat-answer-quantity")].map((node) => node.textContent))
+      .toEqual(["402–406", "271 м", "606 м"]);
+    expect(container.querySelectorAll("li")).toHaveLength(2);
+  });
+
+  it("keeps useful sentences around legacy requests for internal IDs", () => {
+    const { container } = render(<ChatAnswer content="Бал 94. Надайте H3 ID. Є дві школи." />);
+    expect(container.textContent).toBe("Бал 94. Є дві школи.");
+  });
+
+  it.each(["H3 ID", "**H3 ID:** ", "h3_id = ", "H3 ID\u00a0"])(
+    "keeps the linked address without the %s label in restored answers",
+    (label) => {
+      const target = "/?hex=891e7689dd7ffff#map";
+      const onHexagonLink = vi.fn();
+      const { container } = render(<ChatAnswer
+        content={"**Місця поблизу ділянки (" + label + "[Стрийська вулиця, 115](" + target + "))**"}
+        onHexagonLink={onHexagonLink}
+      />);
+
+      expect(container.textContent).toBe("Місця поблизу ділянки (Стрийська вулиця, 115)");
+      fireEvent.click(screen.getByRole("link", { name: "Стрийська вулиця, 115" }));
+      expect(onHexagonLink).toHaveBeenCalledWith("891e7689dd7ffff");
+    },
+  );
+
+  it("replaces obsolete requests for an identifier and hides unlinked IDs", () => {
+    const { container, rerender } = render(
+      <ChatAnswer content="Оберіть ділянку на карті або надішліть її H3 ID." />,
+    );
+    expect(container.textContent).toMatch(/адресу.*карті.*Додати в чат/);
+    expect(container.textContent).not.toContain("H3");
+    rerender(<ChatAnswer content="H3 ID: 891e7689dd7ffff" />);
+    expect(container.textContent).not.toMatch(/H3|891e7689dd7ffff/);
+    expect(container.textContent).toContain("Додати в чат");
+  });
+
   it("renders paragraphs and preserves single line breaks", () => {
     const content = "Перший рядок\nДругий рядок\n\nНовий абзац";
     const { container } = render(<ChatAnswer content={content} />);
@@ -123,4 +165,4 @@ describe("ChatAnswer formatting", () => {
     expect(wrapper).not.toBeNull();
     expect(link.classList.contains("chat-answer-link")).toBe(true);
   });
-}); 
+});

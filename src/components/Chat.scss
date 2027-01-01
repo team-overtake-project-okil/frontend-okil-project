@@ -439,6 +439,10 @@
   word-break: break-word;
 }
 
+.chat-answer-quantity {
+  white-space: nowrap;
+}
+
 .chat-answer-paragraph,
 .chat-answer-heading {
   margin: 0;
@@ -574,7 +578,6 @@
 .chat-context .chat-context-title {
   font-weight: 500;
 }
-.chat-context .chat-context-id,
 .chat-context .chat-context-hint {
   display: none;
 }
