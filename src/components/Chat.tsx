@@ -69,6 +69,7 @@ type ChatAssessment = {
 
 const TOKEN_KEY = "okil.chat.token";
 const CHAT_URL = chatWebSocketUrl();
+const RECONNECT_DELAYS_MS = [1000, 2000, 4000];
 
 type ChatPhase =
   | "connecting"
@@ -301,6 +302,7 @@ export function Chat({
 } & ChatAssessment) {
   const { t, i18n: chatI18n } = useTranslation();
   const [attempt, setAttempt] = useState(0);
+  const reconnectCount = useRef(0);
   const [started, setStarted] = useState(false);
   if (open && !started) setStarted(true);
   const inputRef = useRef<HTMLTextAreaElement>(null);
@@ -365,7 +367,14 @@ export function Chat({
     setServerStatus(null);
     setPhase(next);
   }, []);
+  const startReconnect = useCallback(() => {
+    setReady(false);
+    setWaiting(false);
+    showPhase("connecting");
+    setAttempt((value) => value + 1);
+  }, [showPhase]);
   const disconnectAfterClearFailure = useCallback((socket: WebSocket) => {
+    socketRef.current = null;
     setReady(false);
     setWaiting(false);
     showPhase("disconnected");
@@ -384,6 +393,7 @@ export function Chat({
     const socket = new WebSocket(CHAT_URL);
     socketRef.current = socket;
     let refresh: ReturnType<typeof setTimeout> | undefined;
+    let reconnectTimer: ReturnType<typeof setTimeout> | undefined;
 
     socket.onopen = () => {
       const sessionToken = sessionStorage.getItem(TOKEN_KEY);
@@ -431,6 +441,7 @@ export function Chat({
 
       switch (event.type) {
         case "session.ready":
+          reconnectCount.current = 0;
           sessionStorage.setItem(TOKEN_KEY, event.sessionToken);
           clearTimeout(refresh);
           {
@@ -511,15 +522,24 @@ export function Chat({
       }
     };
 
-    socket.onclose = () => {
+    socket.onclose = (event) => {
       clearTimeout(refresh);
+      const clearingSession = Boolean(clearRef.current);
       rejectClear(i18n.t("chat.lostRetry"));
       setReady(false);
       setWaiting(false);
       showPhase("disconnected");
+      if (socketRef.current !== socket || clearingSession) return;
+      const delay = RECONNECT_DELAYS_MS[reconnectCount.current];
+      if (delay === undefined || event.code === 1008) return;
+      reconnectTimer = setTimeout(() => {
+        reconnectCount.current += 1;
+        startReconnect();
+      }, delay);
     };
 
     return () => {
+      clearTimeout(reconnectTimer);
       clearTimeout(refresh);
       rejectClear(i18n.t("chat.closed"));
       socket.onopen = null;
@@ -528,7 +548,7 @@ export function Chat({
       socketRef.current = null;
       socket.close();
     };
-  }, [attempt, started, disconnectAfterClearFailure, showPhase]);
+  }, [attempt, started, disconnectAfterClearFailure, showPhase, startReconnect]);
 
   function rejectClear(message: string) {
     const pending = clearRef.current;
@@ -595,10 +615,8 @@ export function Chat({
   }
 
   function reconnect() {
-    setReady(false);
-    setWaiting(false);
-    showPhase("connecting");
-    setAttempt((value) => value + 1);
+    reconnectCount.current = 0;
+    startReconnect();
   }
 
   function sendQuestion(event: FormEvent<HTMLFormElement>) {

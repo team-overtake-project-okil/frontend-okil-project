@@ -10,6 +10,7 @@
     "build": "tsc -b && vite build",
     "lint": "eslint .",
     "preview": "vite preview",
+    "smoke": "node scripts/smoke.mjs",
     "test": "node ./node_modules/vitest/vitest.mjs",
     "coverage": "node ./node_modules/vitest/vitest.mjs run --coverage"
   },
